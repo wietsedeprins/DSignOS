@@ -1,6 +1,15 @@
 packages:
   - apps/*
+  - database
   - packages/*
 allowBuilds:
   # Install-time analytics from swagger-ui-dist; nothing needs it.
   '@scarf/scarf': false
+  # Downloads the engine that runs `prisma migrate`.
+  '@prisma/engines': true
+  # Only prints a version check.
+  prisma: false
+overrides:
+  # The Prisma 7 command line pins versions with known vulnerabilities. Remove with Prisma 8.
+  'effect@<3.22.1': '>=3.22.1 <4'
+  'mysql2@<3.24.7': '>=3.24.7 <4'

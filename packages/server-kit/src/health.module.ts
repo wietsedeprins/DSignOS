@@ -4,7 +4,9 @@ import { ApiOkResponse, ApiServiceUnavailableResponse, ApiTags } from '@nestjs/s
 import type { Response } from 'express';
 import { HealthService, SERVICE_NAME } from './health.service.js';
 import { toOpenApiSchema } from './openapi.js';
+import { Public } from './public.js';
 
+@Public()
 @ApiTags('health')
 @Controller('health')
 export class HealthController {

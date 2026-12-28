@@ -13,5 +13,5 @@
 .github
 docs
 prompts
-database
+database/src/generated
 deploy

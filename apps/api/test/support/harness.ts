@@ -1,0 +1,150 @@
+import { randomUUID } from 'node:crypto';
+import type { PlatformRole, TenantRole } from '@dsignos/contracts';
+import { hashPassword, type PrismaClient } from '@dsignos/database';
+import { configureHttp, parseEnv, REDIS } from '@dsignos/server-kit';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import type { Redis } from 'ioredis';
+import request, { type Test as SuperTest } from 'supertest';
+import type { App } from 'supertest/types.js';
+import { vi } from 'vitest';
+import { AppModule } from '../../src/app.module.js';
+import { DATABASE } from '../../src/database.js';
+import { apiEnvSchema } from '../../src/env.js';
+import { type Mail, Mailer } from '../../src/mail/mailer.js';
+import { configureRoutes } from '../../src/routes.js';
+
+export const PASSWORD = 'correct horse battery';
+const passwordHash = hashPassword(PASSWORD);
+
+export interface Account {
+  id: string;
+  email: string;
+}
+
+/** Sends requests like a browser on the dashboard: with cookies, Origin and a chosen tenant. */
+export class Client {
+  cookies = new Map<string, string>();
+  tenantId?: string;
+
+  constructor(
+    private readonly app: INestApplication<App>,
+    private readonly origin: string,
+    /** Each client has its own address, so tests do not use up each other's rate limits. */
+    readonly ip = `10.${byte()}.${byte()}.${byte()}`,
+  ) {}
+
+  get = (path: string) => this.send('get', path);
+  post = (path: string, body?: object) => this.send('post', path, body);
+  patch = (path: string, body?: object) => this.send('patch', path, body);
+  delete = (path: string) => this.send('delete', path);
+
+  inTenant(tenantId: string): Client {
+    const client = new Client(this.app, this.origin, this.ip);
+    client.cookies = this.cookies;
+    client.tenantId = tenantId;
+    return client;
+  }
+
+  private send(method: 'get' | 'post' | 'patch' | 'delete', path: string, body?: object) {
+    const call: SuperTest = request(this.app.getHttpServer())
+      [method](`/api/v1${path}`)
+      .set('Origin', this.origin)
+      .set('X-Forwarded-For', this.ip)
+      .set('Cookie', [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; '));
+    if (this.tenantId) call.set('X-Tenant-Id', this.tenantId);
+    call.on('response', (response: { headers: Record<string, unknown> }) => {
+      for (const header of (response.headers['set-cookie'] ?? []) as string[]) {
+        const [pair = ''] = header.split(';');
+        const [name = '', value = ''] = pair.split('=');
+        if (value) this.cookies.set(name, value);
+        else this.cookies.delete(name);
+      }
+    });
+    return body ? call.send(body) : call;
+  }
+}
+
+/** Awaits a request, including its `expect` calls, and gives its body the type of the contract. */
+export async function bodyOf<T>(call: PromiseLike<{ body: unknown }>): Promise<T> {
+  return (await call).body as T;
+}
+
+function byte(): number {
+  return Math.floor(Math.random() * 256);
+}
+
+export class Harness {
+  readonly mails: Mail[] = [];
+
+  private constructor(
+    readonly app: INestApplication<App>,
+    readonly db: PrismaClient,
+    readonly origin: string,
+  ) {}
+
+  static async start(options: { realMail?: boolean } = {}): Promise<Harness> {
+    const env = { ...parseEnv(apiEnvSchema, process.env), TRUSTED_PROXIES: 1 };
+    const module = await Test.createTestingModule({ imports: [AppModule.forRoot(env)] }).compile();
+    const app = module.createNestApplication<INestApplication<App>>();
+    configureHttp(app);
+    configureRoutes(app, env);
+    await app.init();
+    const harness = new Harness(app, app.get<PrismaClient>(DATABASE), env.WEB_ORIGIN);
+    if (!options.realMail) {
+      vi.spyOn(app.get(Mailer), 'send').mockImplementation((mail) => void harness.mails.push(mail));
+    }
+    // The Redis connection opens in the background.
+    await vi.waitFor(() => app.get<Redis>(REDIS).ping(), { timeout: 5_000 });
+    return harness;
+  }
+
+  client(ip?: string): Client {
+    return new Client(this.app, this.origin, ip);
+  }
+
+  async createUser(platformRole: PlatformRole = 'user'): Promise<Account> {
+    const email = `${randomUUID()}@example.test`;
+    return this.db.user.create({
+      data: { email, displayName: 'Test', platformRole, passwordHash: await passwordHash },
+    });
+  }
+
+  async login({ email }: Account): Promise<Client> {
+    const client = this.client();
+    await client.post('/auth/login', { email, password: PASSWORD }).expect(204);
+    return client;
+  }
+
+  async createTenant(): Promise<string> {
+    const { id } = await this.db.tenant.create({ data: { name: 'Test', slug: randomUUID() } });
+    return id;
+  }
+
+  /** A new user with this role in the tenant, logged in and with the tenant selected. */
+  async member(tenantId: string, role: TenantRole): Promise<Client & { account: Account }> {
+    const account = await this.createUser();
+    await this.db.tenantMembership.create({ data: { tenantId, userId: account.id, role } });
+    const client = (await this.login(account)).inTenant(tenantId);
+    return Object.assign(client, { account });
+  }
+
+  async staff(role: PlatformRole): Promise<Client & { account: Account }> {
+    const account = await this.createUser(role);
+    return Object.assign(await this.login(account), { account });
+  }
+
+  /** The token from the newest mail to this address. Mail is sent in the background. */
+  async tokenFor(email: string): Promise<string> {
+    return vi.waitFor(() => {
+      const mail = this.mails.findLast(({ to }) => to === email);
+      const token = /#([\w-]+)/.exec(mail?.text ?? '')?.[1];
+      if (!token) throw new Error('No link was mailed');
+      return token;
+    });
+  }
+
+  async stop(): Promise<void> {
+    await this.app.close();
+  }
+}

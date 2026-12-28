@@ -5,3 +5,5 @@ export * from './health.module.js';
 export * from './health.service.js';
 export * from './infrastructure.module.js';
 export * from './request-id.js';
+export * from './openapi.js';
+export * from './public.js';

@@ -18,7 +18,7 @@ async function start(overrides: Partial<typeof env> = {}): Promise<void> {
   }).compile();
   app = module.createNestApplication();
   configureHttp(app);
-  configureRoutes(app);
+  configureRoutes(app, env);
   await app.init();
 }
 

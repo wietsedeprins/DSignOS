@@ -12,7 +12,16 @@ export async function buildOpenApiDocument(): Promise<OpenAPIObject> {
     preview: true,
     logger: ['error'],
   });
-  configureRoutes(app);
-  const config = new DocumentBuilder().setTitle('DSignOS API').setVersion('1').build();
+  configureRoutes(app, { TRUSTED_PROXIES: 0 });
+  const config = new DocumentBuilder()
+    .setTitle('DSignOS API')
+    .setVersion('1')
+    .addCookieAuth('dsignos_access', {
+      type: 'apiKey',
+      in: 'cookie',
+      description:
+        'Set by POST /auth/login. Over https the name starts with `__Secure-`. Requests that change data also need an Origin header with the address of the dashboard.',
+    })
+    .build();
   return SwaggerModule.createDocument(app, config);
 }

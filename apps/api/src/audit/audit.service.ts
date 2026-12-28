@@ -1,0 +1,82 @@
+import type { AuditEntry, AuditQuery, Page } from '@dsignos/contracts';
+import type { Database, Prisma } from '@dsignos/database';
+import { Inject, Injectable } from '@nestjs/common';
+import { DATABASE } from '../database.js';
+import { toPage } from '../validation.js';
+
+export type AuditAction =
+  | 'auth.login'
+  | 'auth.login_failed'
+  | 'auth.logout'
+  | 'auth.refresh_token_reused'
+  | 'auth.password_reset_requested'
+  | 'auth.password_set'
+  | 'tenant.created'
+  | 'tenant.updated'
+  | 'member.added'
+  | 'member.role_changed'
+  | 'member.removed'
+  | 'location.created'
+  | 'location.updated'
+  | 'location.deleted'
+  | 'support.started'
+  | 'support.ended'
+  | 'support.request';
+
+/** Who does something, and in which tenant. A TenantContext fits this shape. */
+export interface Actor {
+  userId: string | null;
+  tenantId: string | null;
+  supportReason?: string | null;
+}
+
+export interface AuditEvent {
+  action: AuditAction;
+  resourceType: string;
+  resourceId?: string;
+  /** No secrets and no personal data: the log cannot be changed afterwards. */
+  metadata?: Prisma.InputJsonObject;
+}
+
+@Injectable()
+export class AuditService {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  /** Pass the transaction of the change itself, so that neither exists without the other. */
+  async record(db: Database, actor: Actor, event: AuditEvent): Promise<void> {
+    await db.auditLog.create({
+      data: {
+        tenantId: actor.tenantId,
+        actorUserId: actor.userId,
+        supportReason: actor.supportReason ?? null,
+        action: event.action,
+        resourceType: event.resourceType,
+        resourceId: event.resourceId ?? null,
+        metadata: event.metadata ?? {},
+      },
+    });
+  }
+
+  async list(tenantId: string, { cursor, limit }: AuditQuery): Promise<Page<AuditEntry>> {
+    const rows = await this.db.auditLog.findMany({
+      where: { tenantId, ...(cursor === undefined ? {} : { id: { lt: BigInt(cursor) } }) },
+      orderBy: { id: 'desc' },
+      take: limit + 1,
+    });
+    return toPage(
+      rows,
+      limit,
+      (row) => row.id.toString(),
+      (row) => ({
+        id: row.id.toString(),
+        actorUserId: row.actorUserId,
+        action: row.action,
+        resourceType: row.resourceType,
+        resourceId: row.resourceId,
+        supportReason: row.supportReason,
+        metadata: row.metadata as Record<string, unknown>,
+        createdAt: row.createdAt.toISOString(),
+      }),
+    );
+  }
+}

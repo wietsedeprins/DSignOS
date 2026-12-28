@@ -4,8 +4,11 @@
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".next/**", "!.next/cache/**"] },
     "typecheck": { "dependsOn": ["^build"] },
+    "@dsignos/database#build": { "outputs": ["dist/**", "src/generated/**"] },
+    "@dsignos/database#typecheck": { "dependsOn": ["build"] },
     "test": { "dependsOn": ["^build"] },
     "test:integration": { "dependsOn": ["^build"], "cache": false },
+    "@dsignos/database#test:integration": { "dependsOn": ["build"], "cache": false },
     "openapi": { "dependsOn": ["build"], "cache": false },
     "dev": { "dependsOn": ["^build"], "cache": false, "persistent": true }
   }

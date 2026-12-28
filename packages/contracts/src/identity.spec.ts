@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import {
+  createLocationSchema,
+  emailSchema,
+  permissionSchema,
+  ROLE_PERMISSIONS,
+  SUPPORT_PERMISSIONS,
+  timezoneSchema,
+} from './index.js';
+
+describe('permission matrix', () => {
+  it('gives only owners and admins the right to change things', () => {
+    const canChange = Object.entries(ROLE_PERMISSIONS)
+      .filter(([, granted]) => granted.some((name) => /:(manage|update)$/.test(name)))
+      .map(([role]) => role);
+    expect(canChange).toEqual(['owner', 'admin']);
+  });
+
+  it('never lets support staff manage members', () => {
+    for (const granted of Object.values(SUPPORT_PERMISSIONS)) {
+      expect(granted).not.toContain('members:manage');
+    }
+    expect(SUPPORT_PERMISSIONS.user).toEqual([]);
+    expect(SUPPORT_PERMISSIONS.platform_admin).toHaveLength(permissionSchema.options.length - 1);
+  });
+});
+
+describe('input', () => {
+  it('normalises email addresses', () => {
+    expect(emailSchema.parse('  Eva@Example.BE ')).toBe('eva@example.be');
+    expect(emailSchema.safeParse('eva').success).toBe(false);
+  });
+
+  it.each([
+    ['Europe/Brussels', true],
+    ['UTC', true],
+    ['+01:00', false],
+    ['Europe/Atlantis', false],
+  ])('timezone %s: %s', (value, valid) => {
+    expect(timezoneSchema.safeParse(value).success).toBe(valid);
+  });
+
+  it('refuses a tenant id in a location', () => {
+    expect(createLocationSchema.safeParse({ name: 'A', tenantId: 'x' }).success).toBe(false);
+  });
+});
