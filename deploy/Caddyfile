@@ -1,0 +1,8 @@
+# Local default: https://localhost with a certificate from Caddy's own CA.
+# Set SITE_ADDRESS to a real DNS name to get a public certificate.
+{$SITE_ADDRESS:localhost} {
+  encode zstd gzip
+  @api path /api/*
+  reverse_proxy @api api:4000
+  reverse_proxy web:3000
+}

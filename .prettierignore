@@ -1,0 +1,13 @@
+pnpm-lock.yaml
+apps/api/openapi.json
+dist
+.next
+.turbo
+coverage
+next-env.d.ts
+# Written by `next dev`
+apps/web/AGENTS.md
+# Masterplan documents keep their original formatting
+CLAUDE.md
+docs
+prompts

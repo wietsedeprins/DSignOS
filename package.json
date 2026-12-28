@@ -1,0 +1,40 @@
+{
+  "name": "dsignos",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.29.1",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "env:init": "node scripts/init-env.mjs",
+    "infra:up": "docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d",
+    "infra:down": "docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile app down",
+    "stack:up": "docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile app up -d --build",
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run build --filter=\"./packages/*\" && eslint . --max-warnings 0",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:integration": "turbo run test:integration",
+    "openapi": "turbo run openapi",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@next/eslint-plugin-next": "^16.5.3",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "turbo": "^2.11.17",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
