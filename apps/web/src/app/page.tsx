@@ -1,4 +1,5 @@
 import type { Readiness } from '@dsignos/contracts';
+import { AccountPanel } from '../components/account-panel';
 import { getPlatformStatus } from '../lib/platform-status';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +15,7 @@ export default async function HomePage() {
   return (
     <main>
       <h1>DSignOS</h1>
-      <p>Het dashboard is nog in opbouw. Hieronder zie je of het platform draait.</p>
+      <AccountPanel />
       <h2>Platformstatus</h2>
       {status ? <Checks checks={status.checks} /> : <p role="alert">De API is niet bereikbaar.</p>}
     </main>
