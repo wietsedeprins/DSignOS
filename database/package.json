@@ -1,0 +1,36 @@
+{
+  "name": "@dsignos/database",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Prisma schema, SQL migrations and database client",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "generate": "prisma generate",
+    "build": "prisma generate && tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "migrate": "prisma migrate deploy",
+    "seed": "node --env-file=../deploy/.env dist/seed.js",
+    "create-admin": "node --env-file-if-exists=../deploy/.env dist/create-admin.js"
+  },
+  "dependencies": {
+    "@node-rs/argon2": "^2.2.2",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "prisma": "7.10.1"
+  }
+}
