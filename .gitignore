@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.next/
+.turbo/
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+*.log
+.DS_Store
+
+# Secrets: only the example files belong in Git
+.env
+.env.*
+!.env.example
+*.pem
+*.key

@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm env:init
+      - run: pnpm infra:up
+      - run: pnpm test:integration
+      - if: failure()
+        run: docker compose --env-file deploy/.env -f deploy/docker-compose.yml logs
+
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: node scripts/init-env.mjs
+      - name: Build the images and start the full stack
+        run: docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile app up -d --build
+      - run: node scripts/smoke-test.mjs
+      - if: failure()
+        run: docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile app logs

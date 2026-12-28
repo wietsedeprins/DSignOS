@@ -1,0 +1,123 @@
+# DSignOS — Technische architectuur
+
+## 1. Productmodules
+1. Identity & access: platform admins, tenant owners, tenant staff, advertisers.
+2. Tenants & locations: organisaties, vestigingen, eventlocaties en tijdelijke locaties.
+3. Players & screens: device pairing, status, groepen, remote commands.
+4. Media: upload, metadata, transcoding, thumbnails, checksum en object storage.
+5. Content: playlists, playlist-items, layouts en zones.
+6. Scheduling: tijdschema's, uitzonderingen, timezone en prioriteiten.
+7. Publishing: versiebeheer, signed manifests, rollout en rollback.
+8. Player telemetry: heartbeat, errors, screenshots en playback events.
+9. Advertising: advertisers, campaigns, creatives, inventory, bookings, pacing en proof-of-play.
+10. Commercial: plans, subscriptions, invoices, payments en rental contracts (gefaseerd).
+11. Audit & support: support mode met reden en audit trail.
+
+## 2. Logical architecture
+Dashboard (Next.js)
+  -> API Gateway / NestJS REST API
+     -> PostgreSQL (transactional source of truth)
+     -> Redis/BullMQ (jobs and cache)
+     -> S3 (media objects; RustFS locally)
+     -> WebSocket gateway (dashboard notifications)
+     -> Worker (transcode, package, schedule, reporting)
+Player:
+  Raspberry Pi OS -> systemd player-agent -> local SQLite/cache
+                 -> Chromium kiosk renderer -> HDMI display
+  Agent <-> HTTPS API: pairing, heartbeat, manifest, commands, playback logs
+  Agent -> signed object URLs -> media download/cache
+
+## 3. Architectural principles
+- API-first; dashboard and player use documented contracts.
+- Cloud control plane, local playback data plane.
+- PostgreSQL is source of truth; Redis is disposable.
+- Media binary files never stored in PostgreSQL.
+- Tenant isolation enforced in service layer and database constraints.
+- Offline-first player; cloud outage does not stop cached content.
+- Versioned manifests and atomic activation.
+- Idempotent event ingestion.
+- Start as modular monolith; split services only when scale or team boundaries justify it.
+
+## 4. Deployment topology
+Development: Docker Compose on Mac/Linux.
+Production: managed VPS/cloud in EU region, Docker images, managed PostgreSQL or hardened PostgreSQL cluster, Redis, S3-compatible object storage, Caddy/Traefik, backups and monitoring.
+Player devices are not part of cloud Docker Compose; they run a dedicated OS image and systemd services.
+
+## 5. Raspberry Pi hardware baseline
+Recommended MVP:
+- Raspberry Pi 5 4GB.
+- Active cooler or ventilated enclosure.
+- Ethernet preferred; Wi-Fi fallback.
+- High-endurance microSD for pilot; NVMe SSD for intensive 24/7 deployments.
+- Official/quality USB-C PSU or compatible PoE+ HAT and PoE switch.
+- HDMI cable, secure mounting and tamper-resistant enclosure.
+Pi 5 supports dual 4Kp60 display output and 4Kp60 HEVC decode according to Raspberry Pi product brief. This does not guarantee every browser codec/rendering path is accelerated; benchmark the actual player stack.
+Start with 1080p H.264 and support 4K HEVC only after device-level tests.
+
+## 6. Player lifecycle
+1. Device boots; systemd starts agent.
+2. Agent obtains time sync and validates device identity.
+3. Unpaired device displays short pairing code.
+4. Tenant admin enters code in dashboard and assigns location/screen.
+5. API issues device credentials; device stores secret securely with filesystem permissions.
+6. Agent fetches signed manifest.
+7. Agent downloads missing assets to staging cache.
+8. Agent verifies SHA-256 and byte size.
+9. Agent atomically activates manifest.
+10. Renderer plays assigned layout/playlist.
+11. Agent sends heartbeat and playback logs; queues events offline.
+12. On new manifest, repeat download/verify/activate.
+
+## 7. Manifest contract (illustrative)
+```json
+{
+  "schemaVersion": 1,
+  "playerId": "uuid",
+  "manifestVersion": 42,
+  "generatedAt": "2026-01-01T10:00:00Z",
+  "timezone": "Europe/Brussels",
+  "activeScheduleId": "uuid",
+  "assets": [
+    {"id":"uuid","sha256":"...","sizeBytes":123456,"mimeType":"video/mp4","url":"short-lived-signed-url"}
+  ],
+  "timeline": [
+    {"type":"media","assetId":"uuid","durationSeconds":15}
+  ],
+  "signature": "base64-signature"
+}
+```
+The real implementation must sign canonicalized manifest bytes and verify signatures on player. Never trust a manifest merely because it arrived over HTTPS.
+
+## 8. Scheduling precedence
+1. Emergency takeover (authorized tenant/platform role).
+2. Active booked campaign / reserved ad slot according to policy.
+3. Active scheduled layout or playlist.
+4. Screen default content.
+5. Platform/tenant fallback content.
+Tie-break by explicit priority, then deterministic creation/version ordering. All schedule evaluation uses the player's configured IANA timezone and UTC timestamps.
+
+## 9. Suggested API endpoints
+- POST `/api/v1/auth/login`
+- GET/POST `/api/v1/tenants`
+- GET/POST `/api/v1/locations`
+- POST `/api/v1/players/pair`
+- POST `/api/v1/players/heartbeat`
+- GET `/api/v1/players/:id/manifest`
+- POST `/api/v1/players/:id/events/playback`
+- POST `/api/v1/players/:id/commands/ack`
+- CRUD `/api/v1/media`
+- CRUD `/api/v1/playlists`
+- CRUD `/api/v1/layouts`
+- CRUD `/api/v1/schedules`
+- CRUD `/api/v1/advertisers`
+- CRUD `/api/v1/ad-campaigns`
+- GET `/api/v1/reports/proof-of-play`
+
+## 10. MVP non-goals
+- AI audience analytics or facial recognition.
+- Complex interactive touch experiences.
+- Live TV/HDMI capture.
+- Guaranteed 4K playback for every format.
+- Full accounting suite.
+- Automatic ad-marketplace bidding.
+- Multi-region active-active deployment.

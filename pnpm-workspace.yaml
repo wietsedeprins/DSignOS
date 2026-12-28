@@ -1,0 +1,6 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  # Install-time analytics from swagger-ui-dist; nothing needs it.
+  '@scarf/scarf': false
