@@ -44,3 +44,9 @@ Decision: `audit_logs` has no foreign keys and a trigger refuses changes, so an 
 
 ## ADR-015 — Dependencies added in sprint 1
 `@node-rs/argon2` (MIT, prebuilt binaries, no install script) hashes passwords; Node has Argon2 built in only from version 24.7 and the repository still supports 22. `nodemailer` (MIT-0, no dependencies) sends mail over SMTP, so any mail provider fits. Mailpit (MIT) catches mail during development.
+
+## ADR-016 — Dashboard screens call the API from the browser
+Decision: the management screens are client components that call `/api/v1` with the session cookies; the tenant id is in the page address and goes along as `X-Tenant-Id`. What a role may do comes from the permissions in `packages/contracts`, and only decides what is shown: the API stays the authority. Rationale: the API sets and rotates the session cookies, which a server component cannot pass on during rendering, and two customers can be open in two tabs.
+
+## ADR-017 — Playwright for browser tests
+Decision: `@playwright/test` (Apache-2.0, maintained by Microsoft, development only, pinned) tests the management screens against the real API, database and test mailbox, also in CI. Rationale: the masterplan names Playwright, and access per role across screens cannot be checked with unit tests alone.

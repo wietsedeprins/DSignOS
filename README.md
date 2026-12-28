@@ -8,7 +8,7 @@ De repository bevat de technische basis (sprint 0) en inloggen, klanten, rollen 
 
 | Map                   | Inhoud                                                                                                |
 | --------------------- | ----------------------------------------------------------------------------------------------------- |
-| `apps/web`            | Dashboard (Next.js). Inloggen, wachtwoord instellen en je organisaties bekijken.                      |
+| `apps/web`            | Dashboard (Next.js). Inloggen en klanten, leden en locaties beheren.                                  |
 | `apps/api`            | REST API (NestJS). De OpenAPI-beschrijving staat in `openapi.json`.                                   |
 | `apps/worker`         | Achtergrondtaken (NestJS). Controleert nu enkel zijn verbindingen.                                    |
 | `packages/contracts`  | Gedeelde API-schema's (zod) voor web, API en worker.                                                  |
@@ -59,9 +59,12 @@ pnpm typecheck
 pnpm test
 pnpm build
 pnpm test:integration   # heeft pnpm infra:up nodig
+pnpm test:e2e           # heeft ook db:migrate en db:seed nodig
 pnpm format             # past de opmaak aan
 pnpm openapi            # na een wijziging aan de API
 ```
+
+De browsertests (`apps/web/e2e`) gebruiken Playwright. Installeer de browser eenmalig met `pnpm --filter=@dsignos/web exec playwright install chromium`. Elke run laat een testklant achter in je ontwikkeldatabase.
 
 CI voert deze controles uit op elke pull request, bouwt de Docker-images en test de volledige stack.
 
@@ -71,6 +74,18 @@ CI voert deze controles uit op elke pull request, bouwt de Docker-images en test
 - De rechten per rol staan in `packages/contracts/src/access.ts`.
 - Medewerkers van het platform zien gegevens van een klant alleen in supportmodus: tijdelijk, met een reden, en zichtbaar in het auditlog van die klant.
 - De eerste platformbeheerder maak je met `pnpm db:create-admin <e-mail> "<naam>"`. Die persoon kiest daarna een wachtwoord via "Wachtwoord vergeten".
+
+## Schermen
+
+| Adres                    | Wat                                                                |
+| ------------------------ | ------------------------------------------------------------------ |
+| `/klanten`               | Alle klanten, voor medewerkers van het platform                    |
+| `/klanten/nieuw`         | Klant toevoegen, voor platformbeheerders                           |
+| `/klanten/<id>`          | Gegevens van de organisatie. Medewerkers starten hier supportmodus |
+| `/klanten/<id>/locaties` | Locaties bekijken, toevoegen, wijzigen en verwijderen              |
+| `/klanten/<id>/leden`    | Leden toevoegen, hun rol wijzigen en verwijderen                   |
+
+De schermen tonen alleen wat je rol toelaat. De API controleert dat bij elk verzoek opnieuw.
 
 ## Database wijzigen
 
@@ -86,7 +101,7 @@ De oorzaak van een fout staat in de log en niet in het antwoord. Caddy maakt de 
 ## Bekende beperkingen
 
 - Deze stack is voor ontwikkeling. Productie vraagt nog back-ups, monitoring, geheimenbeheer en beheerde S3-opslag.
-- Klanten, leden en locaties beheer je nog enkel via de API. Het dashboard heeft er nog geen schermen voor.
+- Het auditlog van een klant lees je nog enkel via de API. Een klant opschorten of afsluiten kan nog niet.
 - Tweestapsverificatie voor platformbeheerders ontbreekt nog. `docs/SECURITY_GDPR.md` vraagt die voor productie.
 - PostgreSQL row-level security volgt later als extra laag. De scheiding tussen klanten zit nu in de API.
 - De worker heeft nog geen wachtrijen. BullMQ komt erbij met de eerste echte taak.
