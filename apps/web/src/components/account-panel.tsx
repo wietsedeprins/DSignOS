@@ -1,17 +1,10 @@
 'use client';
 
-import { type CurrentUser, currentUserSchema, type TenantRole } from '@dsignos/contracts';
+import { type CurrentUser, currentUserSchema } from '@dsignos/contracts';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ApiError, callApi } from '../lib/api';
-
-const ROLES: Record<TenantRole, string> = {
-  owner: 'eigenaar',
-  admin: 'beheerder',
-  editor: 'redacteur',
-  viewer: 'kijker',
-  advertiser: 'adverteerder',
-};
+import { ROLE_LABELS } from '../lib/labels';
 
 type State =
   | { kind: 'loading' }
@@ -40,12 +33,17 @@ export function AccountPanel() {
       <p>
         Ingelogd als {user.displayName} ({user.email})
       </p>
+      {user.platformRole !== 'user' && (
+        <p>
+          <Link href="/klanten">Klanten van DSignOS</Link>
+        </p>
+      )}
       <h2>Je organisaties</h2>
       {tenants.length === 0 && <p>Je hoort nog bij geen organisatie.</p>}
       <ul>
         {tenants.map((tenant) => (
           <li key={tenant.id}>
-            {tenant.name} ({ROLES[tenant.role]})
+            <Link href={`/klanten/${tenant.id}`}>{tenant.name}</Link> ({ROLE_LABELS[tenant.role]})
           </li>
         ))}
       </ul>

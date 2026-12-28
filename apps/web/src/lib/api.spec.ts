@@ -1,5 +1,6 @@
+import type { Page } from '@dsignos/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, callApi } from './api';
+import { ApiError, callApi, fetchAll } from './api';
 
 const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
 const reply = (status: number, body?: object) =>
@@ -47,5 +48,25 @@ describe('callApi', () => {
       new ApiError(401, 'Incorrect.'),
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('fetchAll', () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('reads every page, for the same tenant', async () => {
+    fetchMock
+      .mockResolvedValueOnce(reply(200, { items: [1, 2], nextCursor: 'b' }))
+      .mockResolvedValueOnce(reply(200, { items: [3], nextCursor: null }));
+    const schema = { parse: (value: unknown) => value as Page<number> };
+    expect(await fetchAll('/locations', schema, 'tenant')).toEqual([1, 2, 3]);
+    expect(urls()).toEqual(['/api/v1/locations?limit=100', '/api/v1/locations?limit=100&cursor=b']);
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init?.headers).toEqual({ 'X-Tenant-Id': 'tenant' });
+    }
   });
 });
