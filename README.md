@@ -2,20 +2,20 @@
 
 Eigen multi-tenant platform voor digitale schermen in horeca, winkels en evenementen, met offline afspelen op Raspberry Pi en geboekte advertenties met proof-of-play.
 
-De repository bevat nu de technische basis (sprint 0). Inloggen, media, planning en players volgen in de sprints onder `prompts/`.
+De repository bevat de technische basis (sprint 0) en inloggen, klanten, rollen en locaties (sprint 1). Players, media en planning volgen in de sprints onder `prompts/`.
 
 ## Wat er staat
 
-| Map                   | Inhoud                                                                      |
-| --------------------- | --------------------------------------------------------------------------- |
-| `apps/web`            | Dashboard (Next.js). Toont nu enkel de platformstatus.                      |
-| `apps/api`            | REST API (NestJS). De OpenAPI-beschrijving staat in `openapi.json`.         |
-| `apps/worker`         | Achtergrondtaken (NestJS). Controleert nu enkel zijn verbindingen.          |
-| `packages/contracts`  | Gedeelde API-schema's (zod) voor web, API en worker.                        |
-| `packages/server-kit` | Gedeelde serverbouwstenen: configuratie, verbindingen, health, foutformaat. |
-| `deploy`              | Docker Compose, Caddy en het configuratievoorbeeld.                         |
-| `database/schema.sql` | Startschema uit het masterplan. Migraties beginnen in sprint 1.             |
-| `docs`, `CLAUDE.md`   | Architectuur, beslissingen en werkafspraken.                                |
+| Map                   | Inhoud                                                                                                |
+| --------------------- | ----------------------------------------------------------------------------------------------------- |
+| `apps/web`            | Dashboard (Next.js). Inloggen, wachtwoord instellen en je organisaties bekijken.                      |
+| `apps/api`            | REST API (NestJS). De OpenAPI-beschrijving staat in `openapi.json`.                                   |
+| `apps/worker`         | Achtergrondtaken (NestJS). Controleert nu enkel zijn verbindingen.                                    |
+| `packages/contracts`  | Gedeelde API-schema's (zod) voor web, API en worker.                                                  |
+| `packages/server-kit` | Gedeelde serverbouwstenen: configuratie, verbindingen, health, foutformaat.                           |
+| `deploy`              | Docker Compose, Caddy en het configuratievoorbeeld.                                                   |
+| `database`            | Prisma-schema, SQL-migraties en databaseclient. `schema.sql` is enkel het ontwerp uit het masterplan. |
+| `docs`, `CLAUDE.md`   | Architectuur, beslissingen en werkafspraken.                                                          |
 
 ## Lokaal starten
 
@@ -24,7 +24,9 @@ Nodig: Docker, Node.js 24 (minimaal 22.13) en pnpm 11 (`npm install --global pnp
 ```bash
 pnpm install
 pnpm env:init     # maakt deploy/.env met willekeurige wachtwoorden
-pnpm infra:up     # PostgreSQL, Redis en mediaopslag
+pnpm infra:up     # PostgreSQL, Redis, mediaopslag en testmailbox
+pnpm db:migrate   # maakt of actualiseert de tabellen
+pnpm db:seed      # voorbeeldklanten en -accounts, alleen voor ontwikkeling
 pnpm dev          # web, API en worker, met automatisch herladen
 ```
 
@@ -33,7 +35,10 @@ pnpm dev          # web, API en worker, met automatisch herladen
 | <http://localhost:3000>              | Dashboard                                                     |
 | <http://localhost:4000/health/ready> | Status van de API                                             |
 | <http://localhost:4100/health/ready> | Status van de worker                                          |
+| <http://localhost:8025>              | Testmailbox: alle mail die de API verstuurt                   |
 | <http://localhost:9001>              | Beheer van de mediaopslag (sleutels `S3_*` uit `deploy/.env`) |
+
+`pnpm db:seed` toont de accounts die je kunt gebruiken, zoals `owner@cafe-demo.test`. Het wachtwoord staat als `SEED_PASSWORD` in `deploy/.env`. Heb je al een `deploy/.env` van sprint 0, dan vult `pnpm env:init` de nieuwe instellingen aan.
 
 `pnpm infra:down` stopt alles en bewaart de gegevens. Is een poort al bezet, pas dan in `deploy/.env` zowel de `*_HOST_PORT` als de bijbehorende URL aan.
 
@@ -60,6 +65,17 @@ pnpm openapi            # na een wijziging aan de API
 
 CI voert deze controles uit op elke pull request, bouwt de Docker-images en test de volledige stack.
 
+## Toegang
+
+- Elke API-route verklaart wie erbij mag. Routes voor gegevens van een klant vragen de header `X-Tenant-Id`, en de API controleert je lidmaatschap bij elk verzoek.
+- De rechten per rol staan in `packages/contracts/src/access.ts`.
+- Medewerkers van het platform zien gegevens van een klant alleen in supportmodus: tijdelijk, met een reden, en zichtbaar in het auditlog van die klant.
+- De eerste platformbeheerder maak je met `pnpm db:create-admin <e-mail> "<naam>"`. Die persoon kiest daarna een wachtwoord via "Wachtwoord vergeten".
+
+## Database wijzigen
+
+Pas `database/schema.prisma` aan en maak een migratie met `pnpm --filter=@dsignos/database exec prisma migrate dev --create-only --name <naam>`. Kijk de SQL na en voer `pnpm db:migrate` uit. Wijzig nooit een migratie die al gemerged is.
+
 ## Health-endpoints
 
 - `GET /health`: het proces draait.
@@ -70,7 +86,9 @@ De oorzaak van een fout staat in de log en niet in het antwoord. Caddy maakt de 
 ## Bekende beperkingen
 
 - Deze stack is voor ontwikkeling. Productie vraagt nog back-ups, monitoring, geheimenbeheer en beheerde S3-opslag.
-- Er zijn nog geen databasetabellen of migraties. `database/schema.sql` wordt niet automatisch uitgevoerd.
+- Klanten, leden en locaties beheer je nog enkel via de API. Het dashboard heeft er nog geen schermen voor.
+- Tweestapsverificatie voor platformbeheerders ontbreekt nog. `docs/SECURITY_GDPR.md` vraagt die voor productie.
+- PostgreSQL row-level security volgt later als extra laag. De scheiding tussen klanten zit nu in de API.
 - De worker heeft nog geen wachtrijen. BullMQ komt erbij met de eerste echte taak.
 - TypeScript staat vast op 6.0, omdat `typescript-eslint` versie 7 nog niet ondersteunt.
 - MQTT zit niet in de stack: het masterplan verwees naar configuratie die niet bestond, en ADR-005 kiest voor HTTPS-polling.

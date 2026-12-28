@@ -26,3 +26,21 @@ Decision: the Compose `backend` network is not `internal`, and PostgreSQL, Redis
 
 ## ADR-009 — Shared server code in packages/server-kit
 Decision: API and worker share configuration, connections, health checks and the error format through `packages/server-kit`. Rationale: both need identical behaviour, and `packages/contracts` must stay free of server dependencies because the dashboard uses it.
+
+## ADR-010 — Prisma 7, with the SQL migrations leading
+Decision: Prisma ORM 7 (pinned), in the workspace package `database/`. Migrations are SQL files in `database/migrations`; CHECK constraints and triggers exist only there. Each sprint moves the tables it needs out of `schema.sql`. Rationale: the masterplan prefers Prisma. Version 8 is a rewrite that was released days before this sprint, and version 7 keeps getting fixes for 18 months after it. Licence Apache-2.0. The command line pins vulnerable versions of `effect` and `mysql2`, so `pnpm-workspace.yaml` overrides them.
+
+## ADR-011 — Login sessions in PostgreSQL with opaque tokens
+Decision: a 15-minute access token and a single-use refresh token (7 days, at most 30 days per login), both random, in HttpOnly SameSite=Strict cookies, and stored only as SHA-256 hashes. Reusing an old refresh token ends the session, except within 10 seconds, because two browser tabs can refresh at once. Rationale: every request needs a membership lookup anyway, so a JWT would save nothing and could not be revoked at once. Cross-site requests are refused by comparing the Origin header with `WEB_ORIGIN`.
+
+## ADR-012 — Tenant context through the X-Tenant-Id header
+Decision: the client names the tenant in a header, and AccessGuard accepts it only after finding the user's membership or an active support session. Rationale: one person can belong to several tenants and work on them in separate tabs. A tenant id in a body is rejected. Every route must declare its access; a route that does not is refused, and a test checks this.
+
+## ADR-013 — Support mode
+Decision: platform staff reach tenant data only through a support session with a reason, for 5 to 240 minutes, tied to one login. Every request in it is written to the audit log of the tenant, which the customer can read. A platform admin gets the permissions of a tenant admin except managing members, so that nobody can make themselves a permanent member. A support agent can only read.
+
+## ADR-014 — Changes to the starter schema
+Decision: `audit_logs` has no foreign keys and a trigger refuses changes, so an entry outlives the user or tenant it is about; it holds ids and no names or addresses. `actor_player_id` follows with players in sprint 2, and `users.mfa_enabled` with MFA itself. New tables: `sessions`, `refresh_tokens`, `password_reset_tokens`, `support_sessions`.
+
+## ADR-015 — Dependencies added in sprint 1
+`@node-rs/argon2` (MIT, prebuilt binaries, no install script) hashes passwords; Node has Argon2 built in only from version 24.7 and the repository still supports 22. `nodemailer` (MIT-0, no dependencies) sends mail over SMTP, so any mail provider fits. Mailpit (MIT) catches mail during development.
