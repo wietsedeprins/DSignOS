@@ -136,6 +136,7 @@ export class MediaController {
   @RequirePermission('media:manage')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse()
+  @ApiConflictResponse({ description: 'A playlist or layout uses it, or screens still show it.' })
   async remove(
     @CurrentTenant() tenant: TenantContext,
     @Param('id', idPipe) id: string,

@@ -18,7 +18,7 @@ describe('permission matrix', () => {
     expect(Object.fromEntries(changes)).toEqual({
       owner: all,
       admin: all,
-      editor: ['media:manage'],
+      editor: ['media:manage', 'content:manage', 'schedules:manage'],
       viewer: [],
       advertiser: [],
     });

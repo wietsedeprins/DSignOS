@@ -48,6 +48,8 @@ export interface TenantContext {
   userId: string;
   /** Null in support mode, because staff are not members. */
   role: TenantRole | null;
+  /** For the few cases where a route needs more than it declares, depending on the data. */
+  permissions: readonly Permission[];
   supportReason: string | null;
 }
 

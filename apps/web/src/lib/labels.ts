@@ -1,5 +1,11 @@
 import type {
   CommandType,
+  Orientation,
+  ProgramLevel,
+  Publication,
+  Schedule,
+  ScheduleWarning,
+  Usage,
   Location,
   MediaStatus,
   PlayerCommand,
@@ -90,6 +96,88 @@ export const SCAN_LABELS: Record<ScanResult, string> = {
   clean: 'niets gevonden',
   not_scanned: 'niet uitgevoerd',
 };
+
+export const ORIENTATION_LABELS: Record<Orientation, string> = {
+  landscape: 'liggend',
+  portrait: 'staand',
+};
+
+export const PRIORITY_LABELS: Record<number, string> = { 1: 'laag', 2: 'normaal', 3: 'hoog' };
+
+export const LEVEL_LABELS: Record<ProgramLevel, string> = {
+  emergency: 'noodmelding',
+  scheduled: 'gepland',
+  default: 'standaardinhoud',
+  fallback: 'algemene standaardinhoud',
+};
+
+export const USAGE_LABELS: Record<Usage['type'], string> = {
+  playlist: 'afspeellijst',
+  layout: 'schermindeling',
+  schedule: 'planning',
+  default: 'standaardinhoud',
+};
+
+/** Monday first, like the numbers 1 to 7 of the API. */
+export const WEEKDAYS = [
+  'maandag',
+  'dinsdag',
+  'woensdag',
+  'donderdag',
+  'vrijdag',
+  'zaterdag',
+  'zondag',
+] as const;
+
+export function publicationText({ published, hasChanges }: Publication): string {
+  if (!published) return 'nog niet gepubliceerd';
+  return hasChanges
+    ? `versie ${published.version}, met wijzigingen`
+    : `versie ${published.version}`;
+}
+
+/** "31/12/2026" for a local date such as 2026-12-31. */
+export const localDate = (date: string): string => date.slice(0, 10).split('-').reverse().join('/');
+
+/** "elke ma, wo van 11:30 tot 14:00, vanaf 01/02/2027". */
+export function scheduleText({
+  start,
+  end,
+  recurrence,
+}: Pick<Schedule, 'start' | 'end' | 'recurrence'>) {
+  const [from, to] = [start.slice(11), end?.slice(11)];
+  if (!recurrence) {
+    if (end === null) return `vanaf ${localDate(start)} ${from}, tot iemand het stopt`;
+    const until = end.slice(0, 10) === start.slice(0, 10) ? to : `${localDate(end)} ${to}`;
+    return `${localDate(start)} van ${from} tot ${until}`;
+  }
+  const { weekdays, until } = recurrence;
+  const days =
+    weekdays.length === 7
+      ? 'elke dag'
+      : `elke ${weekdays.map((day) => WEEKDAYS[day - 1]?.slice(0, 2)).join(', ')}`;
+  const last = until === null ? '' : ` tot en met ${localDate(until)}`;
+  return `${days} van ${from} tot ${to}, vanaf ${localDate(start)}${last}`;
+}
+
+export function warningText(warning: ScheduleWarning): string {
+  switch (warning.type) {
+    case 'overlap': {
+      const { schedule, firstAt, wins, screens } = warning;
+      const winner = wins ? 'deze planning' : `“${schedule.name}”`;
+      return (
+        `Overlapt met “${schedule.name}” op ${screens.join(', ')}, voor het eerst op ` +
+        `${dateTime(firstAt)}. Dan speelt ${winner}. Kies een andere prioriteit om dat te veranderen.`
+      );
+    }
+    case 'other_timezone':
+      return `Op ${warning.screens.join(', ')} is het dan een ander uur, want dat scherm staat in een andere tijdzone.`;
+    case 'no_screens':
+      return 'Er staan nu geen schermen in de gekozen groepen, dus dit speelt nergens.';
+    case 'finished':
+      return 'Deze planning is voorbij of valt op geen enkele dag, dus ze speelt niet.';
+  }
+}
 
 export const dateTime = (iso: string): string =>
   new Date(iso).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' });

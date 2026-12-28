@@ -84,6 +84,60 @@ describe('migrations on an empty database', () => {
   });
 });
 
+describe('published versions', () => {
+  beforeAll(async () => {
+    database = await createTemporaryDatabase();
+    await database.prisma('migrate', 'deploy');
+    pool = new pg.Pool({ connectionString: database.url });
+    await pool.query(`INSERT INTO tenants (name, slug) VALUES ('A', 'a')`);
+  });
+  afterAll(async () => {
+    await pool.end();
+    await database.drop();
+  });
+
+  it.each(['playlist', 'layout'])('of a %s cannot be changed or deleted', async (kind) => {
+    const extra = kind === 'layout' ? { column: ', orientation', value: `, 'portrait'` } : null;
+    await pool.query(
+      `INSERT INTO ${kind}s (tenant_id, name${extra?.column ?? ''})
+       SELECT id, 'P'${extra?.value ?? ''} FROM tenants`,
+    );
+    await pool.query(
+      `INSERT INTO ${kind}_versions (tenant_id, ${kind}_id, version, snapshot)
+       SELECT tenant_id, id, 1, '{"items":[]}' FROM ${kind}s`,
+    );
+    await pool.query(`UPDATE ${kind}s SET published_id = (SELECT id FROM ${kind}_versions)`);
+    for (const sql of [
+      `UPDATE ${kind}_versions SET snapshot = '{}'`,
+      `UPDATE ${kind}_versions SET version = 2`,
+      `DELETE FROM ${kind}_versions`,
+      `TRUNCATE ${kind}_versions CASCADE`,
+    ]) {
+      await expect(pool.query(sql)).rejects.toThrow(`${kind}_versions is immutable`);
+    }
+  });
+
+  it('go away with their tenant, also when they are planned', async () => {
+    await pool.query(
+      `INSERT INTO schedules (tenant_id, name, playlist_id, timezone, starts_at)
+       SELECT tenant_id, 'S', id, 'Europe/Brussels', now() FROM playlists`,
+    );
+    await pool.query(
+      `INSERT INTO default_contents (tenant_id, layout_id) SELECT tenant_id, id FROM layouts`,
+    );
+    // One fallback per tenant, although the columns for a screen and a group are empty.
+    await expect(
+      pool.query(
+        `INSERT INTO default_contents (tenant_id, playlist_id) SELECT tenant_id, id FROM playlists`,
+      ),
+    ).rejects.toThrow('duplicate key');
+    await pool.query('DELETE FROM tenants');
+    for (const table of ['playlist_versions', 'layout_versions', 'schedules']) {
+      expect((await pool.query(`SELECT 1 FROM ${table}`)).rowCount).toBe(0);
+    }
+  });
+});
+
 describe('migrations on a database of sprint 1', () => {
   it('keep the existing data', async () => {
     const previous = '20261228220000_identity_and_tenants';

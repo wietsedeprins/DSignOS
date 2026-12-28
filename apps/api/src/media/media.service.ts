@@ -18,6 +18,7 @@ import { MediaQueue, type MediaRef, MediaStorage, uploadKey } from '@dsignos/ser
 import { ConflictException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { DATABASE } from '../database.js';
+import { mediaUsage } from '../content/usage.js';
 import type { TenantContext } from '../identity/access.js';
 import { type Limit, RateLimiter } from '../identity/rate-limiter.js';
 import { HOUR } from '../identity/tokens.js';
@@ -32,11 +33,12 @@ const EXTENSIONS: Record<MediaMimeType, string> = {
   'video/mp4': 'mp4',
 };
 
-const FILES = {
+/** What `toMedia` needs. */
+export const MEDIA_FILES = {
   files: { select: { kind: true, objectKey: true } },
 } satisfies Prisma.MediaAssetInclude;
 
-type MediaRow = Prisma.MediaAssetGetPayload<{ include: typeof FILES }>;
+export type MediaRow = Prisma.MediaAssetGetPayload<{ include: typeof MEDIA_FILES }>;
 
 /** To a user, deleted media is gone at once. The worker still has to remove the files. */
 const VISIBLE = { status: { not: 'deleted' } } satisfies Prisma.MediaAssetWhereInput;
@@ -66,7 +68,7 @@ export class MediaService {
         ...(tag && { tags: { has: tag } }),
         ...(kind && { mimeType: { startsWith: `${kind}/` } }),
       },
-      include: FILES,
+      include: MEDIA_FILES,
       orderBy: { id: 'desc' },
       take: limit + 1,
     });
@@ -91,15 +93,16 @@ export class MediaService {
   async get(tenantId: string, id: string): Promise<MediaDetail> {
     const row = await this.db.mediaAsset.findUnique({
       where: { tenantId_id: { tenantId, id }, ...VISIBLE },
-      include: FILES,
+      include: MEDIA_FILES,
     });
     if (!row) throw notFound();
     const original = keyOf(row, 'original');
     const saveAs = `${row.name}.${EXTENSIONS[row.mimeType as MediaMimeType]}`;
-    const [media, previewUrl, downloadUrl] = await Promise.all([
+    const [media, previewUrl, downloadUrl, usedIn] = await Promise.all([
       this.toMedia(row),
       original ? this.storage.signDownload(original) : null,
       original ? this.storage.signDownload(original, { saveAs }) : null,
+      mediaUsage(this.db, tenantId, id),
     ]);
     return {
       ...media,
@@ -107,6 +110,7 @@ export class MediaService {
       scanResult: row.scanResult as ScanResult | null,
       previewUrl,
       downloadUrl,
+      usedIn,
     };
   }
 
@@ -118,7 +122,7 @@ export class MediaService {
     await this.limiter.consume(UPLOADS_PER_TENANT, tenantId);
     const row = await this.db.mediaAsset.create({
       data: { tenantId, uploadedById: userId, name, mimeType, sizeBytes },
-      include: FILES,
+      include: MEDIA_FILES,
     });
     const upload = await this.storage.signUpload(
       { tenantId, assetId: row.id },
@@ -202,6 +206,10 @@ export class MediaService {
         data: { status: 'deleted', sha256: null },
       });
       if (count === 0) throw notFound();
+      // Only now: the change above waits for a playlist that is being saved with this media.
+      if ((await mediaUsage(tx, tenantId, id)).length > 0) {
+        throw new ConflictException('This media is used in a playlist or layout.');
+      }
       await this.audit.record(tx, context, {
         action: 'media.deleted',
         resourceType: 'media',
@@ -248,13 +256,14 @@ export class MediaService {
   private async find(tenantId: string, id: string): Promise<Media> {
     const row = await this.db.mediaAsset.findUnique({
       where: { tenantId_id: { tenantId, id }, ...VISIBLE },
-      include: FILES,
+      include: MEDIA_FILES,
     });
     if (!row) throw notFound();
     return this.toMedia(row);
   }
 
-  private async toMedia(row: MediaRow): Promise<Media> {
+  /** Also for others that show media, such as a playlist. */
+  async toMedia(row: MediaRow): Promise<Media> {
     const thumbnail = keyOf(row, 'thumbnail');
     const mimeType = row.mimeType as MediaMimeType;
     return {

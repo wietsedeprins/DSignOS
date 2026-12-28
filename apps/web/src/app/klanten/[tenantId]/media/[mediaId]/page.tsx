@@ -8,6 +8,7 @@ import { ApiForm, field } from '../../../../../components/api-form';
 import { ConfirmButton } from '../../../../../components/confirm-button';
 import { Loaded, useResource } from '../../../../../components/resource';
 import { useTenant } from '../../../../../components/tenant';
+import { UsedIn } from '../../../../../components/used-in';
 import { callApi } from '../../../../../lib/api';
 import {
   dateTime,
@@ -54,6 +55,7 @@ function MediaScreen({ mediaId }: { mediaId: string }) {
             <div className="narrow">
               <Problem media={media} path={path} list={list} onChange={resource.reload} />
               <Facts media={media} />
+              <UsedIn usage={media.usedIn} />
               {can('media:manage') && (
                 <Manage
                   media={media}
@@ -243,6 +245,9 @@ function Manage({ media, path, onChange, onDeleted }: ManageProps) {
         )}
         <ConfirmButton
           label="Verwijderen"
+          errors={{
+            409: 'Dit bestand wordt nog gebruikt. Haal het eerst overal weg en publiceer opnieuw.',
+          }}
           question={`${media.name} definitief verwijderen? Dit kan niet ongedaan gemaakt worden.`}
           confirmLabel="Ja, verwijderen"
           onConfirm={async () => {

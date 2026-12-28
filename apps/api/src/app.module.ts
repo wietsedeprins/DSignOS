@@ -2,6 +2,10 @@ import { HealthModule, InfrastructureModule, MediaQueue, MediaStorage } from '@d
 import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { AuditController } from './audit/audit.controller.js';
+import { LayoutsController } from './content/layouts.controller.js';
+import { LayoutsService } from './content/layouts.service.js';
+import { PlaylistsController } from './content/playlists.controller.js';
+import { PlaylistsService } from './content/playlists.service.js';
 import { CoreModule } from './core.module.js';
 import type { ApiEnv } from './env.js';
 import { AccessGuard } from './identity/access.guard.js';
@@ -17,6 +21,12 @@ import { PlayersController } from './players/players.controller.js';
 import { PlayersService } from './players/players.service.js';
 import { ScreenGroupsController } from './players/screen-groups.controller.js';
 import { ScreenGroupsService } from './players/screen-groups.service.js';
+import { DefaultContentController } from './schedules/default-content.controller.js';
+import { DefaultContentService } from './schedules/default-content.service.js';
+import { ProgramController } from './schedules/program.controller.js';
+import { ProgramService } from './schedules/program.service.js';
+import { SchedulesController } from './schedules/schedules.controller.js';
+import { SchedulesService } from './schedules/schedules.service.js';
 import { LocationsController } from './tenants/locations.controller.js';
 import { LocationsService } from './tenants/locations.service.js';
 import { MembersController } from './tenants/members.controller.js';
@@ -43,6 +53,11 @@ export class AppModule {
         PlayersController,
         DevicesController,
         MediaController,
+        PlaylistsController,
+        LayoutsController,
+        SchedulesController,
+        ProgramController,
+        DefaultContentController,
         AuditController,
         PlatformController,
       ],
@@ -58,6 +73,11 @@ export class AppModule {
         MediaStorage,
         MediaQueue,
         MediaService,
+        PlaylistsService,
+        LayoutsService,
+        SchedulesService,
+        ProgramService,
+        DefaultContentService,
         PlatformService,
       ],
     };

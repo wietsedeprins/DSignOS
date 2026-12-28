@@ -104,6 +104,20 @@ function TenantNav() {
       {can('players:read') &&
         tab(`${base}/players`, 'Players', pathname.startsWith(`${base}/players`))}
       {can('media:read') && tab(`${base}/media`, 'Media', pathname.startsWith(`${base}/media`))}
+      {can('content:read') &&
+        tab(
+          `${base}/afspeellijsten`,
+          'Afspeellijsten',
+          pathname.startsWith(`${base}/afspeellijsten`),
+        )}
+      {can('content:read') &&
+        tab(
+          `${base}/schermindelingen`,
+          'Schermindelingen',
+          pathname.startsWith(`${base}/schermindelingen`),
+        )}
+      {can('schedules:read') &&
+        tab(`${base}/planning`, 'Planning', pathname.startsWith(`${base}/planning`))}
       {can('members:read') && tab(`${base}/leden`, 'Leden', pathname.startsWith(`${base}/leden`))}
     </nav>
   );

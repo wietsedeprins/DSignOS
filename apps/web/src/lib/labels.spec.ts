@@ -8,8 +8,11 @@ import {
   fileSize,
   gigabytes,
   playingTime,
+  publicationText,
+  scheduleText,
   timezoneOptions,
   toSlug,
+  warningText,
 } from './labels';
 
 describe('toSlug', () => {
@@ -75,4 +78,42 @@ it.each([
   [3_723_000, '1:02:03'],
 ])('writes %i ms as %s', (ms, text) => {
   expect(playingTime(ms)).toBe(text);
+});
+
+describe('planning', () => {
+  it('describes when something plays', () => {
+    const [start, end] = ['2027-02-01T11:30', '2027-02-01T14:00'];
+    expect(scheduleText({ start, end, recurrence: { weekdays: [1, 3], until: null } })).toBe(
+      'elke ma, wo van 11:30 tot 14:00, vanaf 01/02/2027',
+    );
+    const recurrence = { weekdays: [1, 2, 3, 4, 5, 6, 7], until: '2027-03-01' };
+    expect(scheduleText({ start, end, recurrence })).toBe(
+      'elke dag van 11:30 tot 14:00, vanaf 01/02/2027 tot en met 01/03/2027',
+    );
+    expect(scheduleText({ start, end, recurrence: null })).toBe('01/02/2027 van 11:30 tot 14:00');
+    expect(scheduleText({ start, end: '2027-02-02T02:00', recurrence: null })).toBe(
+      '01/02/2027 van 11:30 tot 02/02/2027 02:00',
+    );
+    expect(scheduleText({ start, end: null, recurrence: null })).toBe(
+      'vanaf 01/02/2027 11:30, tot iemand het stopt',
+    );
+  });
+
+  it('says who wins an overlap', () => {
+    const overlap = {
+      type: 'overlap' as const,
+      schedule: { id: 'a', name: 'Lunch' },
+      firstAt: '2027-02-01T10:30:00.000Z',
+      screens: ['Toog', 'Raam'],
+    };
+    expect(warningText({ ...overlap, wins: false })).toMatch(/Toog, Raam.*Dan speelt “Lunch”/);
+    expect(warningText({ ...overlap, wins: true })).toMatch(/Dan speelt deze planning/);
+  });
+
+  it('shows whether screens lag behind the draft', () => {
+    const published = { version: 2, publishedAt: '2027-02-01T10:30:00.000Z' };
+    expect(publicationText({ published: null, hasChanges: true })).toBe('nog niet gepubliceerd');
+    expect(publicationText({ published, hasChanges: true })).toBe('versie 2, met wijzigingen');
+    expect(publicationText({ published, hasChanges: false })).toBe('versie 2');
+  });
 });

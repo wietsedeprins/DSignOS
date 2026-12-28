@@ -17,21 +17,36 @@ export const permissionSchema = z.enum([
   'players:manage',
   'media:read',
   'media:manage',
+  /** Playlists and layouts. */
+  'content:read',
+  'content:manage',
+  /** What plays when, and what plays when nothing is planned. */
+  'schedules:read',
+  'schedules:manage',
+  /** Takes over screens at once, so an editor may not do it. */
+  'emergency:manage',
   'audit:read',
 ]);
 export type Permission = z.infer<typeof permissionSchema>;
 
 const ALL = permissionSchema.options;
-const READ_CONTENT: Permission[] = ['tenant:read', 'locations:read', 'players:read', 'media:read'];
+const READ_CONTENT: Permission[] = [
+  'tenant:read',
+  'locations:read',
+  'players:read',
+  'media:read',
+  'content:read',
+  'schedules:read',
+];
 
 /**
- * What each role may do inside its own tenant. An editor manages content, but not the screens or
- * the organisation. Only an owner may appoint, change or remove owners: see MembersService in the API.
+ * What each role may do inside its own tenant. An editor manages content and
+ * when it plays, but not the screens or the organisation. Only an owner may appoint, change or remove owners: see MembersService in the API.
  */
 export const ROLE_PERMISSIONS: Readonly<Record<TenantRole, readonly Permission[]>> = {
   owner: ALL,
   admin: ALL,
-  editor: [...READ_CONTENT, 'media:manage'],
+  editor: [...READ_CONTENT, 'media:manage', 'content:manage', 'schedules:manage'],
   viewer: READ_CONTENT,
   advertiser: ['tenant:read'],
 };
