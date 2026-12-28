@@ -15,7 +15,7 @@ export const saveScreenGroupSchema = z.strictObject({ name: nameSchema });
 export type SaveScreenGroup = z.infer<typeof saveScreenGroupSchema>;
 
 /**
- * unpaired: no device yet. revoked: its device lost access and a new pairing code is needed.
+ * unpaired: no device yet. revoked: its device lost access and must be paired again.
  * online and offline follow from the last heartbeat.
  */
 export const playerStatusSchema = z.enum(['unpaired', 'online', 'offline', 'revoked']);
@@ -53,10 +53,6 @@ export const updatePlayerSchema = z
   .partial();
 export type UpdatePlayer = z.infer<typeof updatePlayerSchema>;
 
-/** The only moment that the code itself is visible: the API keeps just a hash. */
-export const pairingCodeSchema = z.object({ code: z.string(), expiresAt: z.iso.datetime() });
-export type PairingCode = z.infer<typeof pairingCodeSchema>;
-
 export const commandTypeSchema = z.enum(['refresh', 'reboot', 'screenshot']);
 export type CommandType = z.infer<typeof commandTypeSchema>;
 
@@ -83,8 +79,9 @@ export const OFFLINE_AFTER_SECONDS = 90;
 
 /** Crockford base32: no I, L, O or U, because people read this code from a screen and type it. */
 export const PAIRING_CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-export const PAIRING_CODE_LENGTH = 10;
+export const PAIRING_CODE_LENGTH = 8;
 
+/** Sent by the dashboard: the code that the device shows. */
 export const pairRequestSchema = z.strictObject({
   code: z
     .string()
@@ -96,8 +93,20 @@ export const pairRequestSchema = z.strictObject({
 });
 export type PairRequest = z.infer<typeof pairRequestSchema>;
 
+/**
+ * For a device without access. It shows the code, and stores the credential. That credential starts
+ * to work once somebody has entered the code in the dashboard.
+ */
+export const pairingOfferSchema = z.object({
+  code: z.string(),
+  credential: z.string(),
+  /** A duration, because the clock of a new device may be wrong. */
+  expiresInSeconds: z.number().int(),
+});
+export type PairingOffer = z.infer<typeof pairingOfferSchema>;
+
 /** Sent once. The device must store the credential before it uses it. */
-export const deviceCredentialSchema = z.object({ playerId: idSchema, credential: z.string() });
+export const deviceCredentialSchema = z.object({ credential: z.string() });
 export type DeviceCredential = z.infer<typeof deviceCredentialSchema>;
 
 const byteCount = z.number().int().min(0);
@@ -124,6 +133,7 @@ export const heartbeatSchema = telemetrySchema.extend({ sentAt: z.iso.datetime()
 export type Heartbeat = z.infer<typeof heartbeatSchema>;
 
 export const heartbeatReplySchema = z.object({
+  playerId: idSchema,
   heartbeatSeconds: z.number().int(),
   /** The credential is old: exchange it at POST /players/credential. */
   rotateCredential: z.boolean(),

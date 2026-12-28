@@ -45,6 +45,7 @@ describe('migrations on an empty database', () => {
     // A new table without tenant_id must be added here on purpose.
     expect(rows.map((row) => row.table_name)).toEqual([
       '_prisma_migrations',
+      'pairing_requests',
       'password_reset_tokens',
       'refresh_tokens',
       'sessions',

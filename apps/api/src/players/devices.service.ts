@@ -5,11 +5,10 @@ import {
   type Heartbeat,
   HEARTBEAT_SECONDS,
   type HeartbeatReply,
-  type PairRequest,
+  type PairingOffer,
 } from '@dsignos/contracts';
-import { Prisma, type PrismaClient } from '@dsignos/database';
+import type { PrismaClient } from '@dsignos/database';
 import {
-  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
@@ -20,15 +19,17 @@ import { AuditService } from '../audit/audit.service.js';
 import { DATABASE } from '../database.js';
 import type { PlayerContext } from '../identity/access.js';
 import { type Limit, RateLimiter } from '../identity/rate-limiter.js';
-import { hashToken, HOUR, MINUTE } from '../identity/tokens.js';
-import { OPEN_TENANT_STATUSES } from '../tenants/tenant-status.js';
-import { lockPlayer, PlayerCredentials, ROTATE_AFTER } from './player-credentials.js';
+import { createToken, hashToken, HOUR, inFuture, MINUTE } from '../identity/tokens.js';
+import { createPairingCode, formatPairingCode } from './pairing-code.js';
+import { PlayerCredentials, ROTATE_AFTER } from './player-credentials.js';
 
 // Room for installing a whole venue behind one internet address.
-const PAIR_PER_IP: Limit = { name: 'pair-ip', max: 60, windowMs: 15 * MINUTE };
+const OFFER_PER_IP: Limit = { name: 'pairing-offer-ip', max: 60, windowMs: 15 * MINUTE };
 const HEARTBEAT_PER_PLAYER: Limit = { name: 'heartbeat', max: 60, windowMs: 5 * MINUTE };
 const ROTATE_PER_PLAYER: Limit = { name: 'rotate', max: 10, windowMs: HOUR };
 const ACK_PER_PLAYER: Limit = { name: 'command-ack', max: 60, windowMs: 5 * MINUTE };
+
+const OFFER_TTL = 15 * MINUTE;
 
 /** How far the clock of a player may be off. The Date header of the answer lets it correct that. */
 const CLOCK_TOLERANCE = 5 * MINUTE;
@@ -43,43 +44,20 @@ export class DevicesService {
     private readonly audit: AuditService,
   ) {}
 
-  /** Exchanges a pairing code for a credential. A device that was paired before loses access. */
-  async pair({ code }: PairRequest, ip: string): Promise<DeviceCredential> {
-    await this.limiter.consume(PAIR_PER_IP, ip);
-    const codeHash = hashToken(code);
-    return this.db.$transaction(async (tx) => {
-      const found = await tx.pairingCode.findFirst({
-        where: { codeHash, player: { tenant: { status: { in: OPEN_TENANT_STATUSES } } } },
-      });
-      if (!found) throw invalidCode();
-      const { tenantId, playerId } = found;
-      await lockPlayer(tx, tenantId, playerId);
-      const now = new Date();
-      // Checked again now that the player is locked: the code may just have been used or withdrawn.
-      const { count } = await tx.pairingCode.updateMany({
-        where: { id: found.id, tenantId, consumedAt: null, expiresAt: { gt: now } },
-        data: { consumedAt: now },
-      });
-      if (count === 0) throw invalidCode();
-      await this.credentials.endAccess(tx, tenantId, playerId);
-      const credential = await this.credentials.issue(tx, tenantId, playerId);
-      await tx.player.update({
-        where: { tenantId_id: { tenantId, id: playerId } },
-        // Nothing of the previous device may look like it comes from this one.
-        data: {
-          pairedAt: now,
-          lastSeenAt: null,
-          lastHeartbeatAt: null,
-          telemetry: Prisma.DbNull,
-        },
-      });
-      await this.audit.record(
-        tx,
-        { tenantId, playerId },
-        { action: 'player.paired', resourceType: 'player', resourceId: playerId },
-      );
-      return { playerId, credential };
+  /** Gives a device a code to show. Its credential opens nothing until the code is entered. */
+  async offerPairing(ip: string): Promise<PairingOffer> {
+    await this.limiter.consume(OFFER_PER_IP, ip);
+    const code = createPairingCode();
+    const { token, hash } = createToken();
+    await this.db.pairingRequest.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+    await this.db.pairingRequest.create({
+      data: { codeHash: hashToken(code), credentialHash: hash, expiresAt: inFuture(OFFER_TTL) },
     });
+    return {
+      code: formatPairingCode(code),
+      credential: token,
+      expiresInSeconds: OFFER_TTL / 1000,
+    };
   }
 
   async heartbeat(
@@ -120,6 +98,7 @@ export class DevicesService {
       select: { createdAt: true },
     });
     return {
+      playerId,
       heartbeatSeconds: HEARTBEAT_SECONDS,
       rotateCredential:
         credential !== null && now.getTime() - credential.createdAt.getTime() > ROTATE_AFTER,
@@ -138,7 +117,7 @@ export class DevicesService {
         { tenantId, playerId },
         { action: 'player.credential_rotated', resourceType: 'player', resourceId: playerId },
       );
-      return { playerId, credential };
+      return { credential };
     });
   }
 
@@ -172,9 +151,4 @@ export class DevicesService {
       );
     });
   }
-}
-
-/** The same answer for a wrong, used, withdrawn or expired code. */
-function invalidCode(): BadRequestException {
-  return new BadRequestException('This pairing code is not valid. Create a new one.');
 }

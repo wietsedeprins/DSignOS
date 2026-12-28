@@ -2,8 +2,6 @@
 
 import {
   type CommandType,
-  type PairingCode,
-  pairingCodeSchema,
   type PlayerDetail,
   playerDetailSchema,
   type Telemetry,
@@ -11,13 +9,13 @@ import {
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useState } from 'react';
+import { ApiForm, field } from '../../../../../components/api-form';
 import { ConfirmButton } from '../../../../../components/confirm-button';
 import { PlayerForm } from '../../../../../components/player-form';
 import { PLAYER_POLL_MS, PlayerStatus } from '../../../../../components/player-status';
 import { Loaded, useResource } from '../../../../../components/resource';
 import { useTenant } from '../../../../../components/tenant';
 import { callApi } from '../../../../../lib/api';
-import { describeError } from '../../../../../lib/errors';
 import {
   COMMAND_LABELS,
   COMMAND_STATUS_LABELS,
@@ -155,70 +153,67 @@ interface PartProps {
 
 function Pairing({ player, path, onChange }: PartProps) {
   const { tenant } = useTenant();
-  const [issued, setIssued] = useState<PairingCode & { pairedAt: string | null }>();
-  const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
+  const [paired, setPaired] = useState(false);
+  const [replacing, setReplacing] = useState(false);
   const isPaired = player.status === 'online' || player.status === 'offline';
-  // The player was paired after this code was made, so the code has done its work.
-  const used = issued !== undefined && issued.pairedAt !== player.pairedAt;
-
-  async function create() {
-    setBusy(true);
-    setError(undefined);
-    try {
-      const code = pairingCodeSchema.parse(
-        await callApi(`${path}/pairing-code`, 'POST', undefined, tenant.id),
-      );
-      setIssued({ ...code, pairedAt: player.pairedAt });
-    } catch (cause) {
-      setError(describeError(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <section>
       <h2>Toestel koppelen</h2>
-      {issued && !used && (
-        <div role="status">
-          <p className="code">{issued.code}</p>
-          <p>
-            Geef deze code in op het toestel. Ze werkt één keer, tot{' '}
-            {new Date(issued.expiresAt).toLocaleTimeString('nl-BE', { timeStyle: 'short' })}.
-          </p>
-        </div>
-      )}
-      {used && isPaired && <p role="status">Het toestel is gekoppeld.</p>}
-      {isPaired && !used && (
-        <p>
-          Er is een toestel gekoppeld. Met een nieuwe code vervang je het: het huidige toestel
-          verliest zijn toegang zodra de code gebruikt is.
-        </p>
-      )}
-      {error && <p role="alert">{error}</p>}
-      <div className="actions">
-        <button
-          type="button"
-          className={isPaired ? 'secondary' : undefined}
-          disabled={busy}
-          onClick={() => void create()}
-        >
-          {isPaired ? 'Koppelcode voor ander toestel' : 'Koppelcode maken'}
-        </button>
-        {isPaired && (
+      {isPaired && paired && <p role="status">Het toestel is gekoppeld.</p>}
+      {isPaired && !replacing ? (
+        <div className="actions">
+          <button type="button" className="secondary" onClick={() => setReplacing(true)}>
+            Ander toestel koppelen
+          </button>
           <ConfirmButton
             label="Toegang intrekken"
             question="Toegang van dit toestel intrekken? Daarna moet je opnieuw koppelen."
             confirmLabel="Ja, intrekken"
             onConfirm={async () => {
               await callApi(`${path}/credential`, 'DELETE', undefined, tenant.id);
-              setIssued(undefined);
+              setPaired(false);
               onChange();
             }}
           />
-        )}
-      </div>
+        </div>
+      ) : (
+        <>
+          {isPaired && <p>Het huidige toestel verliest meteen zijn toegang.</p>}
+          <ApiForm
+            submitLabel="Koppelen"
+            errors={{
+              400: 'Deze code klopt niet of is verlopen. Kijk of het scherm een nieuwe code toont.',
+            }}
+            onSubmit={async (data) => {
+              await callApi(`${path}/pair`, 'POST', { code: field(data, 'code') }, tenant.id);
+              setPaired(true);
+              setReplacing(false);
+              onChange();
+            }}
+          >
+            <label>
+              Code op het scherm
+              <input
+                name="code"
+                className="code"
+                placeholder="ABCD-1234"
+                maxLength={20}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                required
+              />
+            </label>
+          </ApiForm>
+          {isPaired && (
+            <p>
+              <button type="button" className="secondary" onClick={() => setReplacing(false)}>
+                Annuleren
+              </button>
+            </p>
+          )}
+        </>
+      )}
     </section>
   );
 }

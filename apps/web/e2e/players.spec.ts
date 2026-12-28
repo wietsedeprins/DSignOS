@@ -26,14 +26,27 @@ test('an owner pairs a player, gives it a command and revokes its access', async
   await expect(page.getByText('nog niet gekoppeld')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Toestel herstarten' })).toBeHidden();
 
-  await page.getByRole('button', { name: 'Koppelcode maken' }).click();
-  const code = await page.getByText(/^[0-9A-Z]{5}-[0-9A-Z]{5}$/).textContent();
-  if (!code) throw new Error('No code was shown');
-  const device = spawn(process.execPath, [TEST_PLAYER, code, 'http://localhost:4000', '5']);
+  const code = page.getByLabel('Code op het scherm');
+  await code.fill('0000-0000');
+  await page.getByRole('button', { name: 'Koppelen' }).click();
+  await expect(page.getByText(/Deze code klopt niet of is verlopen/)).toBeVisible();
+
+  const device = spawn(process.execPath, [TEST_PLAYER, 'http://localhost:4000', '5']);
   try {
+    const shown = await new Promise<string>((resolve, reject) => {
+      let output = '';
+      device.stdout.on('data', (chunk: Buffer) => {
+        output += chunk.toString();
+        const found = /[0-9A-Z]{4}-[0-9A-Z]{4}/.exec(output)?.[0];
+        if (found) resolve(found);
+      });
+      device.on('exit', () => reject(new Error(`No code: ${output}`)));
+    });
+    await code.fill(shown);
+    await page.getByRole('button', { name: 'Koppelen' }).click();
     await expect(page.getByText('Het toestel is gekoppeld.')).toBeVisible();
     await expect(page.getByText('online', { exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText(code)).toBeHidden();
+    await expect(code).toBeHidden();
     await expect(page.getByText('20 GB van 32 GB')).toBeVisible();
 
     await page.getByRole('button', { name: 'Toestel herstarten' }).click();

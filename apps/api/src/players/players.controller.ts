@@ -4,8 +4,8 @@ import {
   type Page,
   type PageQuery,
   pageSchema,
-  type PairingCode,
-  pairingCodeSchema,
+  type PairRequest,
+  pairRequestSchema,
   type Player,
   type PlayerCommand,
   playerCommandSchema,
@@ -31,6 +31,7 @@ import {
   Query,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiNoContentResponse,
@@ -102,25 +103,29 @@ export class PlayersController {
     await this.players.remove(tenant, id);
   }
 
-  @Post(':id/pairing-code')
+  @Post(':id/pair')
   @RequirePermission('players:manage')
-  @ApiCreatedResponse({
-    description: 'A single-use code, valid for 15 minutes and shown once. Withdraws earlier codes.',
-    schema: toOpenApiSchema(pairingCodeSchema),
+  @HttpCode(HttpStatus.OK)
+  @ApiZodBody(pairRequestSchema)
+  @ApiOkResponse({
+    description: 'The device that shows this code now has access, instead of an earlier device.',
+    schema: toOpenApiSchema(playerSchema),
   })
-  @ApiTooManyRequestsResponse({ description: 'Too many codes in this hour.' })
-  createPairingCode(
+  @ApiBadRequestResponse({ description: 'The code is wrong, used or expired.' })
+  @ApiTooManyRequestsResponse({ description: 'Too many attempts in this hour.' })
+  pair(
     @CurrentTenant() tenant: TenantContext,
     @Param('id', idPipe) id: string,
-  ): Promise<PairingCode> {
-    return this.players.createPairingCode(tenant, id);
+    @Body(new ZodPipe(pairRequestSchema)) body: PairRequest,
+  ): Promise<Player> {
+    return this.players.pair(tenant, id, body);
   }
 
   @Delete(':id/credential')
   @RequirePermission('players:manage')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({
-    description: 'The device loses access at once, and unused pairing codes are withdrawn.',
+    description: 'The device loses access at once.',
   })
   async revokeAccess(
     @CurrentTenant() tenant: TenantContext,

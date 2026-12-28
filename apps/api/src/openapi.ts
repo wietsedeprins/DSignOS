@@ -23,7 +23,11 @@ export async function buildOpenApiDocument(): Promise<OpenAPIObject> {
         'Set by POST /auth/login. Over https the name starts with `__Secure-`. Requests that change data also need an Origin header with the address of the dashboard.',
     })
     .addBearerAuth(
-      { type: 'http', scheme: 'bearer', description: 'The credential from POST /players/pair.' },
+      {
+        type: 'http',
+        scheme: 'bearer',
+        description: 'The credential from POST /players/pairing-codes.',
+      },
       'player',
     )
     .build();

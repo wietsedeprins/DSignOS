@@ -39,7 +39,7 @@ it('has an access policy on every route, and only these are public', async () =>
     'AuthController.logout',
     'AuthController.refresh',
     'AuthController.requestPasswordReset',
-    'DevicesController.pair',
+    'DevicesController.offerPairing',
     'HealthController.live',
     'HealthController.ready',
   ]);

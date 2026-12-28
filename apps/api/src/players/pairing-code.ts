@@ -2,8 +2,8 @@ import { randomInt } from 'node:crypto';
 import { PAIRING_CODE_ALPHABET, PAIRING_CODE_LENGTH } from '@dsignos/contracts';
 
 /**
- * Ten characters are 50 random bits. That makes guessing pointless while the code is valid, and
- * finding the code behind a leaked hash takes far longer than the quarter of an hour it lives.
+ * Eight characters are 40 random bits. Entering a code takes a login and is rate limited, so
+ * nobody finds the code of another waiting device within the quarter of an hour that it lives.
  */
 export function createPairingCode(): string {
   return Array.from(
@@ -12,7 +12,7 @@ export function createPairingCode(): string {
   ).join('');
 }
 
-/** For reading and typing: "ABCDE-12345". */
+/** For reading and typing: "ABCD-1234". */
 export function formatPairingCode(code: string): string {
   const half = PAIRING_CODE_LENGTH / 2;
   return `${code.slice(0, half)}-${code.slice(half)}`;

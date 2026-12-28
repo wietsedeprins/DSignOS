@@ -2489,9 +2489,9 @@
         ]
       }
     },
-    "/api/v1/players/{id}/pairing-code": {
+    "/api/v1/players/{id}/pair": {
       "post": {
-        "operationId": "PlayersController_createPairingCode",
+        "operationId": "PlayersController_pair",
         "parameters": [
           {
             "name": "id",
@@ -2511,34 +2511,131 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "maxLength": 40
+                  }
+                },
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
         "responses": {
-          "201": {
-            "description": "A single-use code, valid for 15 minutes and shown once. Withdraws earlier codes.",
+          "200": {
+            "description": "The device that shows this code now has access, instead of an earlier device.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "code": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
                       "type": "string"
                     },
-                    "expiresAt": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "unpaired",
+                        "online",
+                        "offline",
+                        "revoked"
+                      ]
+                    },
+                    "location": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "screenGroup": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "pairedAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "lastSeenAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "createdAt": {
                       "type": "string",
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     }
                   },
                   "required": [
-                    "code",
-                    "expiresAt"
+                    "id",
+                    "name",
+                    "status",
+                    "location",
+                    "screenGroup",
+                    "timezone",
+                    "pairedAt",
+                    "lastSeenAt",
+                    "createdAt"
                   ],
                   "additionalProperties": false
                 }
               }
             }
           },
+          "400": {
+            "description": "The code is wrong, used or expired."
+          },
           "429": {
-            "description": "Too many codes in this hour."
+            "description": "Too many attempts in this hour."
           }
         },
         "security": [
@@ -2575,7 +2672,7 @@
         ],
         "responses": {
           "204": {
-            "description": "The device loses access at once, and unused pairing codes are withdrawn."
+            "description": "The device loses access at once."
           }
         },
         "security": [
@@ -2717,61 +2814,42 @@
         ]
       }
     },
-    "/api/v1/players/pair": {
+    "/api/v1/players/pairing-codes": {
       "post": {
-        "operationId": "DevicesController_pair",
+        "operationId": "DevicesController_offerPairing",
         "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string",
-                    "maxLength": 40
-                  }
-                },
-                "required": [
-                  "code"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
         "responses": {
           "201": {
-            "description": "The credential of this device, shown once. It replaces that of an earlier device.",
+            "description": "For a device without access: show the code and store the credential. Heartbeats answer 401 until somebody enters the code in the dashboard. After expiresInSeconds, ask for a new one.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "playerId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    "code": {
+                      "type": "string"
                     },
                     "credential": {
                       "type": "string"
+                    },
+                    "expiresInSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
-                    "playerId",
-                    "credential"
+                    "code",
+                    "credential",
+                    "expiresInSeconds"
                   ],
                   "additionalProperties": false
                 }
               }
             }
           },
-          "400": {
-            "description": "The code is wrong, used or expired."
-          },
           "429": {
-            "description": "Too many attempts."
+            "description": "Too many codes for this address."
           }
         },
         "security": [
@@ -2894,6 +2972,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "playerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
                     "heartbeatSeconds": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -2930,6 +3013,7 @@
                     }
                   },
                   "required": [
+                    "playerId",
                     "heartbeatSeconds",
                     "rotateCredential",
                     "commands"
@@ -2965,17 +3049,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "playerId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
                     "credential": {
                       "type": "string"
                     }
                   },
                   "required": [
-                    "playerId",
                     "credential"
                   ],
                   "additionalProperties": false
@@ -3847,7 +3925,7 @@
         "scheme": "bearer",
         "bearerFormat": "JWT",
         "type": "http",
-        "description": "The credential from POST /players/pair."
+        "description": "The credential from POST /players/pairing-codes."
       }
     },
     "schemas": {}
