@@ -22,7 +22,13 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { CurrentTenant, RequirePermission, type TenantContext } from '../identity/access.js';
 import { ApiPageQuery, ApiZodBody, idPipe, pagePipe, ZodPipe } from '../validation.js';
 import { LocationsService } from './locations.service.js';
@@ -80,6 +86,7 @@ export class LocationsController {
   @RequirePermission('locations:manage')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse()
+  @ApiConflictResponse({ description: 'The location still has players.' })
   async remove(
     @CurrentTenant() tenant: TenantContext,
     @Param('id', idPipe) id: string,

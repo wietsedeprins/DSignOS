@@ -21,6 +21,8 @@ import { z } from 'zod';
 import { AuditService } from '../audit/audit.service.js';
 import { DATABASE } from '../database.js';
 import { API_ENV, type ApiEnv } from '../env.js';
+import { PlayerCredentials } from '../players/player-credentials.js';
+import { OPEN_TENANT_STATUSES } from '../tenants/tenant-status.js';
 import {
   ACCESS_POLICY,
   type AccessPolicy,
@@ -41,6 +43,7 @@ export class AccessGuard implements CanActivate {
     @Inject(DATABASE) private readonly db: PrismaClient,
     private readonly sessions: SessionsService,
     private readonly audit: AuditService,
+    private readonly players: PlayerCredentials,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -55,6 +58,14 @@ export class AccessGuard implements CanActivate {
       targets,
     );
     if (!policy) throw new ForbiddenException();
+
+    if (policy.kind === 'player') {
+      const credential = /^Bearer (\S+)$/i.exec(request.headers.authorization ?? '')?.[1];
+      const player = credential ? await this.players.authenticate(credential) : null;
+      if (!player) throw new UnauthorizedException('This player is not paired.');
+      request.player = player;
+      return true;
+    }
 
     const user = cookies.access ? await this.sessions.authenticate(cookies.access) : null;
     if (!user) throw new UnauthorizedException('Log in to continue.');
@@ -97,7 +108,7 @@ export class AccessGuard implements CanActivate {
     });
     if (membership) {
       const role = membership.role as TenantRole;
-      if (!['active', 'trial'].includes(membership.tenant.status)) {
+      if (!OPEN_TENANT_STATUSES.includes(membership.tenant.status)) {
         throw new ForbiddenException('This organisation is not active.');
       }
       requirePermission(ROLE_PERMISSIONS[role], permission);

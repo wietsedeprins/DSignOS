@@ -10,11 +10,16 @@ type State<T> =
 
 export type Resource<T> = State<T> & { reload: () => void };
 
+interface Options {
+  /** Also loads again in the background this often, while the page is visible. */
+  pollMs?: number;
+}
+
 /**
  * Loads data for a screen. `load` must keep its identity between renders (useCallback). Without a
  * session the user goes to the login page.
  */
-export function useResource<T>(load: () => Promise<T>): Resource<T> {
+export function useResource<T>(load: () => Promise<T>, { pollMs }: Options = {}): Resource<T> {
   const router = useRouter();
   const [state, setState] = useState<State<T>>({ status: 'loading' });
   const [version, setVersion] = useState(0);
@@ -35,6 +40,29 @@ export function useResource<T>(load: () => Promise<T>): Resource<T> {
       current = false;
     };
   }, [load, version, router]);
+
+  useEffect(() => {
+    if (pollMs === undefined) return;
+    let current = true;
+    const timer = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      load().then(
+        (data) => {
+          if (current) setState({ status: 'ready', data });
+        },
+        (error: unknown) => {
+          // Keeps what is on the screen: the next attempt may work again.
+          if (current && error instanceof ApiError && error.status === 401) {
+            router.replace('/login');
+          }
+        },
+      );
+    }, pollMs);
+    return () => {
+      current = false;
+      clearInterval(timer);
+    };
+  }, [load, pollMs, router]);
 
   const reload = useCallback(() => setVersion((value) => value + 1), []);
   return { ...state, reload };

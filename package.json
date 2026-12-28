@@ -22,6 +22,7 @@
     "db:migrate": "pnpm --filter=@dsignos/database run migrate",
     "db:seed": "turbo run build --filter=@dsignos/database && pnpm --filter=@dsignos/database run seed",
     "db:create-admin": "turbo run build --filter=@dsignos/database && pnpm --filter=@dsignos/database run create-admin",
+    "player:test": "node scripts/test-player.mjs",
     "openapi": "turbo run openapi",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

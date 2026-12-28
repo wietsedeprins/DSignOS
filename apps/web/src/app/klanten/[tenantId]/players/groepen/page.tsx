@@ -1,0 +1,134 @@
+'use client';
+
+import { pageSchema, type ScreenGroup, screenGroupSchema } from '@dsignos/contracts';
+import Link from 'next/link';
+import { useCallback, useState } from 'react';
+import { ApiForm, field } from '../../../../../components/api-form';
+import { ConfirmButton } from '../../../../../components/confirm-button';
+import { Loaded, useResource } from '../../../../../components/resource';
+import { useTenant } from '../../../../../components/tenant';
+import { callApi, fetchAll } from '../../../../../lib/api';
+import { byName } from '../../../../../lib/labels';
+
+const groupPages = pageSchema(screenGroupSchema);
+const TAKEN = { 409: 'Er is al een schermgroep met deze naam.' };
+
+export default function ScreenGroupsPage() {
+  const { tenant, can } = useTenant();
+  const manage = can('players:manage');
+  const [added, setAdded] = useState(0);
+  const groups = useResource(
+    useCallback(() => fetchAll('/screen-groups', groupPages, tenant.id), [tenant.id]),
+  );
+  return (
+    <>
+      <p>
+        <Link href={`/klanten/${tenant.id}/players`}>Terug naar players</Link>
+      </p>
+      <h1>Schermgroepen</h1>
+      <Loaded resource={groups}>
+        {(all) =>
+          all.length === 0 ? (
+            <p>Er zijn nog geen schermgroepen.</p>
+          ) : (
+            <div className="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Naam</th>
+                    <th scope="col">Players</th>
+                    {manage && <th scope="col">Verwijderen</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {byName(all, ({ name }) => name).map((group) => (
+                    <GroupRow
+                      key={`${group.id} ${group.name}`}
+                      group={group}
+                      manage={manage}
+                      onChange={groups.reload}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        }
+      </Loaded>
+      {manage && (
+        <section className="narrow">
+          <h2>Schermgroep toevoegen</h2>
+          <ApiForm
+            // A new key empties the field for the next group.
+            key={added}
+            submitLabel="Schermgroep toevoegen"
+            errors={TAKEN}
+            onSubmit={async (data) => {
+              await callApi('/screen-groups', 'POST', { name: field(data, 'name') }, tenant.id);
+              setAdded((count) => count + 1);
+              groups.reload();
+            }}
+          >
+            <label>
+              Naam
+              <input name="name" maxLength={120} required />
+            </label>
+          </ApiForm>
+        </section>
+      )}
+    </>
+  );
+}
+
+interface RowProps {
+  group: ScreenGroup;
+  manage: boolean;
+  onChange: () => void;
+}
+
+function GroupRow({ group, manage, onChange }: RowProps) {
+  const { tenant } = useTenant();
+  const [name, setName] = useState(group.name);
+  const path = `/screen-groups/${group.id}`;
+  return (
+    <tr>
+      <td>
+        {manage ? (
+          <ApiForm
+            submitLabel="Naam opslaan"
+            hideSubmit={name === group.name}
+            errors={TAKEN}
+            onSubmit={async () => {
+              await callApi(path, 'PATCH', { name }, tenant.id);
+              onChange();
+            }}
+          >
+            <input
+              aria-label={`Naam van ${group.name}`}
+              value={name}
+              maxLength={120}
+              required
+              onChange={(event) => setName(event.target.value)}
+            />
+          </ApiForm>
+        ) : (
+          group.name
+        )}
+      </td>
+      <td>{group.playerCount}</td>
+      {manage && (
+        <td>
+          <ConfirmButton
+            label="Verwijderen"
+            question={`${group.name} verwijderen? De players blijven bestaan.`}
+            confirmLabel="Ja, verwijderen"
+            onConfirm={async () => {
+              await callApi(path, 'DELETE', undefined, tenant.id);
+              onChange();
+            }}
+          />
+        </td>
+      )}
+    </tr>
+  );
+}

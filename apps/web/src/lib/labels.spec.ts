@@ -1,6 +1,14 @@
 import { createTenantSchema, timezoneSchema } from '@dsignos/contracts';
 import { describe, expect, it } from 'vitest';
-import { byName, countryName, countryOptions, timezoneOptions, toSlug } from './labels';
+import {
+  byName,
+  countryName,
+  countryOptions,
+  duration,
+  gigabytes,
+  timezoneOptions,
+  toSlug,
+} from './labels';
 
 describe('toSlug', () => {
   it.each([
@@ -27,6 +35,16 @@ describe('options', () => {
   it('names countries in Dutch', () => {
     expect(countryName('BE')).toBe('België');
   });
+});
+
+it('measurements are readable', () => {
+  expect([59, 720, 15_120, 273_600].map(duration)).toEqual([
+    '0 min',
+    '12 min',
+    '4 u 12 min',
+    '3 d 4 u',
+  ]);
+  expect(gigabytes(20_550_000_000)).toBe('20,6 GB');
 });
 
 it('byName sorts like a person would', () => {

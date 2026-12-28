@@ -6,7 +6,7 @@ import {
   type ExecutionContext,
   SetMetadata,
 } from '@nestjs/common';
-import { ApiCookieAuth, ApiHeader } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiCookieAuth, ApiHeader } from '@nestjs/swagger';
 import type { Request } from 'express';
 import type { AuthenticatedUser } from './sessions.service.js';
 
@@ -15,7 +15,8 @@ export const ACCESS_POLICY = 'dsignos:access';
 export type AccessPolicy =
   | { kind: 'authenticated' }
   | { kind: 'platform'; roles: PlatformRole[] }
-  | { kind: 'tenant'; permission: Permission };
+  | { kind: 'tenant'; permission: Permission }
+  | { kind: 'player' };
 
 const policy = (value: AccessPolicy) =>
   applyDecorators(SetMetadata(ACCESS_POLICY, value), ApiCookieAuth('dsignos_access'));
@@ -34,6 +35,13 @@ export const RequirePermission = (permission: Permission) =>
     ApiHeader({ name: TENANT_HEADER, required: true, schema: { type: 'string', format: 'uuid' } }),
   );
 
+/** The player software itself, with the credential of one device. A login gives no access here. */
+export const RequirePlayer = () =>
+  applyDecorators(
+    SetMetadata(ACCESS_POLICY, { kind: 'player' } satisfies AccessPolicy),
+    ApiBearerAuth('player'),
+  );
+
 /** The tenant that AccessGuard has verified. Queries on tenant data must use this tenantId. */
 export interface TenantContext {
   tenantId: string;
@@ -43,9 +51,17 @@ export interface TenantContext {
   supportReason: string | null;
 }
 
+/** The player that AccessGuard has verified, with the tenant that it belongs to. */
+export interface PlayerContext {
+  tenantId: string;
+  playerId: string;
+  credentialId: string;
+}
+
 export interface RequestWithAccess extends Request {
   user?: AuthenticatedUser;
   tenant?: TenantContext;
+  player?: PlayerContext;
 }
 
 export const CurrentUserParam = createParamDecorator(
@@ -56,6 +72,11 @@ export const CurrentUserParam = createParamDecorator(
 export const CurrentTenant = createParamDecorator(
   (_data: unknown, context: ExecutionContext): TenantContext =>
     present(context.switchToHttp().getRequest<RequestWithAccess>().tenant),
+);
+
+export const CurrentPlayer = createParamDecorator(
+  (_data: unknown, context: ExecutionContext): PlayerContext =>
+    present(context.switchToHttp().getRequest<RequestWithAccess>().player),
 );
 
 function present<T>(value: T | undefined): T {

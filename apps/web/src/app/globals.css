@@ -10,6 +10,7 @@
   --accent: light-dark(#1f4fd8, #8fb0ff);
   --on-accent: light-dark(#ffffff, #0d1730);
   --danger: light-dark(#b00020, #ff8a80);
+  --online: light-dark(#18794e, #5fd39a);
   --notice: light-dark(#fff3d1, #3b3012);
 }
 
@@ -282,8 +283,44 @@ td button {
   margin: 0 0 0.5rem;
 }
 
+.actions + .scroll {
+  margin-top: 1rem;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.status {
+  white-space: nowrap;
+}
+
+.status::before {
+  content: '';
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.5rem;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+}
+
+.status.online::before {
+  border-color: var(--online);
+  background: var(--online);
+}
+
+.status.offline::before,
+.status.revoked::before {
+  border-color: var(--danger);
+}
+
+.code {
+  margin: 0;
+  font-family: ui-monospace, monospace;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
 }

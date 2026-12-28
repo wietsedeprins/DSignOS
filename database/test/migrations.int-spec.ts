@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTemporaryDatabase, type TemporaryDatabase } from './temporary-database.js';
@@ -78,6 +79,38 @@ describe('migrations on an empty database', () => {
       'TRUNCATE audit_logs',
     ]) {
       await expect(pool.query(sql)).rejects.toThrow('append-only');
+    }
+  });
+});
+
+describe('migrations on a database of sprint 1', () => {
+  it('keep the existing data', async () => {
+    const previous = '20261228220000_identity_and_tenants';
+    const old = await createTemporaryDatabase();
+    const client = new pg.Client({ connectionString: old.url });
+    await client.connect();
+    try {
+      const file = new URL(`../migrations/${previous}/migration.sql`, import.meta.url);
+      await client.query(await readFile(file, 'utf8'));
+      await old.prisma('migrate', 'resolve', '--applied', previous);
+      await client.query(`INSERT INTO tenants (name, slug) VALUES ('Oud', 'oud')`);
+      await client.query(`INSERT INTO locations (tenant_id, name) SELECT id, 'Gent' FROM tenants`);
+      await client.query(`INSERT INTO audit_logs (action, resource_type) VALUES ('old', 'test')`);
+
+      await old.prisma('migrate', 'deploy');
+      const { rows } = await client.query(
+        `SELECT l.name, a.action, a.actor_player_id FROM locations l, audit_logs a`,
+      );
+      expect(rows).toEqual([{ name: 'Gent', action: 'old', actor_player_id: null }]);
+      // Deleting a tenant also takes players that stand in one of its locations.
+      await client.query(
+        `INSERT INTO players (tenant_id, location_id, name) SELECT tenant_id, id, 'P' FROM locations`,
+      );
+      await client.query('DELETE FROM tenants');
+      expect((await client.query('SELECT 1 FROM players')).rowCount).toBe(0);
+    } finally {
+      await client.end();
+      await old.drop();
     }
   });
 });

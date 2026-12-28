@@ -50,3 +50,15 @@ Decision: the management screens are client components that call `/api/v1` with 
 
 ## ADR-017 — Playwright for browser tests
 Decision: `@playwright/test` (Apache-2.0, maintained by Microsoft, development only, pinned) tests the management screens against the real API, database and test mailbox, also in CI. Rationale: the masterplan names Playwright, and access per role across screens cannot be checked with unit tests alone.
+
+## ADR-018 — Pairing code from the dashboard, one credential per device
+Decision: an admin creates the player and gets a code, and the device exchanges it for its own random credential. The masterplan described both directions; this is the one in the sprint 2 assignment and the starter schema. A code has 10 characters (50 random bits), works once and for 15 minutes; only SHA-256 hashes of codes and credentials are stored. There is no secret that devices share. Pairing again shuts out the previous device. Consequence for sprint 5: an unpaired Pi needs a way to enter the code, for example a keyboard or a setup file.
+
+## ADR-019 — Rotating without locking a device out
+Decision: a device asks for a new credential after 30 days, and the old one stays valid until the new one is first used. Rationale: if the answer got lost after an immediate switch, somebody would have to visit the screen. Revoking is immediate.
+
+## ADR-020 — Heartbeat with replay protection, and commands in its answer
+Decision: a heartbeat counts only when it is newer than the last one and at most 5 minutes off the server clock. Commands travel in the answer, so there is one request to poll and authorize. A command expires after 15 minutes, so that a screen that comes back online does not restart because of an old request. Only the last heartbeat is kept, on the player; history with a retention period follows with the graphs in sprint 6.
+
+## ADR-021 — Changes to the starter schema for players
+Decision: online and offline follow from the last heartbeat instead of a stored status. Credentials have their own table, because two can be valid during rotation. The timezone comes from the location, or from the tenant without one. A location with players cannot be deleted; deleting a screen group leaves its players without a group. Left out until a sprint needs them: orientation, resolution, serial number, manifest version, and the public IP address, which is personal data without a purpose here. `audit_logs.actor_player_id` names a player that acted itself.

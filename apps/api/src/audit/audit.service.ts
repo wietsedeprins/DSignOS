@@ -19,13 +19,26 @@ export type AuditAction =
   | 'location.created'
   | 'location.updated'
   | 'location.deleted'
+  | 'screen_group.created'
+  | 'screen_group.updated'
+  | 'screen_group.deleted'
+  | 'player.created'
+  | 'player.updated'
+  | 'player.deleted'
+  | 'player.pairing_code_created'
+  | 'player.paired'
+  | 'player.credential_rotated'
+  | 'player.access_revoked'
+  | 'player.command_requested'
+  | 'player.command_finished'
   | 'support.started'
   | 'support.ended'
   | 'support.request';
 
-/** Who does something, and in which tenant. A TenantContext fits this shape. */
+/** Who does something, and in which tenant. A TenantContext or PlayerContext fits this shape. */
 export interface Actor {
-  userId: string | null;
+  userId?: string | null;
+  playerId?: string;
   tenantId: string | null;
   supportReason?: string | null;
 }
@@ -47,7 +60,8 @@ export class AuditService {
     await db.auditLog.create({
       data: {
         tenantId: actor.tenantId,
-        actorUserId: actor.userId,
+        actorUserId: actor.userId ?? null,
+        actorPlayerId: actor.playerId ?? null,
         supportReason: actor.supportReason ?? null,
         action: event.action,
         resourceType: event.resourceType,
@@ -70,6 +84,7 @@ export class AuditService {
       (row) => ({
         id: row.id.toString(),
         actorUserId: row.actorUserId,
+        actorPlayerId: row.actorPlayerId,
         action: row.action,
         resourceType: row.resourceType,
         resourceId: row.resourceId,
