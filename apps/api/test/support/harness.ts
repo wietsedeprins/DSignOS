@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { PlatformRole, TenantRole } from '@dsignos/contracts';
 import { hashPassword, type PrismaClient } from '@dsignos/database';
-import { configureHttp, parseEnv, REDIS } from '@dsignos/server-kit';
+import { configureHttp, MediaQueue, parseEnv, REDIS } from '@dsignos/server-kit';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Redis } from 'ioredis';
@@ -145,6 +145,7 @@ export class Harness {
   }
 
   async stop(): Promise<void> {
+    await this.app.get(MediaQueue).queue.obliterate({ force: true });
     await this.app.close();
   }
 }

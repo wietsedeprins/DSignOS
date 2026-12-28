@@ -5,7 +5,9 @@ import {
   countryName,
   countryOptions,
   duration,
+  fileSize,
   gigabytes,
+  playingTime,
   timezoneOptions,
   toSlug,
 } from './labels';
@@ -54,4 +56,23 @@ it('byName sorts like a person would', () => {
     'zaal 2',
     'Zaal 10',
   ]);
+});
+
+it.each([
+  [900, '1 kB'],
+  [840_000, '840 kB'],
+  [3_440_000, '3,4 MB'],
+  [25_000_000, '25 MB'],
+  [1_073_741_824, '1,1 GB'],
+])('writes %i bytes as %s', (bytes, text) => {
+  expect(fileSize(bytes)).toBe(text);
+});
+
+it.each([
+  [400, '0:00'],
+  [12_000, '0:12'],
+  [59_999, '1:00'],
+  [3_723_000, '1:02:03'],
+])('writes %i ms as %s', (ms, text) => {
+  expect(playingTime(ms)).toBe(text);
 });

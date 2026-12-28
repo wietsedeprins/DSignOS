@@ -26,6 +26,7 @@ model Tenant {
   supportSessions SupportSession[]
   screenGroups    ScreenGroup[]
   players         Player[]
+  mediaAssets     MediaAsset[]
 
   @@map("tenants")
 }
@@ -44,6 +45,7 @@ model User {
   sessions            Session[]
   passwordResetTokens PasswordResetToken[]
   supportSessions     SupportSession[]
+  mediaAssets         MediaAsset[]
 
   @@map("users")
 }
@@ -239,6 +241,63 @@ model PlayerCommand {
 
   @@index([tenantId, playerId, createdAt(sort: Desc)])
   @@map("player_commands")
+}
+
+/// One image or video of a tenant. The worker checks an upload before it becomes `ready`.
+model MediaAsset {
+  /// Version 7 ids sort by time, so the newest media can be listed page by page.
+  id              String    @id @default(uuid(7)) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  uploadedById    String?   @map("uploaded_by") @db.Uuid
+  name            String
+  tags            String[]  @default([])
+  status          String    @default("uploading")
+  /// What the browser claimed, until the worker has looked at the contents.
+  mimeType        String    @map("mime_type")
+  sizeBytes       BigInt    @map("size_bytes")
+  /// Only filled in for `ready` media, so that a tenant cannot have the same file twice.
+  sha256          String?
+  /// As shown on a screen, so after the rotation that a phone stores in the file.
+  width           Int?
+  height          Int?
+  durationMs      Int?      @map("duration_ms")
+  rejectionReason String?   @map("rejection_reason")
+  /// The media that holds the same file. No foreign key: that one can be deleted at any time.
+  duplicateOfId   String?   @map("duplicate_of_id") @db.Uuid
+  scanResult      String?   @map("scan_result")
+  archivedAt      DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  uploadedBy User?       @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  files      MediaFile[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, sha256])
+  @@index([status, updatedAt])
+  @@index([uploadedById])
+  @@map("media_assets")
+}
+
+/// An object in storage that belongs to a media asset: the original, or something made from it.
+model MediaFile {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  assetId   String   @map("asset_id") @db.Uuid
+  kind      String
+  objectKey String   @unique @map("object_key")
+  mimeType  String   @map("mime_type")
+  sizeBytes BigInt   @map("size_bytes")
+  sha256    String
+  width     Int
+  height    Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  asset MediaAsset @relation(fields: [tenantId, assetId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([tenantId, assetId, kind])
+  @@map("media_files")
 }
 
 /// Append-only: a trigger refuses changes. There are no foreign keys, because an entry must

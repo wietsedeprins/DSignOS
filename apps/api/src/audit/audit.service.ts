@@ -30,6 +30,10 @@ export type AuditAction =
   | 'player.access_revoked'
   | 'player.command_requested'
   | 'player.command_finished'
+  | 'media.uploaded'
+  | 'media.processing_retried'
+  | 'media.updated'
+  | 'media.deleted'
   | 'support.started'
   | 'support.ended'
   | 'support.request';

@@ -10,19 +10,25 @@ type State<T> =
 
 export type Resource<T> = State<T> & { reload: () => void };
 
-interface Options {
-  /** Also loads again in the background this often, while the page is visible. */
-  pollMs?: number;
+interface Options<T> {
+  /**
+   * Also loads again in the background this often, while the page is visible. A function decides
+   * from the data whether that is needed: give undefined to stop.
+   */
+  pollMs?: number | ((data: T) => number | undefined);
 }
 
 /**
  * Loads data for a screen. `load` must keep its identity between renders (useCallback). Without a
  * session the user goes to the login page.
  */
-export function useResource<T>(load: () => Promise<T>, { pollMs }: Options = {}): Resource<T> {
+export function useResource<T>(load: () => Promise<T>, options: Options<T> = {}): Resource<T> {
   const router = useRouter();
   const [state, setState] = useState<State<T>>({ status: 'loading' });
   const [version, setVersion] = useState(0);
+  const ready = state.status === 'ready' ? state : undefined;
+  const pollMs =
+    typeof options.pollMs === 'function' ? ready && options.pollMs(ready.data) : options.pollMs;
 
   useEffect(() => {
     let current = true;

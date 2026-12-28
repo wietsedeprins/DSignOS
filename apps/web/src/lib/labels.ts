@@ -1,8 +1,11 @@
 import type {
   CommandType,
   Location,
+  MediaStatus,
   PlayerCommand,
   PlayerStatus,
+  RejectionReason,
+  ScanResult,
   Telemetry,
   Tenant,
   TenantRole,
@@ -62,6 +65,32 @@ export const COMMAND_STATUS_LABELS: Record<PlayerCommand['status'], string> = {
   expired: 'vervallen',
 };
 
+export const MEDIA_STATUS_LABELS: Record<MediaStatus, string> = {
+  uploading: 'wordt geüpload',
+  processing: 'wordt gecontroleerd',
+  ready: 'klaar voor gebruik',
+  rejected: 'geweigerd',
+  failed: 'controle mislukt',
+};
+
+export const REJECTION_TEXTS: Record<RejectionReason, string> = {
+  unsupported_type: 'Dit is geen JPEG-, PNG-, WebP- of MP4-bestand, ook al lijkt de naam erop.',
+  damaged: 'Het bestand is beschadigd of onvolledig.',
+  too_large: 'Het bestand is te groot: een afbeelding mag 25 MB zijn en een video 1 GB.',
+  image_dimensions: 'De afbeelding is te groot: maximaal 8192 pixels per zijde en 50 megapixel.',
+  video_codec: 'De video moet H.264 gebruiken, met geluid in AAC of MP3 of zonder geluid.',
+  video_dimensions: 'De resolutie is te hoog: maximaal 1920 × 1080, of 1080 × 1920 staand.',
+  video_frame_rate: 'De video heeft te veel beelden per seconde: maximaal 60.',
+  video_too_long: 'De video duurt te lang: maximaal een uur.',
+  malware: 'De virusscanner heeft iets gevonden in dit bestand.',
+  duplicate: 'Dit bestand staat al in de bibliotheek.',
+};
+
+export const SCAN_LABELS: Record<ScanResult, string> = {
+  clean: 'niets gevonden',
+  not_scanned: 'niet uitgevoerd',
+};
+
 export const dateTime = (iso: string): string =>
   new Date(iso).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -75,6 +104,23 @@ export function duration(seconds: number): string {
 
 export const gigabytes = (bytes: number): string =>
   `${(bytes / 1e9).toLocaleString('nl-BE', { maximumFractionDigits: 1 })} GB`;
+
+/** "840 kB", "3,4 MB" or "1,1 GB". */
+export function fileSize(bytes: number): string {
+  if (bytes >= 1e9) return gigabytes(bytes);
+  const [value, unit] = bytes >= 1e6 ? [bytes / 1e6, 'MB'] : [Math.max(1, bytes / 1e3), 'kB'];
+  const digits = value < 10 && unit === 'MB' ? 1 : 0;
+  return `${value.toLocaleString('nl-BE', { maximumFractionDigits: digits })} ${unit}`;
+}
+
+/** "0:12" or "1:02:03". */
+export function playingTime(ms: number): string {
+  const seconds = Math.round(ms / 1000);
+  const parts = [Math.floor(seconds / 60) % 60, seconds % 60];
+  const hours = Math.floor(seconds / 3600);
+  const [first, ...rest] = hours > 0 ? [hours, ...parts] : parts;
+  return [first, ...rest.map((part) => String(part).padStart(2, '0'))].join(':');
+}
 
 /** Belgium, the rest of the EU, and the neighbours of the EU where customers may have a location. */
 const COUNTRIES =

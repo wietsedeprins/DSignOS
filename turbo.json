@@ -10,7 +10,7 @@
     "test:integration": { "dependsOn": ["^build"], "cache": false },
     "@dsignos/database#test:integration": { "dependsOn": ["build"], "cache": false },
     "test:e2e": {
-      "dependsOn": ["^build", "@dsignos/api#build"],
+      "dependsOn": ["^build", "@dsignos/api#build", "@dsignos/worker#build"],
       "cache": false,
       "passThroughEnv": ["CI", "PLAYWRIGHT_*"]
     },

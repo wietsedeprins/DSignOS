@@ -33,6 +33,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      # The worker reads videos with it.
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg
       - run: pnpm env:init
       - run: pnpm infra:up
       - run: pnpm test:integration
@@ -51,5 +53,10 @@ jobs:
       - name: Build the images and start the full stack
         run: docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile app up -d --build
       - run: node scripts/smoke-test.mjs
+      - name: Read a video with the tools inside the worker image
+        run: |
+          docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile app exec -T worker sh -ec '
+            ffmpeg -v error -f lavfi -i testsrc=duration=1 -pix_fmt yuv420p /tmp/test.mp4
+            node -e "import(\"/app/dist/media/video.js\").then((video) => video.inspectVideo(\"/tmp/test.mp4\")).then(({ width, thumbnail }) => console.log(width, thumbnail.bytes.length))"'
       - if: failure()
         run: docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile app logs

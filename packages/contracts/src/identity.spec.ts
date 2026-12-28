@@ -9,11 +9,19 @@ import {
 } from './index.js';
 
 describe('permission matrix', () => {
-  it('gives only owners and admins the right to change things', () => {
-    const canChange = Object.entries(ROLE_PERMISSIONS)
-      .filter(([, granted]) => granted.some((name) => /:(manage|update)$/.test(name)))
-      .map(([role]) => role);
-    expect(canChange).toEqual(['owner', 'admin']);
+  it('gives owners and admins every right to change things, and editors only content', () => {
+    const changes = Object.entries(ROLE_PERMISSIONS).map(([role, granted]) => [
+      role,
+      granted.filter((name) => /:(manage|update)$/.test(name)),
+    ]);
+    const all = permissionSchema.options.filter((name) => /:(manage|update)$/.test(name));
+    expect(Object.fromEntries(changes)).toEqual({
+      owner: all,
+      admin: all,
+      editor: ['media:manage'],
+      viewer: [],
+      advertiser: [],
+    });
   });
 
   it('never lets support staff manage members', () => {

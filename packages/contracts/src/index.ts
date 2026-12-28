@@ -5,6 +5,7 @@ export * from './common.js';
 export * from './error.js';
 export * from './health.js';
 export * from './locations.js';
+export * from './media.js';
 export * from './platform.js';
 export * from './players.js';
 export * from './tenants.js';

@@ -1,14 +1,43 @@
-import { HealthModule, InfrastructureModule } from '@dsignos/server-kit';
+import { createDatabase } from '@dsignos/database';
+import {
+  DATABASE_POOL,
+  HealthModule,
+  InfrastructureModule,
+  MediaQueue,
+  MediaStorage,
+} from '@dsignos/server-kit';
 import { type DynamicModule, Module } from '@nestjs/common';
+import type pg from 'pg';
+import { DATABASE } from './database.js';
 import type { WorkerEnv } from './env.js';
+import { ClamdScanner, MALWARE_SCANNER, NoScanner } from './media/malware-scanner.js';
+import { MediaMaintenance } from './media/media-maintenance.js';
+import { MediaProcessor } from './media/media-processor.js';
+import { MediaWorker } from './media/media-worker.js';
 
-/** Hosts background jobs. No queue exists yet: each one arrives with the feature that needs it. */
+/** Hosts background jobs. */
 @Module({})
 export class WorkerModule {
   static forRoot(env: WorkerEnv): DynamicModule {
     return {
       module: WorkerModule,
       imports: [InfrastructureModule.forRoot(env), HealthModule.forService('worker')],
+      providers: [
+        {
+          provide: DATABASE,
+          useFactory: (pool: pg.Pool) => createDatabase(pool),
+          inject: [DATABASE_POOL],
+        },
+        {
+          provide: MALWARE_SCANNER,
+          useValue: env.CLAMD_URL ? new ClamdScanner(env.CLAMD_URL) : new NoScanner(),
+        },
+        MediaStorage,
+        MediaQueue,
+        MediaProcessor,
+        MediaMaintenance,
+        MediaWorker,
+      ],
     };
   }
 }

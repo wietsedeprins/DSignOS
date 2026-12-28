@@ -1,4 +1,4 @@
-import { HealthModule, InfrastructureModule } from '@dsignos/server-kit';
+import { HealthModule, InfrastructureModule, MediaQueue, MediaStorage } from '@dsignos/server-kit';
 import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { AuditController } from './audit/audit.controller.js';
@@ -6,6 +6,8 @@ import { CoreModule } from './core.module.js';
 import type { ApiEnv } from './env.js';
 import { AccessGuard } from './identity/access.guard.js';
 import { AuthController } from './identity/auth.controller.js';
+import { MediaController } from './media/media.controller.js';
+import { MediaService } from './media/media.service.js';
 import { PlatformController } from './platform/platform.controller.js';
 import { PlatformService } from './platform/platform.service.js';
 import { DevicesController } from './players/devices.controller.js';
@@ -40,6 +42,7 @@ export class AppModule {
         ScreenGroupsController,
         PlayersController,
         DevicesController,
+        MediaController,
         AuditController,
         PlatformController,
       ],
@@ -52,6 +55,9 @@ export class AppModule {
         PlayersService,
         PlayerCredentials,
         DevicesService,
+        MediaStorage,
+        MediaQueue,
+        MediaService,
         PlatformService,
       ],
     };
