@@ -24,6 +24,8 @@ model Tenant {
   memberships     TenantMembership[]
   locations       Location[]
   supportSessions SupportSession[]
+  screenGroups    ScreenGroup[]
+  players         Player[]
 
   @@map("tenants")
 }
@@ -70,9 +72,10 @@ model Location {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  players Player[]
 
-  /// Lets later tables reference (tenant_id, location_id), so a row cannot point at another tenant.
+  /// Lets other tables reference (tenant_id, location_id), so a row cannot point at another tenant.
   @@unique([tenantId, id])
   @@map("locations")
 }
@@ -146,12 +149,108 @@ model SupportSession {
   @@map("support_sessions")
 }
 
+model ScreenGroup {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  name      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  players Player[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, name])
+  @@map("screen_groups")
+}
+
+/// One screen with the device behind it. The device can be replaced by pairing again.
+model Player {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  locationId      String?   @map("location_id") @db.Uuid
+  screenGroupId   String?   @map("screen_group_id") @db.Uuid
+  name            String
+  pairedAt        DateTime? @map("paired_at") @db.Timestamptz(3)
+  /// By the clock of the server.
+  lastSeenAt      DateTime? @map("last_seen_at") @db.Timestamptz(3)
+  /// By the clock of the player. An older or equal one is a replay.
+  lastHeartbeatAt DateTime? @map("last_heartbeat_at") @db.Timestamptz(3)
+  /// The contents of the last heartbeat.
+  telemetry       Json?
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  /// NoAction: SET NULL on this pair of columns would also clear tenant_id.
+  location     Location?          @relation(fields: [tenantId, locationId], references: [tenantId, id], onDelete: NoAction)
+  screenGroup  ScreenGroup?       @relation(fields: [tenantId, screenGroupId], references: [tenantId, id], onDelete: NoAction)
+  credentials  PlayerCredential[]
+  pairingCodes PairingCode[]
+  commands     PlayerCommand[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, locationId])
+  @@index([tenantId, screenGroupId])
+  @@map("players")
+}
+
+/// The secret of one device, as a hash. During rotation two are valid, until the new one is used.
+model PlayerCredential {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  playerId       String    @map("player_id") @db.Uuid
+  credentialHash String    @unique @map("credential_hash")
+  /// Null until the device has shown that it holds this credential.
+  confirmedAt    DateTime? @map("confirmed_at") @db.Timestamptz(3)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  player Player @relation(fields: [tenantId, playerId], references: [tenantId, id], onDelete: Cascade)
+
+  @@index([tenantId, playerId])
+  @@map("player_credentials")
+}
+
+model PairingCode {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  playerId   String    @map("player_id") @db.Uuid
+  codeHash   String    @unique @map("code_hash")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  player Player @relation(fields: [tenantId, playerId], references: [tenantId, id], onDelete: Cascade)
+
+  @@index([tenantId, playerId])
+  @@map("pairing_codes")
+}
+
+model PlayerCommand {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  playerId    String    @map("player_id") @db.Uuid
+  commandType String    @map("command_type")
+  status      String    @default("queued")
+  error       String?
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  finishedAt  DateTime? @map("finished_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  player Player @relation(fields: [tenantId, playerId], references: [tenantId, id], onDelete: Cascade)
+
+  @@index([tenantId, playerId, createdAt(sort: Desc)])
+  @@map("player_commands")
+}
+
 /// Append-only: a trigger refuses changes. There are no foreign keys, because an entry must
 /// survive the user or tenant it is about.
 model AuditLog {
   id            BigInt   @id @default(autoincrement())
   tenantId      String?  @map("tenant_id") @db.Uuid
   actorUserId   String?  @map("actor_user_id") @db.Uuid
+  actorPlayerId String?  @map("actor_player_id") @db.Uuid
   action        String
   resourceType  String   @map("resource_type")
   resourceId    String?  @map("resource_id") @db.Uuid

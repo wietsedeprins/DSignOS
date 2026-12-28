@@ -8,6 +8,13 @@ import { AccessGuard } from './identity/access.guard.js';
 import { AuthController } from './identity/auth.controller.js';
 import { PlatformController } from './platform/platform.controller.js';
 import { PlatformService } from './platform/platform.service.js';
+import { DevicesController } from './players/devices.controller.js';
+import { DevicesService } from './players/devices.service.js';
+import { PlayerCredentials } from './players/player-credentials.js';
+import { PlayersController } from './players/players.controller.js';
+import { PlayersService } from './players/players.service.js';
+import { ScreenGroupsController } from './players/screen-groups.controller.js';
+import { ScreenGroupsService } from './players/screen-groups.service.js';
 import { LocationsController } from './tenants/locations.controller.js';
 import { LocationsService } from './tenants/locations.service.js';
 import { MembersController } from './tenants/members.controller.js';
@@ -30,6 +37,9 @@ export class AppModule {
         TenantsController,
         MembersController,
         LocationsController,
+        ScreenGroupsController,
+        PlayersController,
+        DevicesController,
         AuditController,
         PlatformController,
       ],
@@ -38,6 +48,10 @@ export class AppModule {
         TenantsService,
         MembersService,
         LocationsService,
+        ScreenGroupsService,
+        PlayersService,
+        PlayerCredentials,
+        DevicesService,
         PlatformService,
       ],
     };

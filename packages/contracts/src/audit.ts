@@ -5,6 +5,8 @@ export const auditEntrySchema = z.object({
   /** A 64-bit number, as text because JSON numbers cannot hold every value. */
   id: z.string(),
   actorUserId: idSchema.nullable(),
+  /** Filled in when a player did this itself. */
+  actorPlayerId: idSchema.nullable(),
   action: z.string(),
   resourceType: z.string(),
   resourceId: idSchema.nullable(),

@@ -37,6 +37,15 @@ Store events locally with UUID event_id, player_id, manifest_version, content_id
 ## Device management
 Pair with one-time short-lived code. Exchange for device credential. Rotate credentials periodically. Never put shared fleet-wide secrets in the image. Commands must be signed/authorized and acknowledged.
 
+### Protocol (sprint 2)
+The schemas are in `packages/contracts/src/players.ts`. `scripts/test-player.mjs` is a small working example.
+
+1. **Pair**: `POST /api/v1/players/pair` with the code. Store the credential on disk, readable only by the service user, before using it. Send it as `Authorization: Bearer <credential>`.
+2. **Heartbeat**: `POST /api/v1/players/heartbeat` at the interval from the previous answer (30 seconds). `sentAt` must be newer than that of the previous heartbeat, also after a restart. On 409, take the time from the `Date` header of the answer and send a new heartbeat; a Pi has no battery-backed clock by default.
+3. **Commands** come with the answer to a heartbeat and are repeated until acknowledged at `POST /api/v1/players/commands/:id/ack`. Remember handled ids on disk and acknowledge a reboot before rebooting, or the device keeps restarting.
+4. **Rotate**: when the answer says `rotateCredential`, call `POST /api/v1/players/credential`, store the new credential, then use it. The old one works until the new one is used, so a lost answer does no harm.
+5. **401** means that access was revoked or the tenant is suspended. Keep playing cached content and keep the credential, because a suspension can end; offer pairing again.
+
 ## Hardware test matrix
 - Pi 5 4GB and 8GB.
 - 1080p H.264 30/60fps.

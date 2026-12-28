@@ -1,8 +1,8 @@
 import type { CreateLocation, Location, Page, PageQuery, UpdateLocation } from '@dsignos/contracts';
 import type { Prisma, PrismaClient } from '@dsignos/database';
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
-import { DATABASE } from '../database.js';
+import { DATABASE, isForeignKeyViolation } from '../database.js';
 import type { TenantContext } from '../identity/access.js';
 import { toPage } from '../validation.js';
 
@@ -62,7 +62,7 @@ export class LocationsService {
   }
 
   async remove(context: TenantContext, id: string): Promise<void> {
-    await this.db.$transaction(async (tx) => {
+    const removal = this.db.$transaction(async (tx) => {
       const { count } = await tx.location.deleteMany({ where: { tenantId: context.tenantId, id } });
       if (count === 0) throw notFound();
       await this.audit.record(tx, context, {
@@ -70,6 +70,10 @@ export class LocationsService {
         resourceType: 'location',
         resourceId: id,
       });
+    });
+    await removal.catch((error: unknown) => {
+      if (!isForeignKeyViolation(error)) throw error;
+      throw new ConflictException('This location still has players.');
     });
   }
 }
