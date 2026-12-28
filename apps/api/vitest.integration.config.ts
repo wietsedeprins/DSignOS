@@ -5,4 +5,11 @@ import { defineConfig } from 'vitest/config';
 const envFile = new URL('../../deploy/.env', import.meta.url).pathname;
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
-export default defineConfig({ test: { include: ['test/**/*.int-spec.ts'] } });
+export default defineConfig({
+  test: {
+    include: ['test/**/*.int-spec.ts'],
+    globalSetup: 'test/support/global-setup.ts',
+    testTimeout: 15_000,
+    hookTimeout: 30_000,
+  },
+});

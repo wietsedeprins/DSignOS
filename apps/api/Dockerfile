@@ -8,6 +8,13 @@ RUN pnpm install --frozen-lockfile --prefer-offline
 RUN pnpm turbo run build --filter=@dsignos/api
 RUN pnpm --filter=@dsignos/api --prod --legacy deploy /out
 
+# One-shot job that applies database migrations. Needs the Prisma command line, which the API
+# image leaves out.
+FROM build AS migrate
+WORKDIR /repo/database
+USER node
+CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
+
 FROM node:24-alpine
 ENV NODE_ENV=production
 WORKDIR /app
