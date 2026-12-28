@@ -9,17 +9,27 @@ interface Props {
   confirmLabel: string;
   onConfirm: () => Promise<void>;
   errors?: ErrorTexts;
+  /** For something that destroys nothing, but still deserves a second thought. */
+  harmless?: boolean;
 }
 
 /** A button for something that cannot be undone: it asks once more before it acts. */
-export function ConfirmButton({ label, question, confirmLabel, onConfirm, errors }: Props) {
+export function ConfirmButton({
+  label,
+  question,
+  confirmLabel,
+  onConfirm,
+  errors,
+  harmless,
+}: Props) {
+  const look = harmless ? 'secondary' : 'danger';
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
   if (!asking) {
     return (
-      <button type="button" className="danger" onClick={() => setAsking(true)}>
+      <button type="button" className={look} onClick={() => setAsking(true)}>
         {label}
       </button>
     );
@@ -43,7 +53,7 @@ export function ConfirmButton({ label, question, confirmLabel, onConfirm, errors
       <p>{question}</p>
       {error && <p role="alert">{error}</p>}
       <div className="actions">
-        <button type="button" className="danger" disabled={busy} onClick={() => void confirm()}>
+        <button type="button" className={look} disabled={busy} onClick={() => void confirm()}>
           {confirmLabel}
         </button>
         <button

@@ -1,4 +1,12 @@
-import type { Location, Tenant, TenantRole } from '@dsignos/contracts';
+import type {
+  CommandType,
+  Location,
+  PlayerCommand,
+  PlayerStatus,
+  Telemetry,
+  Tenant,
+  TenantRole,
+} from '@dsignos/contracts';
 
 export const ROLE_LABELS: Record<TenantRole, string> = {
   owner: 'eigenaar',
@@ -20,6 +28,53 @@ export const LOCATION_TYPE_LABELS: Record<Location['locationType'], string> = {
   event: 'evenement',
   mobile: 'mobiel',
 };
+
+export const PLAYER_STATUS_LABELS: Record<PlayerStatus, string> = {
+  unpaired: 'nog niet gekoppeld',
+  online: 'online',
+  offline: 'offline',
+  revoked: 'toegang ingetrokken',
+};
+
+export const PLAYER_STATE_LABELS: Record<Telemetry['state'], string> = {
+  idle: 'speelt niets af',
+  playing: 'speelt af',
+  error: 'fout bij afspelen',
+};
+
+export const NETWORK_LABELS: Record<Telemetry['network']['type'], string> = {
+  ethernet: 'kabel',
+  wifi: 'wifi',
+  other: 'anders',
+};
+
+export const COMMAND_LABELS: Record<CommandType, string> = {
+  refresh: 'vernieuwen',
+  reboot: 'herstarten',
+  screenshot: 'schermafdruk',
+};
+
+export const COMMAND_STATUS_LABELS: Record<PlayerCommand['status'], string> = {
+  queued: 'wacht op de player',
+  sent: 'ontvangen door de player',
+  done: 'bevestigd door de player',
+  failed: 'mislukt',
+  expired: 'vervallen',
+};
+
+export const dateTime = (iso: string): string =>
+  new Date(iso).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' });
+
+/** "3 d 4 u", "4 u 12 min" or "12 min". */
+export function duration(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const [days, hours] = [Math.floor(minutes / 1440), Math.floor((minutes % 1440) / 60)];
+  if (days > 0) return `${days} d ${hours} u`;
+  return hours > 0 ? `${hours} u ${minutes % 60} min` : `${minutes} min`;
+}
+
+export const gigabytes = (bytes: number): string =>
+  `${(bytes / 1e9).toLocaleString('nl-BE', { maximumFractionDigits: 1 })} GB`;
 
 /** Belgium, the rest of the EU, and the neighbours of the EU where customers may have a location. */
 const COUNTRIES =

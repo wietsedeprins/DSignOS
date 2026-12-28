@@ -1,0 +1,77 @@
+'use client';
+
+import { locationSchema, pageSchema, type Player, screenGroupSchema } from '@dsignos/contracts';
+import { type ReactNode, useCallback } from 'react';
+import { fetchAll } from '../lib/api';
+import { byName } from '../lib/labels';
+import { ApiForm, field } from './api-form';
+import { Loaded, useResource } from './resource';
+import { useTenant } from './tenant';
+
+const locationPages = pageSchema(locationSchema);
+const groupPages = pageSchema(screenGroupSchema);
+
+interface Props {
+  /** The player to change, or nothing for a new one. */
+  player?: Player;
+  onSave: (body: object) => Promise<void>;
+  children?: ReactNode;
+}
+
+export function PlayerForm({ player, onSave, children }: Props) {
+  const { tenant } = useTenant();
+  const choices = useResource(
+    useCallback(
+      () =>
+        Promise.all([
+          fetchAll('/locations', locationPages, tenant.id),
+          fetchAll('/screen-groups', groupPages, tenant.id),
+        ]),
+      [tenant.id],
+    ),
+  );
+  return (
+    <Loaded resource={choices}>
+      {([locations, groups]) => (
+        <ApiForm
+          submitLabel={player ? 'Wijzigingen opslaan' : 'Player toevoegen'}
+          onSubmit={(data) =>
+            onSave({
+              name: field(data, 'name'),
+              locationId: field(data, 'locationId') || null,
+              screenGroupId: field(data, 'screenGroupId') || null,
+            })
+          }
+        >
+          <label>
+            Naam van het scherm
+            <input name="name" defaultValue={player?.name} maxLength={120} required />
+          </label>
+          <label>
+            Locatie
+            <select name="locationId" defaultValue={player?.location?.id ?? ''}>
+              <option value="">Geen locatie</option>
+              {options(locations)}
+            </select>
+          </label>
+          <label>
+            Schermgroep
+            <select name="screenGroupId" defaultValue={player?.screenGroup?.id ?? ''}>
+              <option value="">Geen groep</option>
+              {options(groups)}
+            </select>
+          </label>
+          {children}
+        </ApiForm>
+      )}
+    </Loaded>
+  );
+}
+
+function options(items: { id: string; name: string }[]) {
+  return byName(items, ({ name }) => name).map(({ id, name }) => (
+    <option key={id} value={id}>
+      {name}
+    </option>
+  ));
+}

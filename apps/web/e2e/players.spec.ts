@@ -1,0 +1,83 @@
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { expect, test } from '@playwright/test';
+import { login, unique } from './support';
+
+const TEST_PLAYER = path.join(import.meta.dirname, '../../../scripts/test-player.mjs');
+
+test('an owner pairs a player, gives it a command and revokes its access', async ({ page }) => {
+  const id = unique();
+  await login(page, 'owner@cafe-demo.test');
+  await page.getByRole('link', { name: 'Café Demo' }).click();
+  await page.getByRole('link', { name: 'Players' }).click();
+
+  await page.getByRole('link', { name: 'Schermgroepen' }).click();
+  await page.getByLabel('Naam', { exact: true }).fill(`Groep ${id}`);
+  await page.getByRole('button', { name: 'Schermgroep toevoegen' }).click();
+  await expect(page.getByLabel(`Naam van Groep ${id}`)).toBeVisible();
+  await page.getByRole('link', { name: 'Terug naar players' }).click();
+
+  await page.getByRole('link', { name: 'Player toevoegen' }).click();
+  await page.getByLabel('Naam van het scherm').fill(`Toog ${id}`);
+  await page.getByRole('combobox', { name: 'Locatie' }).selectOption('Café Demo Gent');
+  await page.getByRole('combobox', { name: 'Schermgroep' }).selectOption(`Groep ${id}`);
+  await page.getByRole('button', { name: 'Player toevoegen' }).click();
+  await expect(page.getByRole('heading', { name: `Toog ${id}` })).toBeVisible();
+  await expect(page.getByText('nog niet gekoppeld')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Toestel herstarten' })).toBeHidden();
+
+  await page.getByRole('button', { name: 'Koppelcode maken' }).click();
+  const code = await page.getByText(/^[0-9A-Z]{5}-[0-9A-Z]{5}$/).textContent();
+  if (!code) throw new Error('No code was shown');
+  const device = spawn(process.execPath, [TEST_PLAYER, code, 'http://localhost:4000', '5']);
+  try {
+    await expect(page.getByText('Het toestel is gekoppeld.')).toBeVisible();
+    await expect(page.getByText('online', { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(code)).toBeHidden();
+    await expect(page.getByText('20 GB van 32 GB')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Toestel herstarten' }).click();
+    await page.getByRole('button', { name: 'Ja, versturen' }).click();
+    const command = page.getByRole('row', { name: /herstarten/ });
+    await expect(command).toContainText('wacht op de player');
+    await expect(command).toContainText('bevestigd door de player', { timeout: 25_000 });
+
+    const stopped = new Promise((resolve) => device.on('exit', resolve));
+    await page.getByRole('button', { name: 'Toegang intrekken' }).click();
+    await page.getByRole('button', { name: 'Ja, intrekken' }).click();
+    await expect(page.getByText('toegang ingetrokken')).toBeVisible();
+    expect(await stopped).toBe(2);
+  } finally {
+    device.kill();
+  }
+
+  await page.getByRole('button', { name: 'Player verwijderen' }).click();
+  await page.getByRole('button', { name: 'Ja, verwijderen' }).click();
+  await expect(page.getByRole('heading', { name: 'Players' })).toBeVisible();
+  await expect(page.getByText(`Toog ${id}`)).toBeHidden();
+});
+
+test('a viewer sees players without controls', async ({ page, browser }) => {
+  const name = `Raam ${unique()}`;
+  const ownerPage = await browser.newPage();
+  await login(ownerPage, 'owner@winkel-demo.test');
+  await ownerPage.getByRole('link', { name: 'Winkel Demo' }).click();
+  await ownerPage.getByRole('link', { name: 'Players' }).click();
+  await ownerPage.getByRole('link', { name: 'Player toevoegen' }).click();
+  await ownerPage.getByLabel('Naam van het scherm').fill(name);
+  await ownerPage.getByRole('button', { name: 'Player toevoegen' }).click();
+  await expect(ownerPage.getByRole('heading', { name })).toBeVisible();
+
+  await login(page, 'viewer@winkel-demo.test');
+  await page.getByRole('link', { name: 'Winkel Demo' }).click();
+  await page.getByRole('link', { name: 'Players' }).click();
+  await expect(page.getByRole('link', { name: 'Player toevoegen' })).toBeHidden();
+  await page.getByRole('link', { name }).click();
+  await expect(page.getByRole('heading', { name })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('button')).toHaveText(['Status verversen']);
+
+  await ownerPage.getByRole('button', { name: 'Player verwijderen' }).click();
+  await ownerPage.getByRole('button', { name: 'Ja, verwijderen' }).click();
+  await expect(ownerPage.getByRole('heading', { name: 'Players' })).toBeVisible();
+  await ownerPage.close();
+});

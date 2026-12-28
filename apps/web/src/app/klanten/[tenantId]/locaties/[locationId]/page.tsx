@@ -46,6 +46,7 @@ function EditLocation({ locationId }: { locationId: string }) {
             label="Locatie verwijderen"
             question={`${data.name} definitief verwijderen?`}
             confirmLabel="Ja, verwijderen"
+            errors={{ 409: 'Er staan nog players op deze locatie. Verplaats die eerst.' }}
             onConfirm={async () => {
               await callApi(path, 'DELETE', undefined, tenant.id);
               toList();

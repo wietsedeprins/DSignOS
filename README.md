@@ -2,13 +2,13 @@
 
 Eigen multi-tenant platform voor digitale schermen in horeca, winkels en evenementen, met offline afspelen op Raspberry Pi en geboekte advertenties met proof-of-play.
 
-De repository bevat de technische basis (sprint 0) en inloggen, klanten, rollen en locaties (sprint 1). Players, media en planning volgen in de sprints onder `prompts/`.
+De repository bevat de technische basis (sprint 0) inloggen, klanten, rollen en locaties (sprint 1), en het koppelen van players (sprint 2). Media, planning en de software voor de Raspberry Pi volgen in de sprints onder `prompts/`.
 
 ## Wat er staat
 
 | Map                   | Inhoud                                                                                                |
 | --------------------- | ----------------------------------------------------------------------------------------------------- |
-| `apps/web`            | Dashboard (Next.js). Inloggen en klanten, leden en locaties beheren.                                  |
+| `apps/web`            | Dashboard (Next.js). Inloggen en klanten, leden, locaties en players beheren.                         |
 | `apps/api`            | REST API (NestJS). De OpenAPI-beschrijving staat in `openapi.json`.                                   |
 | `apps/worker`         | Achtergrondtaken (NestJS). Controleert nu enkel zijn verbindingen.                                    |
 | `packages/contracts`  | Gedeelde API-schema's (zod) voor web, API en worker.                                                  |
@@ -41,6 +41,16 @@ pnpm dev          # web, API en worker, met automatisch herladen
 `pnpm db:seed` toont de accounts die je kunt gebruiken, zoals `owner@cafe-demo.test`. Het wachtwoord staat als `SEED_PASSWORD` in `deploy/.env`. Heb je al een `deploy/.env` van sprint 0, dan vult `pnpm env:init` de nieuwe instellingen aan.
 
 `pnpm infra:down` stopt alles en bewaart de gegevens. Is een poort al bezet, pas dan in `deploy/.env` zowel de `*_HOST_PORT` als de bijbehorende URL aan.
+
+### Een player nabootsen
+
+Maak in het dashboard een player en een koppelcode, en start dan een testplayer:
+
+```bash
+pnpm player:test <koppelcode>
+```
+
+Die meldt zich elke 30 seconden met verzonnen metingen en bevestigt opdrachten zonder ze uit te voeren. De echte software voor de Raspberry Pi komt in sprint 5.
 
 ### Alles in Docker
 
@@ -77,13 +87,15 @@ CI voert deze controles uit op elke pull request, bouwt de Docker-images en test
 
 ## Schermen
 
-| Adres                    | Wat                                                                |
-| ------------------------ | ------------------------------------------------------------------ |
-| `/klanten`               | Alle klanten, voor medewerkers van het platform                    |
-| `/klanten/nieuw`         | Klant toevoegen, voor platformbeheerders                           |
-| `/klanten/<id>`          | Gegevens van de organisatie. Medewerkers starten hier supportmodus |
-| `/klanten/<id>/locaties` | Locaties bekijken, toevoegen, wijzigen en verwijderen              |
-| `/klanten/<id>/leden`    | Leden toevoegen, hun rol wijzigen en verwijderen                   |
+| Adres                           | Wat                                                                |
+| ------------------------------- | ------------------------------------------------------------------ |
+| `/klanten`                      | Alle klanten, voor medewerkers van het platform                    |
+| `/klanten/nieuw`                | Klant toevoegen, voor platformbeheerders                           |
+| `/klanten/<id>`                 | Gegevens van de organisatie. Medewerkers starten hier supportmodus |
+| `/klanten/<id>/locaties`        | Locaties bekijken, toevoegen, wijzigen en verwijderen              |
+| `/klanten/<id>/players`         | Players toevoegen, koppelen, opdrachten geven en toegang intrekken |
+| `/klanten/<id>/players/groepen` | Schermgroepen beheren                                              |
+| `/klanten/<id>/leden`           | Leden toevoegen, hun rol wijzigen en verwijderen                   |
 
 De schermen tonen alleen wat je rol toelaat. De API controleert dat bij elk verzoek opnieuw.
 
@@ -100,6 +112,7 @@ De oorzaak van een fout staat in de log en niet in het antwoord. Caddy maakt de 
 
 ## Bekende beperkingen
 
+- Er is nog geen software voor de Raspberry Pi. Een schermafdruk vragen kan via de API, maar het dashboard toont dat pas in sprint 6.
 - Deze stack is voor ontwikkeling. Productie vraagt nog back-ups, monitoring, geheimenbeheer en beheerde S3-opslag.
 - Het auditlog van een klant lees je nog enkel via de API. Een klant opschorten of afsluiten kan nog niet.
 - Tweestapsverificatie voor platformbeheerders ontbreekt nog. `docs/SECURITY_GDPR.md` vraagt die voor productie.
