@@ -9,6 +9,11 @@
     "test": { "dependsOn": ["^build"] },
     "test:integration": { "dependsOn": ["^build"], "cache": false },
     "@dsignos/database#test:integration": { "dependsOn": ["build"], "cache": false },
+    "test:e2e": {
+      "dependsOn": ["^build", "@dsignos/api#build"],
+      "cache": false,
+      "passThroughEnv": ["CI", "PLAYWRIGHT_*"]
+    },
     "openapi": { "dependsOn": ["build"], "cache": false },
     "dev": { "dependsOn": ["^build"], "cache": false, "persistent": true }
   }

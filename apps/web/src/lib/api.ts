@@ -1,4 +1,4 @@
-import { errorEnvelopeSchema } from '@dsignos/contracts';
+import { errorEnvelopeSchema, type Page, TENANT_HEADER } from '@dsignos/contracts';
 
 export class ApiError extends Error {
   constructor(
@@ -13,12 +13,18 @@ let refreshing: Promise<boolean> | undefined;
 
 /**
  * Calls the API with the session cookies of the browser. When the short-lived access token has
- * expired, it is renewed once and the request is repeated.
+ * expired, it is renewed once and the request is repeated. Routes about data of a customer need
+ * `tenantId`; the API checks whether the user may enter that tenant.
  */
-export async function callApi(path: string, method = 'GET', body?: object): Promise<unknown> {
-  let response = await send(path, method, body);
+export async function callApi(
+  path: string,
+  method = 'GET',
+  body?: object,
+  tenantId?: string,
+): Promise<unknown> {
+  let response = await send(path, method, body, tenantId);
   if (response.status === 401 && !path.startsWith('/auth/login') && (await refresh())) {
-    response = await send(path, method, body);
+    response = await send(path, method, body, tenantId);
   }
   if (!response.ok) {
     const envelope = errorEnvelopeSchema.safeParse(await response.json().catch(() => null));
@@ -31,10 +37,33 @@ export async function callApi(path: string, method = 'GET', body?: object): Prom
   return text ? (JSON.parse(text) as unknown) : null;
 }
 
-function send(path: string, method: string, body?: object): Promise<Response> {
+/** Reads every page of a list, so that the dashboard can sort all of it by name. */
+export async function fetchAll<T>(
+  path: string,
+  schema: { parse(value: unknown): Page<T> },
+  tenantId?: string,
+): Promise<T[]> {
+  const items: T[] = [];
+  let cursor: string | null = null;
+  do {
+    const query: string = cursor === null ? '' : `&cursor=${encodeURIComponent(cursor)}`;
+    const page = schema.parse(
+      await callApi(`${path}?limit=100${query}`, 'GET', undefined, tenantId),
+    );
+    items.push(...page.items);
+    cursor = page.nextCursor;
+  } while (cursor !== null);
+  return items;
+}
+
+function send(path: string, method: string, body?: object, tenantId?: string): Promise<Response> {
   return fetch(`/api/v1${path}`, {
     method,
-    ...(body && { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }),
+    ...(body && { body: JSON.stringify(body) }),
+    headers: {
+      ...(body && { 'Content-Type': 'application/json' }),
+      ...(tenantId && { [TENANT_HEADER]: tenantId }),
+    },
   });
 }
 

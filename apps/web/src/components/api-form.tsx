@@ -1,17 +1,18 @@
 'use client';
 
 import { type ReactNode, useState } from 'react';
-import { ApiError } from '../lib/api';
+import { describeError, type ErrorTexts } from '../lib/errors';
 
 interface Props {
   children: ReactNode;
   submitLabel: string;
+  /** Leaves the button out, for example while nothing has changed. */
+  hideSubmit?: boolean;
   onSubmit: (data: FormData) => Promise<void>;
-  /** Dutch text per HTTP status. The API itself answers in English. */
-  errors?: Record<number, string>;
+  errors?: ErrorTexts;
 }
 
-export function ApiForm({ children, submitLabel, onSubmit, errors = {} }: Props) {
+export function ApiForm({ children, submitLabel, hideSubmit, onSubmit, errors }: Props) {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -21,13 +22,7 @@ export function ApiForm({ children, submitLabel, onSubmit, errors = {} }: Props)
     try {
       await onSubmit(data);
     } catch (cause) {
-      const status = cause instanceof ApiError ? cause.status : 0;
-      setError(
-        errors[status] ??
-          (status === 429
-            ? 'Te veel pogingen. Probeer het later opnieuw.'
-            : 'Er ging iets mis. Probeer het opnieuw.'),
-      );
+      setError(describeError(cause, errors));
     } finally {
       setBusy(false);
     }
@@ -44,9 +39,11 @@ export function ApiForm({ children, submitLabel, onSubmit, errors = {} }: Props)
     >
       {children}
       {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={busy}>
-        {submitLabel}
-      </button>
+      {!hideSubmit && (
+        <button type="submit" disabled={busy}>
+          {submitLabel}
+        </button>
+      )}
     </form>
   );
 }
