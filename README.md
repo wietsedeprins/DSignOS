@@ -2,15 +2,15 @@
 
 Eigen multi-tenant platform voor digitale schermen in horeca, winkels en evenementen, met offline afspelen op Raspberry Pi en geboekte advertenties met proof-of-play.
 
-De repository bevat de technische basis (sprint 0) inloggen, klanten, rollen en locaties (sprint 1), en het koppelen van players (sprint 2). Media, planning en de software voor de Raspberry Pi volgen in de sprints onder `prompts/`.
+De repository bevat de technische basis (sprint 0) inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2) en de mediabibliotheek (sprint 3). Afspeellijsten, planning en de software voor de Raspberry Pi volgen in de sprints onder `prompts/`.
 
 ## Wat er staat
 
 | Map                   | Inhoud                                                                                                |
 | --------------------- | ----------------------------------------------------------------------------------------------------- |
-| `apps/web`            | Dashboard (Next.js). Inloggen en klanten, leden, locaties en players beheren.                         |
+| `apps/web`            | Dashboard (Next.js). Inloggen en klanten, leden, locaties, players en media beheren.                  |
 | `apps/api`            | REST API (NestJS). De OpenAPI-beschrijving staat in `openapi.json`.                                   |
-| `apps/worker`         | Achtergrondtaken (NestJS). Controleert nu enkel zijn verbindingen.                                    |
+| `apps/worker`         | Achtergrondtaken (NestJS, BullMQ). Controleert uploads en maakt miniaturen.                           |
 | `packages/contracts`  | Gedeelde API-schema's (zod) voor web, API en worker.                                                  |
 | `packages/server-kit` | Gedeelde serverbouwstenen: configuratie, verbindingen, health, foutformaat.                           |
 | `deploy`              | Docker Compose, Caddy en het configuratievoorbeeld.                                                   |
@@ -19,7 +19,7 @@ De repository bevat de technische basis (sprint 0) inloggen, klanten, rollen en 
 
 ## Lokaal starten
 
-Nodig: Docker, Node.js 24 (minimaal 22.13) en pnpm 11 (`npm install --global pnpm@11.29.1`).
+Nodig: Docker, Node.js 24 (minimaal 22.13) en pnpm 11 (`npm install --global pnpm@11.29.1`). Voor video's heeft de worker ook ffmpeg nodig (`brew install ffmpeg` of `apt install ffmpeg`); in Docker zit het al in de image.
 
 ```bash
 pnpm install
@@ -51,6 +51,14 @@ pnpm player:test
 ```
 
 Die meldt zich elke 30 seconden met verzonnen metingen en bevestigt opdrachten zonder ze uit te voeren. De echte software voor de Raspberry Pi komt in sprint 5.
+
+### Media
+
+De browser stuurt een bestand rechtstreeks naar de mediaopslag. Daarna bekijkt de worker de inhoud, berekent de SHA-256, meet afmetingen en duur, en maakt een miniatuur. Pas dan is het klaar voor gebruik.
+
+- Toegelaten: JPEG, PNG en WebP tot 25 MB, en MP4 met H.264 tot 1080p, 60 beelden per seconde, een uur en 1 GB.
+- Een taak die mislukt, wordt nog drie keer geprobeerd. Daarna staat de media op "controle mislukt" en kan een gebruiker het opnieuw proberen.
+- Virusscan: zet `CLAMD_URL` in `deploy/.env` op het adres van een ClamAV-daemon. Zonder scanner staat bij elk bestand dat er niet gescand is.
 
 ### Alles in Docker
 
@@ -87,15 +95,16 @@ CI voert deze controles uit op elke pull request, bouwt de Docker-images en test
 
 ## Schermen
 
-| Adres                           | Wat                                                                |
-| ------------------------------- | ------------------------------------------------------------------ |
-| `/klanten`                      | Alle klanten, voor medewerkers van het platform                    |
-| `/klanten/nieuw`                | Klant toevoegen, voor platformbeheerders                           |
-| `/klanten/<id>`                 | Gegevens van de organisatie. Medewerkers starten hier supportmodus |
-| `/klanten/<id>/locaties`        | Locaties bekijken, toevoegen, wijzigen en verwijderen              |
-| `/klanten/<id>/players`         | Players toevoegen, koppelen, opdrachten geven en toegang intrekken |
-| `/klanten/<id>/players/groepen` | Schermgroepen beheren                                              |
-| `/klanten/<id>/leden`           | Leden toevoegen, hun rol wijzigen en verwijderen                   |
+| Adres                           | Wat                                                                 |
+| ------------------------------- | ------------------------------------------------------------------- |
+| `/klanten`                      | Alle klanten, voor medewerkers van het platform                     |
+| `/klanten/nieuw`                | Klant toevoegen, voor platformbeheerders                            |
+| `/klanten/<id>`                 | Gegevens van de organisatie. Medewerkers starten hier supportmodus  |
+| `/klanten/<id>/locaties`        | Locaties bekijken, toevoegen, wijzigen en verwijderen               |
+| `/klanten/<id>/players`         | Players toevoegen, koppelen, opdrachten geven en toegang intrekken  |
+| `/klanten/<id>/players/groepen` | Schermgroepen beheren                                               |
+| `/klanten/<id>/media`           | Media uploaden, zoeken, taggen, bekijken, archiveren en verwijderen |
+| `/klanten/<id>/leden`           | Leden toevoegen, hun rol wijzigen en verwijderen                    |
 
 De schermen tonen alleen wat je rol toelaat. De API controleert dat bij elk verzoek opnieuw.
 
@@ -117,6 +126,7 @@ De oorzaak van een fout staat in de log en niet in het antwoord. Caddy maakt de 
 - Het auditlog van een klant lees je nog enkel via de API. Een klant opschorten of afsluiten kan nog niet.
 - Tweestapsverificatie voor platformbeheerders ontbreekt nog. `docs/SECURITY_GDPR.md` vraagt die voor productie.
 - PostgreSQL row-level security volgt later als extra laag. De scheiding tussen klanten zit nu in de API.
-- De worker heeft nog geen wachtrijen. BullMQ komt erbij met de eerste echte taak.
+- Video's worden niet omgezet: 4K en HEVC, zoals veel telefoons opnemen, worden geweigerd met de reden erbij.
+- Er is nog geen limiet op de totale opslag per klant, en standaard geen virusscanner.
 - TypeScript staat vast op 6.0, omdat `typescript-eslint` versie 7 nog niet ondersteunt.
 - MQTT zit niet in de stack: het masterplan verwees naar configuratie die niet bestond, en ADR-005 kiest voor HTTPS-polling.

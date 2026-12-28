@@ -107,7 +107,7 @@ Tie-break by explicit priority, then deterministic creation/version ordering. Al
 - GET `/api/v1/players/:id/manifest`
 - POST `/api/v1/players/:id/events/playback`
 - POST `/api/v1/players/commands/:id/ack`
-- CRUD `/api/v1/media`
+- CRUD `/api/v1/media`, with POST `/api/v1/media/:id/complete` after an upload
 - CRUD `/api/v1/playlists`
 - CRUD `/api/v1/layouts`
 - CRUD `/api/v1/schedules`

@@ -1,0 +1,150 @@
+'use client';
+
+import { mediaMimeTypeSchema } from '@dsignos/contracts';
+import { useEffect, useRef, useState } from 'react';
+import { describeError } from '../lib/errors';
+import { problemWith, uploadMedia } from '../lib/upload';
+import { useTenant } from './tenant';
+
+interface Upload {
+  key: number;
+  file: File;
+  controller: AbortController;
+  state: 'waiting' | 'sending' | 'failed' | 'refused';
+  /** From 0 to 1. */
+  progress: number;
+  message?: string;
+}
+
+const ACCEPT = mediaMimeTypeSchema.options.join(',');
+
+let lastKey = 0;
+
+function newUpload(file: File): Upload {
+  const problem = problemWith(file);
+  return {
+    key: ++lastKey,
+    file,
+    controller: new AbortController(),
+    progress: 0,
+    ...(problem ? { state: 'refused', message: problem } : { state: 'waiting' }),
+  };
+}
+
+/** Sends the chosen files one after the other. `onUploaded` runs after each of them. */
+export function MediaUploader({ onUploaded }: { onUploaded: () => void }) {
+  const { tenant } = useTenant();
+  const [uploads, setUploads] = useState<Upload[]>([]);
+  const [dragging, setDragging] = useState(false);
+  /** Settles when every upload so far is done, which is when the next one may start. */
+  const queue = useRef(Promise.resolve());
+
+  const change = (key: number, changes: Partial<Upload>) =>
+    setUploads((all) => all.map((item) => (item.key === key ? { ...item, ...changes } : item)));
+  const remove = (key: number) => setUploads((all) => all.filter((item) => item.key !== key));
+
+  const busy = uploads.some(({ state }) => state === 'waiting' || state === 'sending');
+
+  function add(files: File[]) {
+    const added = files.map(newUpload);
+    setUploads((all) => [...all, ...added]);
+    for (const upload of added) {
+      if (upload.state === 'waiting') queue.current = queue.current.then(() => send(upload));
+    }
+  }
+
+  /** Never fails: the outcome is shown with the file. */
+  async function send({ key, file, controller: { signal } }: Upload) {
+    if (signal.aborted) return;
+    change(key, { state: 'sending' });
+    try {
+      await uploadMedia(file, tenant.id, (progress) => change(key, { progress }), signal);
+      remove(key);
+      onUploaded();
+    } catch (cause) {
+      if (signal.aborted) return;
+      const message = describeError(cause, {
+        0: 'De upload is onderbroken. Probeer het opnieuw.',
+        409: 'Het bestand is niet volledig aangekomen. Probeer het opnieuw.',
+      });
+      change(key, { state: 'failed', message });
+    }
+  }
+
+  useEffect(() => {
+    if (!busy) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [busy]);
+
+  return (
+    <section aria-label="Uploaden">
+      <label
+        className="drop"
+        data-active={dragging}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          add([...event.dataTransfer.files]);
+        }}
+      >
+        <span>
+          <strong>Kies bestanden</strong> of sleep ze hierheen
+        </span>
+        <small>JPEG, PNG of WebP tot 25 MB. MP4 (H.264, tot 1080p) tot 1 GB.</small>
+        <input
+          type="file"
+          multiple
+          accept={ACCEPT}
+          onChange={(event) => {
+            add([...(event.target.files ?? [])]);
+            // Otherwise choosing the same file again does nothing.
+            event.target.value = '';
+          }}
+        />
+      </label>
+      {uploads.length > 0 && (
+        <ul className="uploads" aria-label="Uploads">
+          {uploads.map((upload) => (
+            <li key={upload.key}>
+              <span className="file">{upload.file.name}</span>
+              {upload.state === 'waiting' && <small>Wacht op zijn beurt</small>}
+              {upload.state === 'sending' && (
+                <progress value={upload.progress} aria-label={`Upload van ${upload.file.name}`} />
+              )}
+              {upload.message && <p role="alert">{upload.message}</p>}
+              {upload.state === 'failed' && (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    remove(upload.key);
+                    add([upload.file]);
+                  }}
+                >
+                  Opnieuw proberen
+                </button>
+              )}
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  upload.controller.abort();
+                  remove(upload.key);
+                }}
+              >
+                {upload.state === 'waiting' || upload.state === 'sending' ? 'Annuleren' : 'Sluiten'}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

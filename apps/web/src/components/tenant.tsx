@@ -103,6 +103,7 @@ function TenantNav() {
         tab(`${base}/locaties`, 'Locaties', pathname.startsWith(`${base}/locaties`))}
       {can('players:read') &&
         tab(`${base}/players`, 'Players', pathname.startsWith(`${base}/players`))}
+      {can('media:read') && tab(`${base}/media`, 'Media', pathname.startsWith(`${base}/media`))}
       {can('members:read') && tab(`${base}/leden`, 'Leden', pathname.startsWith(`${base}/leden`))}
     </nav>
   );

@@ -1,0 +1,256 @@
+'use client';
+
+import { type MediaDetail, mediaDetailSchema } from '@dsignos/contracts';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import { useCallback, useState } from 'react';
+import { ApiForm, field } from '../../../../../components/api-form';
+import { ConfirmButton } from '../../../../../components/confirm-button';
+import { Loaded, useResource } from '../../../../../components/resource';
+import { useTenant } from '../../../../../components/tenant';
+import { callApi } from '../../../../../lib/api';
+import {
+  dateTime,
+  fileSize,
+  MEDIA_STATUS_LABELS,
+  playingTime,
+  REJECTION_TEXTS,
+  SCAN_LABELS,
+} from '../../../../../lib/labels';
+
+const CHECKING_POLL_MS = 2_000;
+
+export default function MediaDetailPage() {
+  const { mediaId } = useParams<{ mediaId: string }>();
+  return <MediaScreen key={mediaId} mediaId={mediaId} />;
+}
+
+function MediaScreen({ mediaId }: { mediaId: string }) {
+  const { tenant, can, support } = useTenant();
+  const router = useRouter();
+  const path = `/media/${encodeURIComponent(mediaId)}`;
+  const resource = useResource(
+    useCallback(
+      async () => mediaDetailSchema.parse(await callApi(path, 'GET', undefined, tenant.id)),
+      [path, tenant.id],
+    ),
+    {
+      // In support mode every request ends up in the audit log of the customer, so do not repeat it.
+      pollMs: ({ status }) => (!support && status === 'processing' ? CHECKING_POLL_MS : undefined),
+    },
+  );
+  const list = `/klanten/${tenant.id}/media`;
+  return (
+    <>
+      <p>
+        <Link href={list}>Terug naar media</Link>
+      </p>
+      {/* 400: the address of this page does not hold a valid id. */}
+      <Loaded resource={resource} errors={{ 400: 'Deze media bestaat niet.' }}>
+        {(media) => (
+          <>
+            <h1>{media.name}</h1>
+            <Preview media={media} />
+            <div className="narrow">
+              <Problem media={media} path={path} list={list} onChange={resource.reload} />
+              <Facts media={media} />
+              {can('media:manage') && (
+                <Manage
+                  media={media}
+                  path={path}
+                  onChange={resource.reload}
+                  onDeleted={() => router.push(list)}
+                />
+              )}
+            </div>
+          </>
+        )}
+      </Loaded>
+    </>
+  );
+}
+
+function Preview({ media }: { media: MediaDetail }) {
+  if (!media.previewUrl) return null;
+  return (
+    <div className="preview">
+      {media.kind === 'video' ? (
+        <video
+          src={media.previewUrl}
+          poster={media.thumbnailUrl ?? undefined}
+          controls
+          preload="metadata"
+          aria-label={`Voorbeeld van ${media.name}`}
+        />
+      ) : (
+        // The signed address is private to this user, so Next.js cannot fetch and resize it.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={media.previewUrl} alt={`Voorbeeld van ${media.name}`} />
+      )}
+    </div>
+  );
+}
+
+interface ProblemProps {
+  media: MediaDetail;
+  path: string;
+  list: string;
+  onChange: () => void;
+}
+
+function Problem({ media, path, list, onChange }: ProblemProps) {
+  const { tenant, can } = useTenant();
+  if (media.status === 'rejected' && media.rejectionReason) {
+    return (
+      <div role="alert">
+        <p>{REJECTION_TEXTS[media.rejectionReason]}</p>
+        {media.duplicateOfId && (
+          <p>
+            <Link href={`${list}/${media.duplicateOfId}`}>Bekijk het bestaande bestand</Link>
+          </p>
+        )}
+      </div>
+    );
+  }
+  if (media.status !== 'failed') return null;
+  return (
+    <>
+      <p role="alert">
+        Het controleren van dit bestand lukte niet. Dat ligt niet aan het bestand zelf.
+      </p>
+      {can('media:manage') && (
+        <ApiForm
+          submitLabel="Opnieuw controleren"
+          onSubmit={async () => {
+            await callApi(`${path}/retry`, 'POST', undefined, tenant.id);
+            onChange();
+          }}
+        >
+          {null}
+        </ApiForm>
+      )}
+    </>
+  );
+}
+
+function Facts({ media }: { media: MediaDetail }) {
+  return (
+    <dl>
+      <dt>Status</dt>
+      <dd>
+        {MEDIA_STATUS_LABELS[media.status]}
+        {media.archivedAt && ', in het archief'}
+      </dd>
+      {/* Before that, the type is only what the browser claimed. */}
+      {media.status === 'ready' && (
+        <>
+          <dt>Soort</dt>
+          <dd>{media.mimeType.replace(/^.*\//, '').toUpperCase()}</dd>
+        </>
+      )}
+      <dt>Grootte</dt>
+      <dd>{fileSize(media.sizeBytes)}</dd>
+      {media.width !== null && media.height !== null && (
+        <>
+          <dt>Afmetingen</dt>
+          <dd>
+            {media.width} × {media.height}
+          </dd>
+        </>
+      )}
+      {media.durationMs !== null && (
+        <>
+          <dt>Duur</dt>
+          <dd>{playingTime(media.durationMs)}</dd>
+        </>
+      )}
+      {media.scanResult && (
+        <>
+          <dt>Virusscan</dt>
+          <dd>{SCAN_LABELS[media.scanResult]}</dd>
+        </>
+      )}
+      <dt>Toegevoegd</dt>
+      <dd>{dateTime(media.createdAt)}</dd>
+      {media.downloadUrl && (
+        <>
+          <dt>Origineel</dt>
+          <dd>
+            <a href={media.downloadUrl}>Downloaden</a>
+          </dd>
+        </>
+      )}
+    </dl>
+  );
+}
+
+interface ManageProps {
+  media: MediaDetail;
+  path: string;
+  onChange: () => void;
+  onDeleted: () => void;
+}
+
+function Manage({ media, path, onChange, onDeleted }: ManageProps) {
+  const { tenant } = useTenant();
+  const [saved, setSaved] = useState(false);
+  const change = async (body: object) => {
+    await callApi(path, 'PATCH', body, tenant.id);
+    onChange();
+  };
+  const archived = media.archivedAt !== null;
+  return (
+    <>
+      <h2>Gegevens</h2>
+      <ApiForm
+        submitLabel="Wijzigingen opslaan"
+        errors={{ 400: 'Gebruik maximaal 20 tags van elk hoogstens 40 tekens.' }}
+        onSubmit={async (data) => {
+          setSaved(false);
+          const tags = field(data, 'tags').split(',');
+          await change({
+            name: field(data, 'name'),
+            tags: tags.map((tag) => tag.trim()).filter((tag) => tag !== ''),
+          });
+          setSaved(true);
+        }}
+      >
+        <label>
+          Naam
+          <input name="name" defaultValue={media.name} maxLength={120} required />
+        </label>
+        <label>
+          Tags
+          <input name="tags" defaultValue={media.tags.join(', ')} />
+          <small>Scheid tags met een komma, bijvoorbeeld: lunch, zomer</small>
+        </label>
+        {saved && <p role="status">Opgeslagen.</p>}
+      </ApiForm>
+      <hr />
+      <div className="actions">
+        {media.status === 'ready' && (
+          <ConfirmButton
+            harmless
+            label={archived ? 'Terugzetten uit archief' : 'Archiveren'}
+            question={
+              archived
+                ? `${media.name} terugzetten in de bibliotheek?`
+                : `${media.name} archiveren? Je kunt het later terugzetten.`
+            }
+            confirmLabel={archived ? 'Ja, terugzetten' : 'Ja, archiveren'}
+            onConfirm={() => change({ archived: !archived })}
+          />
+        )}
+        <ConfirmButton
+          label="Verwijderen"
+          question={`${media.name} definitief verwijderen? Dit kan niet ongedaan gemaakt worden.`}
+          confirmLabel="Ja, verwijderen"
+          onConfirm={async () => {
+            await callApi(path, 'DELETE', undefined, tenant.id);
+            onDeleted();
+          }}
+        />
+      </div>
+    </>
+  );
+}

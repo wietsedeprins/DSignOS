@@ -10,11 +10,7 @@ import {
 import { Redis } from 'ioredis';
 import pg from 'pg';
 import type { InfrastructureEnv } from './env.js';
-
-export const INFRASTRUCTURE_ENV = Symbol('INFRASTRUCTURE_ENV');
-export const DATABASE_POOL = Symbol('DATABASE_POOL');
-export const REDIS = Symbol('REDIS');
-export const OBJECT_STORAGE = Symbol('OBJECT_STORAGE');
+import { DATABASE_POOL, INFRASTRUCTURE_ENV, OBJECT_STORAGE, REDIS } from './tokens.js';
 
 const CONNECT_TIMEOUT_MS = 2_000;
 

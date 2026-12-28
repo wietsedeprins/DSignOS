@@ -7,6 +7,8 @@ allowBuilds:
   '@scarf/scarf': false
   # Downloads the engine that runs `prisma migrate`.
   '@prisma/engines': true
+  # Optional native speed-up for BullMQ, which also works without it.
+  msgpackr-extract: false
   # Only prints a version check.
   prisma: false
 overrides:

@@ -62,3 +62,18 @@ Decision: a heartbeat counts only when it is newer than the last one and at most
 
 ## ADR-021 — Changes to the starter schema for players
 Decision: online and offline follow from the last heartbeat instead of a stored status. Credentials have their own table, because two can be valid during rotation. The timezone comes from the location, or from the tenant without one. A location with players cannot be deleted; deleting a screen group leaves its players without a group. Left out until a sprint needs them: orientation, resolution, serial number, manifest version, and the public IP address, which is personal data without a purpose here. `audit_logs.actor_player_id` names a player that acted itself.
+
+## ADR-022 — Uploads go to storage directly, and are checked before use
+Decision: the browser sends a file with a signed address straight to `uploads/<tenant>/<id>`; type and size are part of the signature. The worker checks its own copy and writes exactly those bytes to `media/<tenant>/<id>/`, where no signed upload address exists. Rationale: an upload address stays valid for 15 minutes, so a file could otherwise be replaced after the check. `S3_PUBLIC_ENDPOINT` is the address that browsers and players use. In production, let storage expire `uploads/` after two days as a safety net. Download addresses work for 15 to 30 minutes and stay the same within a quarter of an hour, so browsers can cache.
+
+## ADR-023 — What media is accepted
+Decision: JPEG, PNG, WebP and MP4, recognised by content. Video must be H.264 (Baseline, Main or High, 8-bit 4:2:0) with AAC, MP3 or no sound, up to 1080p, 60 fps and one hour. The assignment says "H.264 baseline"; that is read as the basic codec and not only the Baseline profile, because nearly all software exports Main or High. Nothing is transcoded: a file outside the limits is rejected with the reason. The same file twice within a tenant is refused; between tenants nothing is compared or revealed.
+
+## ADR-024 — BullMQ, with the database as the truth
+Decision: BullMQ runs the jobs. The status in PostgreSQL says what must happen, and maintenance every five minutes queues again what Redis lost. After four attempts media gets status `failed` and its job stays in the failed set for a week, which together are the dead letters. Deleting hides media at once; the worker removes the files and then the row. Unfinished uploads are removed after a day, rejected and failed media after 30 days. When playlists refer to media (sprint 4), deleting must first check for that use, because a foreign key does not stop a change of status.
+
+## ADR-025 — Virus scanner behind an interface
+Decision: the worker calls a `MalwareScanner`, with an implementation for ClamAV that is used when `CLAMD_URL` is set. Without it, media is stored and shown as not scanned. ClamAV is not in the development stack because it needs over 1 GB of memory.
+
+## ADR-026 — Dependencies added in sprint 3
+`bullmq` (MIT, named in the masterplan), `@aws-sdk/s3-request-presigner` (Apache-2.0, same source as the S3 client), `sharp` (Apache-2.0, with prebuilt libvips under LGPL-3.0; Next.js already installs it) for images, and the programs `ffmpeg` and `ffprobe` (GPL builds, run as separate processes) for video.

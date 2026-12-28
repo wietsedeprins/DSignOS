@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Drives the real dashboard and API in a browser. Needs `pnpm infra:up`, `pnpm db:migrate` and
+ * Drives the real dashboard, API and worker in a browser. Needs `pnpm infra:up`, `pnpm db:migrate` and
  * `pnpm db:seed`. Uses the servers of `pnpm dev` when they run, and starts them otherwise.
  */
 export default defineConfig({
@@ -23,6 +23,12 @@ export default defineConfig({
       command: 'node --env-file=../../deploy/.env dist/main.js',
       cwd: '../api',
       url: 'http://localhost:4000/health/ready',
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: 'node --env-file=../../deploy/.env dist/main.js',
+      cwd: '../worker',
+      url: 'http://localhost:4100/health/ready',
       reuseExistingServer: !process.env.CI,
     },
     {

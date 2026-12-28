@@ -6,7 +6,14 @@ export const infrastructureEnvSchema = z.object({
   LOG_LEVEL: z.enum(['error', 'warn', 'info', 'debug']).default('info'),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
+  /** Keeps the job queues of installations that share one Redis apart. */
+  QUEUE_PREFIX: z
+    .string()
+    .regex(/^[\w-]+$/)
+    .default('dsignos'),
   S3_ENDPOINT: z.url({ protocol: /^https?$/ }),
+  /** The address of the same storage for browsers and players, when that is another one. */
+  S3_PUBLIC_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
   S3_REGION: z.string().min(1),
   S3_BUCKET: z.string().min(1),
   S3_ACCESS_KEY: z.string().min(1),

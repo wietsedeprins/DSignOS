@@ -4,12 +4,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 import type pg from 'pg';
 import type { InfrastructureEnv } from './env.js';
-import {
-  DATABASE_POOL,
-  INFRASTRUCTURE_ENV,
-  OBJECT_STORAGE,
-  REDIS,
-} from './infrastructure.module.js';
+import { DATABASE_POOL, INFRASTRUCTURE_ENV, OBJECT_STORAGE, REDIS } from './tokens.js';
 
 export const SERVICE_NAME = Symbol('SERVICE_NAME');
 

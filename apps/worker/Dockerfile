@@ -11,6 +11,8 @@ RUN pnpm --filter=@dsignos/worker --prod --legacy deploy /out
 FROM node:24-alpine
 ENV NODE_ENV=production
 WORKDIR /app
+# Reads videos. A separate program (GPL), not part of our code.
+RUN apk add --no-cache ffmpeg
 COPY --from=build /out/package.json ./
 COPY --from=build /out/node_modules ./node_modules
 COPY --from=build /out/dist ./dist
