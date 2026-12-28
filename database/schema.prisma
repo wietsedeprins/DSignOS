@@ -181,13 +181,12 @@ model Player {
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant      Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   /// NoAction: SET NULL on this pair of columns would also clear tenant_id.
-  location     Location?          @relation(fields: [tenantId, locationId], references: [tenantId, id], onDelete: NoAction)
-  screenGroup  ScreenGroup?       @relation(fields: [tenantId, screenGroupId], references: [tenantId, id], onDelete: NoAction)
-  credentials  PlayerCredential[]
-  pairingCodes PairingCode[]
-  commands     PlayerCommand[]
+  location    Location?          @relation(fields: [tenantId, locationId], references: [tenantId, id], onDelete: NoAction)
+  screenGroup ScreenGroup?       @relation(fields: [tenantId, screenGroupId], references: [tenantId, id], onDelete: NoAction)
+  credentials PlayerCredential[]
+  commands    PlayerCommand[]
 
   @@unique([tenantId, id])
   @@index([tenantId, locationId])
@@ -212,19 +211,17 @@ model PlayerCredential {
   @@map("player_credentials")
 }
 
-model PairingCode {
-  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId   String    @map("tenant_id") @db.Uuid
-  playerId   String    @map("player_id") @db.Uuid
-  codeHash   String    @unique @map("code_hash")
-  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
-  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+/// A device that shows a code and waits until somebody enters it. It belongs to no tenant yet: the
+/// row disappears when the code is used, and its credential moves to the player.
+model PairingRequest {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  codeHash       String   @unique @map("code_hash")
+  credentialHash String   @unique @map("credential_hash")
+  expiresAt      DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  player Player @relation(fields: [tenantId, playerId], references: [tenantId, id], onDelete: Cascade)
-
-  @@index([tenantId, playerId])
-  @@map("pairing_codes")
+  @@index([expiresAt])
+  @@map("pairing_requests")
 }
 
 model PlayerCommand {

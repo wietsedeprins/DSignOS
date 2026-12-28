@@ -25,7 +25,6 @@ export type AuditAction =
   | 'player.created'
   | 'player.updated'
   | 'player.deleted'
-  | 'player.pairing_code_created'
   | 'player.paired'
   | 'player.credential_rotated'
   | 'player.access_revoked'

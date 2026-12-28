@@ -318,9 +318,8 @@ td button {
 }
 
 .code {
-  margin: 0;
   font-family: ui-monospace, monospace;
-  font-size: 2rem;
-  font-weight: 700;
+  font-size: 1.5rem;
   letter-spacing: 0.1em;
+  text-transform: uppercase;
 }

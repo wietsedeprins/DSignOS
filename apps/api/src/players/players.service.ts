@@ -4,7 +4,7 @@ import {
   OFFLINE_AFTER_SECONDS,
   type Page,
   type PageQuery,
-  type PairingCode,
+  type PairRequest,
   type Player,
   type PlayerCommand,
   type PlayerDetail,
@@ -12,7 +12,7 @@ import {
   type Telemetry,
   type UpdatePlayer,
 } from '@dsignos/contracts';
-import type { Database, Prisma, PrismaClient } from '@dsignos/database';
+import { type Database, Prisma, type PrismaClient } from '@dsignos/database';
 import {
   BadRequestException,
   ConflictException,
@@ -26,12 +26,11 @@ import type { TenantContext } from '../identity/access.js';
 import { type Limit, RateLimiter } from '../identity/rate-limiter.js';
 import { hashToken, HOUR, inFuture, MINUTE } from '../identity/tokens.js';
 import { toPage } from '../validation.js';
-import { createPairingCode, formatPairingCode } from './pairing-code.js';
 import { lockPlayer, PlayerCredentials } from './player-credentials.js';
 
-const CODES_PER_TENANT: Limit = { name: 'pairing-code-tenant', max: 100, windowMs: HOUR };
+// Room for a large installation, and far too few attempts to guess a code.
+const PAIR_PER_TENANT: Limit = { name: 'pair-tenant', max: 100, windowMs: HOUR };
 const COMMANDS_PER_TENANT: Limit = { name: 'command-tenant', max: 300, windowMs: HOUR };
-const PAIRING_CODE_TTL = 15 * MINUTE;
 /** A player that returns after a day must not suddenly restart because of an old command. */
 const COMMAND_TTL = 15 * MINUTE;
 
@@ -124,28 +123,50 @@ export class PlayersService {
     });
   }
 
-  /** Replaces an earlier code. A device that is paired now keeps working until the code is used. */
-  async createPairingCode(context: TenantContext, id: string): Promise<PairingCode> {
+  /** Lets in the device that shows this code. A device that was paired before loses access. */
+  async pair(context: TenantContext, id: string, { code }: PairRequest): Promise<Player> {
     const { tenantId } = context;
-    await this.limiter.consume(CODES_PER_TENANT, tenantId);
-    const code = createPairingCode();
-    const expiresAt = inFuture(PAIRING_CODE_TTL);
-    await this.db.$transaction(async (tx) => {
+    await this.limiter.consume(PAIR_PER_TENANT, tenantId);
+    return this.db.$transaction(async (tx) => {
       if (!(await lockPlayer(tx, tenantId, id))) throw notFound();
-      await tx.pairingCode.deleteMany({ where: { tenantId, playerId: id } });
-      await tx.pairingCode.create({
-        data: { tenantId, playerId: id, codeHash: hashToken(code), expiresAt },
+      const now = new Date();
+      const request = await tx.pairingRequest.findFirst({
+        where: { codeHash: hashToken(code), expiresAt: { gt: now } },
+      });
+      // Deleting it is what makes a code work once: of two people at the same time, one succeeds.
+      const used =
+        request && (await tx.pairingRequest.deleteMany({ where: { id: request.id } })).count > 0;
+      if (!used) throw new BadRequestException('This pairing code is wrong or has expired.');
+      await this.credentials.endAccess(tx, tenantId, id);
+      await tx.playerCredential.create({
+        data: {
+          tenantId,
+          playerId: id,
+          credentialHash: request.credentialHash,
+          confirmedAt: now,
+        },
+      });
+      const row = await tx.player.update({
+        where: { tenantId_id: { tenantId, id } },
+        // Nothing of the previous device may look like it comes from this one.
+        data: {
+          pairedAt: now,
+          lastSeenAt: null,
+          lastHeartbeatAt: null,
+          telemetry: Prisma.DbNull,
+        },
+        include: PLAYER,
       });
       await this.audit.record(tx, context, {
-        action: 'player.pairing_code_created',
+        action: 'player.paired',
         resourceType: 'player',
         resourceId: id,
       });
+      return toPlayer(row);
     });
-    return { code: formatPairingCode(code), expiresAt: expiresAt.toISOString() };
   }
 
-  /** For a stolen or replaced device. Also withdraws a pairing code that was not used yet. */
+  /** For a stolen or replaced device. It must be paired again to come back. */
   async revokeAccess(context: TenantContext, id: string): Promise<void> {
     const { tenantId } = context;
     await this.db.$transaction(async (tx) => {

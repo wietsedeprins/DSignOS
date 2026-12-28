@@ -44,10 +44,10 @@ pnpm dev          # web, API en worker, met automatisch herladen
 
 ### Een player nabootsen
 
-Maak in het dashboard een player en een koppelcode, en start dan een testplayer:
+Start een testplayer, maak in het dashboard een player en geef daar de code in die de testplayer toont:
 
 ```bash
-pnpm player:test <koppelcode>
+pnpm player:test
 ```
 
 Die meldt zich elke 30 seconden met verzonnen metingen en bevestigt opdrachten zonder ze uit te voeren. De echte software voor de Raspberry Pi komt in sprint 5.

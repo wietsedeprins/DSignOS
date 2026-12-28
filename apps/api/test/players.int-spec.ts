@@ -1,4 +1,4 @@
-import { type ChildProcess, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import type {
   AuditEntry,
@@ -9,7 +9,7 @@ import type {
   HeartbeatReply,
   Location,
   Page,
-  PairingCode,
+  PairingOffer,
   Player,
   PlayerCommand,
   PlayerDetail,
@@ -17,6 +17,7 @@ import type {
 } from '@dsignos/contracts';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { hashToken } from '../src/identity/tokens.js';
 import { bodyOf, type Client, Harness } from './support/harness.js';
 
 let harness: Harness;
@@ -55,8 +56,11 @@ class Device {
   }
 }
 
-const exchange = (code: string, client = harness.client()) =>
-  client.post('/players/pair', { code });
+const newOffer = (client = harness.client()) =>
+  bodyOf<PairingOffer>(client.post('/players/pairing-codes').expect(201));
+
+const enter = (client: Client, id: string, code: string) =>
+  client.post(`/players/${id}/pair`, { code });
 
 async function newOwner() {
   const tenantId = await harness.createTenant();
@@ -67,18 +71,9 @@ async function newPlayer(client: Client, input: object = {}): Promise<Player> {
   return bodyOf(client.post('/players', { name: 'Toog', ...input }).expect(201));
 }
 
-async function newCode(client: Client, id: string): Promise<string> {
-  const { code } = await bodyOf<PairingCode>(
-    client.post(`/players/${id}/pairing-code`).expect(201),
-  );
-  return code;
-}
-
 async function pair(client: Client, id: string): Promise<Device> {
-  const { credential, playerId } = await bodyOf<DeviceCredential>(
-    exchange(await newCode(client, id)).expect(201),
-  );
-  expect(playerId).toBe(id);
+  const { code, credential } = await newOffer();
+  await enter(client, id, code).expect(200);
   return new Device(credential);
 }
 
@@ -92,23 +87,26 @@ const detail = (client: Client, id: string) =>
   bodyOf<PlayerDetail>(client.get(`/players/${id}`).expect(200));
 
 describe('pairing', () => {
-  it('works once with the test player', async () => {
+  it('works with the test player', async () => {
     const { owner } = await newOwner();
     const { id } = await newPlayer(owner);
-    const code = await newCode(owner, id);
     await harness.app.listen(0, '127.0.0.1');
-    const address = await harness.app.getUrl();
     const script = new URL('../../../scripts/test-player.mjs', import.meta.url).pathname;
+    const child = spawn(process.execPath, [script, await harness.app.getUrl()]);
     let output = '';
-    const start = (value: string): ChildProcess => {
-      const child = spawn(process.execPath, [script, value, address]);
-      child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()));
-      child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()));
-      return child;
-    };
-    const child = start(code);
+    child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()));
+    child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()));
     try {
-      await vi.waitFor(() => expect(output).toContain('Heartbeat accepted.'), { timeout: 10_000 });
+      const code = await vi.waitFor(
+        () => {
+          const shown = /[0-9A-Z]{4}-[0-9A-Z]{4}/.exec(output)?.[0];
+          if (!shown) throw new Error(`No code: ${output}`);
+          return shown;
+        },
+        { timeout: 5_000 },
+      );
+      await enter(owner, id, code).expect(200);
+      await vi.waitFor(() => expect(output).toContain('Paired.'), { timeout: 8_000 });
       expect(await detail(owner, id)).toMatchObject({
         status: 'online',
         telemetry: { softwareVersion: 'test-player' },
@@ -116,93 +114,100 @@ describe('pairing', () => {
     } finally {
       child.kill();
     }
-    const again = start(code);
-    const exitCode = await new Promise((resolve) => again.on('exit', resolve));
-    expect(exitCode).toBe(1);
-    expect(output).toContain('Pairing failed');
   });
 
-  it('stores neither the code nor the credential', async () => {
+  it('gives a waiting device no access, and stores neither its code nor its credential', async () => {
     const { owner } = await newOwner();
     const { id } = await newPlayer(owner);
-    const code = await newCode(owner, id);
-    const { credential } = await bodyOf<DeviceCredential>(exchange(code).expect(201));
+    const { code, credential, expiresInSeconds } = await newOffer();
+    expect(expiresInSeconds).toBe(900);
+    const device = new Device(credential);
+    await device.beat().expect(401);
+    await device.post('/credential').expect(401);
+    const waiting = JSON.stringify(await harness.db.pairingRequest.findMany());
+
+    // People often type a code without the hyphen and in lower case.
+    const { text } = await enter(owner, id, code.replace('-', '').toLowerCase()).expect(200);
+    await device.beat().expect(200);
     const stored = JSON.stringify([
-      await harness.db.pairingCode.findMany({ where: { playerId: id } }),
       await harness.db.playerCredential.findMany({ where: { playerId: id } }),
       await harness.db.auditLog
         .findMany({ where: { resourceId: id } })
         .then((rows) => rows.map(({ metadata }) => metadata)),
     ]);
     for (const secret of [code, code.replace('-', ''), credential]) {
-      expect(stored).not.toContain(secret);
+      expect(waiting + stored + text).not.toContain(secret);
     }
   });
 
-  it('refuses a used, expired, replaced or invented code, all with the same answer', async () => {
+  it('refuses a used, expired or invented code, all with the same answer', async () => {
     const { owner } = await newOwner();
     const { id } = await newPlayer(owner);
     const answers = new Set<string>();
     const refuse = async (code: string) => {
-      const { error } = await bodyOf<ErrorEnvelope>(exchange(code).expect(400));
+      const { error } = await bodyOf<ErrorEnvelope>(enter(owner, id, code).expect(400));
       answers.add(error.message);
     };
+    const used = await newOffer();
+    await enter(owner, id, used.code).expect(200);
+    await refuse(used.code);
 
-    const used = await newCode(owner, id);
-    await exchange(used).expect(201);
-    await refuse(used);
-
-    const expired = await newCode(owner, id);
-    await harness.db.pairingCode.updateMany({
-      where: { playerId: id },
+    const expired = await newOffer();
+    await harness.db.pairingRequest.updateMany({
+      where: { codeHash: hashToken(expired.code.replace('-', '')) },
       data: { expiresAt: new Date(Date.now() - 1) },
     });
-    await refuse(expired);
-
-    const replaced = await newCode(owner, id);
-    const current = await newCode(owner, id);
-    await refuse(replaced);
-    await refuse('00000-00000');
+    await refuse(expired.code);
+    await refuse('0000-0000');
     expect(answers.size).toBe(1);
-    await exchange(current).expect(201);
-    await exchange('too short').expect(400);
+    await enter(owner, id, 'short').expect(400);
+    // A wrong code does not disturb the device that is paired.
+    await new Device(used.credential).beat().expect(200);
+    await new Device(expired.credential).beat().expect(401);
   });
 
-  it('lets only one of two devices use the same code', async () => {
-    const { owner } = await newOwner();
-    const { id } = await newPlayer(owner);
-    const code = await newCode(owner, id);
-    const answers = await Promise.all([exchange(code), exchange(code), exchange(code)]);
-    expect(answers.map(({ status }) => status).sort()).toEqual([201, 400, 400]);
-    expect(await harness.db.playerCredential.count({ where: { playerId: id } })).toBe(1);
+  it('gives a device to one of two customers who enter its code at once', async () => {
+    const [a, b] = [await newOwner(), await newOwner()];
+    const [playerA, playerB] = [await newPlayer(a.owner), await newPlayer(b.owner)];
+    const { code } = await newOffer();
+    const answers = await Promise.all([
+      enter(a.owner, playerA.id, code),
+      enter(b.owner, playerB.id, code),
+    ]);
+    expect(answers.map(({ status }) => status).sort()).toEqual([200, 400]);
+    const credentials = await harness.db.playerCredential.count({
+      where: { playerId: { in: [playerA.id, playerB.id] } },
+    });
+    expect(credentials).toBe(1);
   });
 
-  it('keeps the old device until the new one is paired', async () => {
+  it('replaces the device that was paired before', async () => {
     const { owner, id, device } = await paired();
     await device.beat().expect(200);
-    const code = await newCode(owner, id);
-    await device.beat().expect(200);
-    const { credential } = await bodyOf<DeviceCredential>(exchange(code).expect(201));
+    const replacement = await pair(owner, id);
     await device.beat().expect(401);
     expect(await detail(owner, id)).toMatchObject({ status: 'offline', telemetry: null });
-    await new Device(credential).beat().expect(200);
+    await replacement.beat().expect(200);
   });
 
-  it('is limited per address', async () => {
+  it('is limited, for devices per address and for people per tenant', async () => {
     const client = harness.client();
-    const statuses: number[] = [];
-    for (let attempt = 0; attempt < 61; attempt++) {
-      statuses.push((await exchange('00000-00000', client)).status);
-    }
-    expect(statuses.lastIndexOf(400)).toBe(59);
-    expect(statuses[60]).toBe(429);
+    const { owner } = await newOwner();
+    const { id } = await newPlayer(owner);
+    const statuses = async (count: number, call: () => PromiseLike<{ status: number }>) => {
+      const all: number[] = [];
+      for (let attempt = 0; attempt < count; attempt++) all.push((await call()).status);
+      return all;
+    };
+    const offers = await statuses(61, () => client.post('/players/pairing-codes'));
+    expect([offers.lastIndexOf(201), offers[60]]).toEqual([59, 429]);
+    const guesses = await statuses(101, () => enter(owner, id, '0000-0000'));
+    expect([guesses.lastIndexOf(400), guesses[100]]).toEqual([99, 429]);
   });
 
   it('stops for a suspended tenant', async () => {
-    const { owner, tenantId, id, device } = await paired();
-    const code = await newCode(owner, id);
+    const { tenantId, device } = await paired();
     await harness.db.tenant.update({ where: { id: tenantId }, data: { status: 'suspended' } });
-    await exchange(code).expect(400);
     await device.beat().expect(401);
     await harness.db.tenant.update({ where: { id: tenantId }, data: { status: 'active' } });
     await device.beat().expect(200);
@@ -210,14 +215,12 @@ describe('pairing', () => {
 });
 
 describe('credential', () => {
-  it('can be revoked, after which the device is out and a new code lets one in', async () => {
+  it('can be revoked, after which the device is out until it is paired again', async () => {
     const { owner, id, device } = await paired();
     await device.beat().expect(200);
-    const code = await newCode(owner, id);
     await owner.delete(`/players/${id}/credential`).expect(204);
     await device.beat().expect(401);
     await device.post('/credential').expect(401);
-    await exchange(code).expect(400);
     expect((await detail(owner, id)).status).toBe('revoked');
     await (await pair(owner, id)).beat().expect(200);
     expect((await detail(owner, id)).status).toBe('online');
@@ -247,7 +250,12 @@ describe('credential', () => {
   it('is due for rotation after 30 days', async () => {
     const { device, id } = await paired();
     const first = await bodyOf<HeartbeatReply>(device.beat().expect(200));
-    expect(first).toEqual({ heartbeatSeconds: 30, rotateCredential: false, commands: [] });
+    expect(first).toEqual({
+      playerId: id,
+      heartbeatSeconds: 30,
+      rotateCredential: false,
+      commands: [],
+    });
     await harness.db.playerCredential.updateMany({
       where: { playerId: id },
       data: { createdAt: new Date(Date.now() - 31 * 24 * 3600_000) },
@@ -440,8 +448,7 @@ describe('players and groups', () => {
     const player = { actorUserId: null, actorPlayerId: id };
     expect(items.reverse()).toMatchObject([
       { action: 'player.created', ...user },
-      { action: 'player.pairing_code_created', ...user },
-      { action: 'player.paired', ...player },
+      { action: 'player.paired', ...user },
       { action: 'player.credential_rotated', ...player },
       { action: 'player.access_revoked', ...user },
     ]);
@@ -458,11 +465,12 @@ describe('access', () => {
     const group = await bodyOf<ScreenGroup>(
       ownerB.post('/screen-groups', { name: 'Van B' }).expect(201),
     );
+    const waiting = await newOffer();
     const attempts = (client: Client) => [
       client.get(`/players/${id}`),
       client.patch(`/players/${id}`, { name: 'Taken' }),
       client.delete(`/players/${id}`),
-      client.post(`/players/${id}/pairing-code`),
+      enter(client, id, waiting.code),
       client.delete(`/players/${id}/credential`),
       client.post(`/players/${id}/commands`, { type: 'reboot' }),
       client.patch(`/screen-groups/${group.id}`, { name: 'Taken' }),
@@ -497,8 +505,8 @@ describe('access', () => {
   });
 
   it.each([
-    ['owner', [200, 200, 201, 201]],
-    ['admin', [200, 200, 201, 201]],
+    ['owner', [200, 200, 200, 201]],
+    ['admin', [200, 200, 200, 201]],
     ['editor', [200, 200, 403, 403]],
     ['viewer', [200, 200, 403, 403]],
     ['advertiser', [403, 403, 403, 403]],
@@ -508,7 +516,7 @@ describe('access', () => {
     const answers = [
       await client.get('/players'),
       await client.get(`/players/${id}`),
-      await client.post(`/players/${id}/pairing-code`),
+      await enter(client, id, (await newOffer()).code),
       await client.post(`/players/${id}/commands`, { type: 'reboot' }),
     ];
     expect(answers.map(({ status }) => status)).toEqual(expected);

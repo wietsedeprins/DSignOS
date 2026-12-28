@@ -7,13 +7,12 @@ import {
   type HeartbeatReply,
   heartbeatReplySchema,
   heartbeatSchema,
-  type PairRequest,
-  pairRequestSchema,
+  type PairingOffer,
+  pairingOfferSchema,
 } from '@dsignos/contracts';
 import { Public, toOpenApiSchema } from '@dsignos/server-kit';
 import { Body, Controller, HttpCode, HttpStatus, Ip, Param, Post } from '@nestjs/common';
 import {
-  ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiNoContentResponse,
@@ -32,21 +31,16 @@ import { DevicesService } from './devices.service.js';
 export class DevicesController {
   constructor(private readonly devices: DevicesService) {}
 
-  @Post('pair')
+  @Post('pairing-codes')
   @Public()
-  @ApiZodBody(pairRequestSchema)
   @ApiCreatedResponse({
     description:
-      'The credential of this device, shown once. It replaces that of an earlier device.',
-    schema: toOpenApiSchema(deviceCredentialSchema),
+      'For a device without access: show the code and store the credential. Heartbeats answer 401 until somebody enters the code in the dashboard. After expiresInSeconds, ask for a new one.',
+    schema: toOpenApiSchema(pairingOfferSchema),
   })
-  @ApiBadRequestResponse({ description: 'The code is wrong, used or expired.' })
-  @ApiTooManyRequestsResponse({ description: 'Too many attempts.' })
-  pair(
-    @Body(new ZodPipe(pairRequestSchema)) body: PairRequest,
-    @Ip() ip: string,
-  ): Promise<DeviceCredential> {
-    return this.devices.pair(body, ip);
+  @ApiTooManyRequestsResponse({ description: 'Too many codes for this address.' })
+  offerPairing(@Ip() ip: string): Promise<PairingOffer> {
+    return this.devices.offerPairing(ip);
   }
 
   @Post('heartbeat')

@@ -33,13 +33,6 @@ export class PlayerCredentials {
     return player;
   }
 
-  /** Makes a credential. Others stay valid until the device uses this one. */
-  async issue(db: Database, tenantId: string, playerId: string): Promise<string> {
-    const { token, hash } = createToken();
-    await db.playerCredential.create({ data: { tenantId, playerId, credentialHash: hash } });
-    return token;
-  }
-
   /**
    * Replaces the credential in use. The old one keeps working until the new one arrives, because
    * an answer that gets lost would otherwise lock the device out for good.
@@ -52,7 +45,9 @@ export class PlayerCredentials {
     });
     if (!active) return null;
     await db.playerCredential.deleteMany({ where: { tenantId, playerId, confirmedAt: null } });
-    return this.issue(db, tenantId, playerId);
+    const { token, hash } = createToken();
+    await db.playerCredential.create({ data: { tenantId, playerId, credentialHash: hash } });
+    return token;
   }
 
   /** Shuts out the current device, and drops what was waiting for it. Lock the player first. */
@@ -62,7 +57,6 @@ export class PlayerCredentials {
       where: { tenantId, playerId, revokedAt: null },
       data: { revokedAt: now },
     });
-    await db.pairingCode.deleteMany({ where: { tenantId, playerId, consumedAt: null } });
     await db.playerCommand.updateMany({
       where: { tenantId, playerId, status: { in: ['queued', 'sent'] } },
       data: { status: 'expired' },

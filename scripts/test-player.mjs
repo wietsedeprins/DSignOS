@@ -1,16 +1,10 @@
 // Pretends to be a player, to try pairing without a Raspberry Pi:
-//   pnpm player:test <pairing code> [address of the API] [seconds between heartbeats]
-// Its measurements are made up, and it only confirms commands without carrying them out. The
-// credential stays in memory: after a restart you need a new code.
+//   pnpm player:test [address of the API] [seconds between heartbeats]
+// It shows a code to enter in the dashboard. Its measurements are made up, and it only confirms
+// commands without carrying them out. The credential stays in memory: a restart gives a new code.
 import { setTimeout as sleep } from 'node:timers/promises';
 
-const [code, address = 'http://localhost:4000', interval] = process.argv.slice(2);
-if (!code) {
-  console.error(
-    'Usage: pnpm player:test <pairing code> [address of the API] [seconds between heartbeats]',
-  );
-  process.exit(1);
-}
+const [address = 'http://localhost:4000', interval] = process.argv.slice(2);
 
 const startedAt = Date.now();
 let credential;
@@ -49,13 +43,30 @@ function heartbeat() {
   });
 }
 
-const paired = await send('/pair', { code });
-if (paired.status !== 201) {
-  console.error(`Pairing failed: ${paired.body?.error?.message ?? paired.status}`);
-  process.exit(1);
+/** Shows codes until one is entered: from then on the credential works. */
+async function pair() {
+  for (;;) {
+    credential = undefined;
+    const offer = await send('/pairing-codes');
+    if (offer.status !== 201) {
+      console.error(`No pairing code: ${offer.body?.error?.message ?? offer.status}`);
+      process.exit(1);
+    }
+    credential = offer.body.credential;
+    console.log(`Enter this code in the dashboard: ${offer.body.code}`);
+    const expiresAt = performance.now() + offer.body.expiresInSeconds * 1000;
+    // One look after the end too: the code may have been entered at the last moment.
+    for (let last = false; !last;) {
+      await sleep(3_000);
+      last = performance.now() > expiresAt;
+      // Any answer but 401 means that the credential works. The loop below handles the rest.
+      if ((await heartbeat()).status !== 401) return;
+    }
+  }
 }
-credential = paired.body.credential;
-console.log(`Paired as player ${paired.body.playerId}. Stop with Ctrl+C.`);
+
+await pair();
+console.log('Paired. Stop with Ctrl+C.');
 
 const handled = new Map();
 let pause = Number(interval) || 30;

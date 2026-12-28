@@ -57,8 +57,8 @@ Start with 1080p H.264 and support 4K HEVC only after device-level tests.
 ## 6. Player lifecycle
 1. Device boots; systemd starts agent.
 2. Agent obtains time sync and validates device identity.
-3. Tenant admin creates the player in the dashboard, assigns its location and gets a pairing code.
-4. The code is entered on the unpaired device (ADR-018).
+3. Unpaired device displays short pairing code.
+4. Tenant admin creates the player in the dashboard, assigns its location and enters the code there.
 5. API issues device credentials; device stores secret securely with filesystem permissions.
 6. Agent fetches signed manifest.
 7. Agent downloads missing assets to staging cache.
@@ -100,7 +100,8 @@ Tie-break by explicit priority, then deterministic creation/version ordering. Al
 - POST `/api/v1/auth/login`
 - GET/POST `/api/v1/tenants`
 - GET/POST `/api/v1/locations`
-- POST `/api/v1/players/pair`
+- POST `/api/v1/players/pairing-codes` (device)
+- POST `/api/v1/players/:id/pair` (dashboard)
 - POST `/api/v1/players/heartbeat` (the answer carries waiting commands)
 - POST `/api/v1/players/credential`
 - GET `/api/v1/players/:id/manifest`
