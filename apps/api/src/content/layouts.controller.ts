@@ -79,6 +79,7 @@ export class LayoutsController {
     description: 'The draft was changed. Screens show it after publishing.',
     schema: toOpenApiSchema(layoutDetailSchema),
   })
+  @ApiConflictResponse({ description: 'A playlist in a zone holds a layout itself.' })
   update(
     @CurrentTenant() tenant: TenantContext,
     @Param('id', idPipe) id: string,
@@ -108,7 +109,7 @@ export class LayoutsController {
   @RequirePermission('content:manage')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse()
-  @ApiConflictResponse({ description: 'A schedule or default uses it.' })
+  @ApiConflictResponse({ description: 'A playlist, schedule or default uses it.' })
   async remove(
     @CurrentTenant() tenant: TenantContext,
     @Param('id', idPipe) id: string,

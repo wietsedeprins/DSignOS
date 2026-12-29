@@ -70,6 +70,7 @@ export async function toPlayers(
       },
       heldVersion: row.hold?.fromVersion ?? null,
       outageAlerts: row.outageAlerts,
+      tags: row.tags,
       createdAt: row.createdAt.toISOString(),
     };
   });

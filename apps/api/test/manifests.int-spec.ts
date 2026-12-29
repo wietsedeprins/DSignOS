@@ -1,17 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import type {
   MediaDetail,
-  PairingOffer,
   PlaybackEvent,
-  Player,
   PlayerDetail,
   PlayerVersion,
   Playlist,
 } from '@dsignos/contracts';
-import { assetsOf, type ManifestReply, openManifest } from '@dsignos/player-protocol';
-import request from 'supertest';
+import { assetsOf } from '@dsignos/player-protocol';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bodyOf, type Client, Harness } from './support/harness.js';
+import { mediaWithFile, pairedScreen } from './support/screen.js';
 
 let harness: Harness;
 beforeAll(async () => {
@@ -21,47 +19,8 @@ afterAll(() => harness.stop());
 
 const ZONE = { name: 'Zone', x: 0, y: 0, width: 960, height: 1080, fit: 'cover' };
 
-/** A customer with one screen, and the device behind it. */
-async function setUp() {
-  const tenantId = await harness.createTenant();
-  const owner = await harness.member(tenantId, 'owner');
-  const player = await bodyOf<Player>(owner.post('/players', { name: 'Toog' }).expect(201));
-  const offer = await bodyOf<PairingOffer>(
-    harness.client().post('/players/pairing-codes').expect(201),
-  );
-  await owner.post(`/players/${player.id}/pair`, { code: offer.code }).expect(200);
-  const call = (method: 'get' | 'post', path: string) =>
-    request(harness.app.getHttpServer())
-      [method](`/api/v1/players${path}`)
-      .set('Authorization', `Bearer ${offer.credential}`);
-
-  /** Null when nothing is newer than `have`. */
-  const manifest = async (have?: number) => {
-    const query = have === undefined ? '' : `?have=${have}`;
-    const reply = await bodyOf<ManifestReply>(call('get', `/manifest${query}`).expect(200));
-    if (!reply.manifest) return null;
-    const { downloads, ...signed } = reply.manifest;
-    return { ...openManifest(signed, offer.manifestKey), downloads };
-  };
-  const current = async () => {
-    const found = await manifest();
-    if (!found) throw new Error('No manifest');
-    return found;
-  };
-  return { tenantId, owner, playerId: player.id, call, manifest, current };
-}
-
-async function media(tenantId: string): Promise<{ id: string; sha256: string }> {
-  const id = await harness.readyMedia(tenantId);
-  const { sha256 } = await harness.db.mediaAsset.findUniqueOrThrow({ where: { id } });
-  await harness.db.mediaFile.create({
-    data: {
-      ...{ tenantId, assetId: id, kind: 'original', objectKey: `media/${tenantId}/${id}/original` },
-      ...{ mimeType: 'image/png', sizeBytes: 100, sha256: sha256 ?? '', width: 1920, height: 1080 },
-    },
-  });
-  return { id, sha256: sha256 ?? '' };
-}
+const setUp = () => pairedScreen(harness);
+const media = (tenantId: string) => mediaWithFile(harness, tenantId);
 
 async function publish(client: Client, id: string, mediaIds: string[]): Promise<void> {
   const items = mediaIds.map((mediaId) => ({ mediaId }));

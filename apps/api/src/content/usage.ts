@@ -1,5 +1,11 @@
-import type { ContentRef, MediaSnapshot, Usage } from '@dsignos/contracts';
-import type { Database, Prisma } from '@dsignos/database';
+import {
+  type ContentRef,
+  type MediaSnapshot,
+  type Usage,
+  type When,
+  whenSchema,
+} from '@dsignos/contracts';
+import { type Database, Prisma } from '@dsignos/database';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 
 const NAME = { id: true, name: true } as const;
@@ -56,6 +62,15 @@ export async function contentUsage(
           select: NAME,
           orderBy: { name: 'asc' },
         });
+  const inside =
+    content.type === 'layout'
+      ? [{ items: { some: { layoutId: id } } }, { published: { layoutIds: { has: id } } }]
+      : [{ items: { some: { childPlaylistId: id } } }, { published: { playlistIds: { has: id } } }];
+  const playlists = await db.playlist.findMany({
+    where: { tenantId, OR: inside },
+    select: NAME,
+    orderBy: { name: 'asc' },
+  });
   const where = { tenantId, ...contentColumns(content) };
   const schedules = await db.schedule.findMany({ where, select: NAME, orderBy: { name: 'asc' } });
   const defaults = await db.defaultContent.findMany({
@@ -67,6 +82,7 @@ export async function contentUsage(
     },
   });
   return [
+    ...playlists.map((row) => ({ type: 'playlist' as const, ...row })),
     ...layouts.map((row) => ({ type: 'layout' as const, ...row })),
     ...schedules.map((row) => ({ type: 'schedule' as const, ...row })),
     ...defaults.map(({ id, player, screenGroup }) => ({
@@ -96,6 +112,27 @@ export async function requireMedia(tx: Database, tenantId: string, ids: string[]
     ORDER BY id FOR SHARE`;
   if (rows.length < wanted.length) {
     throw new BadRequestException('Some of this media does not exist or is not ready.');
+  }
+}
+
+/** Checks that these exist, and keeps them from being deleted until this transaction ends. */
+export async function requireContents(
+  tx: Database,
+  tenantId: string,
+  type: ContentRef['type'],
+  ids: string[],
+): Promise<void> {
+  const wanted = [...new Set(ids)];
+  const rows =
+    type === 'playlist'
+      ? await tx.$queryRaw<unknown[]>`
+          SELECT 1 FROM playlists WHERE tenant_id = ${tenantId}::uuid AND id = ANY(${wanted}::uuid[])
+          ORDER BY id FOR SHARE`
+      : await tx.$queryRaw<unknown[]>`
+          SELECT 1 FROM layouts WHERE tenant_id = ${tenantId}::uuid AND id = ANY(${wanted}::uuid[])
+          ORDER BY id FOR SHARE`;
+  if (rows.length < wanted.length) {
+    throw new BadRequestException(`Some of these ${type}s do not exist.`);
   }
 }
 
@@ -143,6 +180,17 @@ export function toMediaSnapshot(media: SnapshotMedia): MediaSnapshot {
     height,
   };
 }
+
+/** Media that a tag puts in a playlist now. */
+export const taggedMedia = (tenantId: string, tag: string) =>
+  ({
+    ...{ tenantId, status: 'ready', archivedAt: null, tags: { has: tag } },
+  }) satisfies Prisma.MediaAssetWhereInput;
+
+/** Days and hours in a JSON column. */
+export const toWhen = (value: Prisma.JsonValue): When | null =>
+  value === null ? null : whenSchema.parse(value);
+export const whenColumn = (when: When | null) => when ?? Prisma.DbNull;
 
 export const PUBLISHED = {
   published: { select: { version: true, createdAt: true } },

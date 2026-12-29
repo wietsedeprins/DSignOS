@@ -404,7 +404,8 @@ describe('advertisements around other content', () => {
     );
     expect(saved.items).toEqual([
       {
-        ...{ media: null, app: null, durationMs: null, playsMs: 0 },
+        ...{ media: null, app: null, playlist: null, layout: null, tag: null },
+        ...{ durationMs: null, playsMs: 0, when: null, screenTags: [] },
         placement: { id: placement.id, name: placement.name, durationMs: 10_000 },
       },
     ]);

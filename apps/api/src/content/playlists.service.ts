@@ -3,12 +3,16 @@ import {
   type CreatePlaylist,
   DEFAULT_APP_MS,
   DEFAULT_IMAGE_MS,
+  DEFAULT_LAYOUT_MS,
+  listsOf,
   type Page,
   type PageQuery,
   type Playlist,
   type PlaylistDetail,
+  type PlaylistEntry,
   type PlaylistSnapshot,
   type SavePlaylistItem,
+  type Transition,
   type UpdatePlaylist,
 } from '@dsignos/contracts';
 import type { Database, Prisma, PrismaClient } from '@dsignos/database';
@@ -26,20 +30,32 @@ import type { TenantContext } from '../identity/access.js';
 import { MEDIA_FILES, MediaService } from '../media/media.service.js';
 import { toPage } from '../validation.js';
 import { requireApps, toApp, WITH_FEED } from './apps.service.js';
+import { lockNesting, playlistLoop, requireSoundNesting } from './nesting.js';
 import {
   contentUsage,
   PUBLISHED,
+  requireContents,
   requireMedia,
   SNAPSHOT_MEDIA,
+  taggedMedia,
   toMediaSnapshot,
   toPublication,
+  toWhen,
+  whenColumn,
 } from './usage.js';
 
 const IN_ORDER = { orderBy: { position: 'asc' } } as const;
 
+const NAME = { select: { id: true, name: true } } as const;
+
 const PLAYLIST = {
   ...PUBLISHED,
-  items: { select: { durationMs: true, appId: true, media: { select: { durationMs: true } } } },
+  items: {
+    select: {
+      ...{ durationMs: true, appId: true, layoutId: true },
+      media: { select: { durationMs: true } },
+    },
+  },
 } satisfies Prisma.PlaylistInclude;
 
 type PlaylistRow = Prisma.PlaylistGetPayload<{ include: typeof PLAYLIST }>;
@@ -72,6 +88,8 @@ export class PlaylistsService {
             media: { include: MEDIA_FILES },
             app: { include: WITH_FEED },
             placement: { select: { id: true, name: true, durationMs: true } },
+            childPlaylist: NAME,
+            layout: NAME,
           },
           ...IN_ORDER,
         },
@@ -84,13 +102,23 @@ export class PlaylistsService {
           media: item.media && (await this.media.toMedia(item.media)),
           app: item.app && toApp(item.app),
           placement: item.placement,
+          playlist: item.childPlaylist,
+          layout: item.layout,
+          tag: item.tag === null ? null : await this.tagged(tenantId, item.tag),
           durationMs: item.durationMs,
           playsMs: playsMs(item),
+          when: toWhen(item.when),
+          screenTags: item.screenTags,
         })),
       ),
       contentUsage(this.db, tenantId, { type: 'playlist', id }),
     ]);
-    return { ...toPlaylist(row), items, usedIn };
+    const { shuffle } = row;
+    return { ...toPlaylist(row), items, shuffle, transition: row.transition as Transition, usedIn };
+  }
+
+  private async tagged(tenantId: string, name: string) {
+    return { name, count: await this.db.mediaAsset.count({ where: taggedMedia(tenantId, name) }) };
   }
 
   async create(context: TenantContext, { name }: CreatePlaylist): Promise<Playlist> {
@@ -113,14 +141,18 @@ export class PlaylistsService {
     { items, ...changes }: UpdatePlaylist,
   ): Promise<PlaylistDetail> {
     const { tenantId } = context;
+    const key = { tenantId_id: { tenantId, id } };
+    const nests = items?.some((item) => 'playlistId' in item || 'layoutId' in item) ?? false;
     await this.db.$transaction(async (tx) => {
+      if (nests) await lockNesting(tx, tenantId);
       if (!(await lockPlaylist(tx, tenantId, id))) throw notFound();
       if (items) await replaceItems(tx, tenantId, id, items);
-      const hasChanges = items && (await differsFromPublished(tx, tenantId, id));
-      await tx.playlist.update({
-        where: { tenantId_id: { tenantId, id } },
-        data: { ...changes, ...(hasChanges !== undefined && { hasChanges }) },
-      });
+      if (nests) await requireSoundNesting(tx, tenantId);
+      await tx.playlist.update({ where: key, data: changes });
+      if (items || changes.shuffle !== undefined || changes.transition !== undefined) {
+        const hasChanges = await differsFromPublished(tx, tenantId, id);
+        await tx.playlist.update({ where: key, data: { hasChanges } });
+      }
       await this.audit.record(tx, context, {
         action: 'playlist.updated',
         resourceType: 'playlist',
@@ -141,17 +173,32 @@ export class PlaylistsService {
         select: { hasChanges: true, ...PUBLISHED },
       });
       if (published && !hasChanges) return;
-      const snapshot = await takeSnapshot(tx, tenantId, id);
-      if (snapshot.items.length === 0 && !snapshot.apps) {
-        throw new ConflictException('A playlist needs at least one image, video or app.');
+      const { snapshot, entries } = await takeSnapshot(tx, tenantId, id);
+      if (entries.every(({ type }) => type === 'ad')) {
+        throw new ConflictException('A playlist needs at least one thing to show.');
+      }
+      const inside = { select: { publishedId: true } } as const;
+      const nested = await tx.playlistItem.findMany({
+        where: { tenantId, playlistId: id },
+        select: { childPlaylist: inside, layout: inside },
+      });
+      if (
+        nested.some((it) => [it.childPlaylist, it.layout].some((ref) => ref?.publishedId === null))
+      ) {
+        throw new ConflictException('Publish the playlists and layouts in this playlist first.');
       }
       const version = (published?.version ?? 0) + 1;
+      const idsIn = (find: (entry: PlaylistEntry) => string | null) => [
+        ...new Set(entries.flatMap((entry) => find(entry) ?? [])),
+      ];
       const { id: publishedId } = await tx.playlistVersion.create({
         data: {
           ...{ tenantId, playlistId: id, version, snapshot, publishedById: userId },
-          mediaIds: [...new Set(snapshot.items.map(({ mediaId }) => mediaId))],
-          placementIds: [...new Set(snapshot.adSlots?.map(({ placementId }) => placementId))],
-          appIds: [...new Set(snapshot.apps?.map(({ appId }) => appId))],
+          mediaIds: idsIn((it) => (it.type === 'media' ? it.media.mediaId : null)),
+          placementIds: idsIn((it) => (it.type === 'ad' ? it.placementId : null)),
+          appIds: idsIn((it) => (it.type === 'app' ? it.appId : null)),
+          playlistIds: idsIn((it) => (it.type === 'playlist' ? it.playlistId : null)),
+          layoutIds: idsIn((it) => (it.type === 'layout' ? it.layoutId : null)),
         },
       });
       await tx.playlist.update({
@@ -205,6 +252,11 @@ async function replaceItems(
   await requirePlacements(tx, tenantId, places);
   const apps = items.flatMap((item) => ('appId' in item ? [item.appId] : []));
   await requireApps(tx, tenantId, apps);
+  const playlists = items.flatMap((item) => ('playlistId' in item ? [item.playlistId] : []));
+  if (playlists.includes(playlistId)) throw playlistLoop();
+  await requireContents(tx, tenantId, 'playlist', playlists);
+  const layouts = items.flatMap((item) => ('layoutId' in item ? [item.layoutId] : []));
+  await requireContents(tx, tenantId, 'layout', layouts);
   const videos = await tx.mediaAsset.findMany({
     where: { tenantId, id: { in: ids }, durationMs: { not: null } },
     select: { id: true, durationMs: true },
@@ -215,30 +267,49 @@ async function replaceItems(
   }
   await tx.playlistItem.deleteMany({ where: { tenantId, playlistId } });
   await tx.playlistItem.createMany({
-    data: items.map((item, position) => ({ ...item, tenantId, playlistId, position })),
+    data: items.map((item, position) => {
+      const place = { tenantId, playlistId, position };
+      if ('placementId' in item) return { ...item, ...place };
+      const { when, ...rest } = item;
+      return {
+        ...rest,
+        ...('playlistId' in item && { childPlaylistId: item.playlistId }),
+        when: whenColumn(when),
+        ...place,
+      };
+    }),
   });
 }
 
 async function takeSnapshot(tx: Database, tenantId: string, id: string) {
-  const items = await tx.playlistItem.findMany({
-    where: { tenantId, playlistId: id },
-    select: { durationMs: true, placementId: true, appId: true, media: { select: SNAPSHOT_MEDIA } },
-    ...IN_ORDER,
+  const { items, shuffle, transition } = await tx.playlist.findUniqueOrThrow({
+    where: { tenantId_id: { tenantId, id } },
+    select: {
+      ...{ shuffle: true, transition: true },
+      items: { include: { media: { select: SNAPSHOT_MEDIA } }, ...IN_ORDER },
+    },
   });
-  const shown: PlaylistSnapshot['items'] = [];
-  const adSlots: NonNullable<PlaylistSnapshot['adSlots']> = [];
-  const apps: NonNullable<PlaylistSnapshot['apps']> = [];
-  items.forEach((item, at) => {
-    const { media, placementId, appId } = item;
-    if (media) shown.push({ ...toMediaSnapshot(media), durationMs: playsMs(item) });
-    else if (placementId) adSlots.push({ before: shown.length, placementId });
-    else if (appId) apps.push({ at, appId, durationMs: playsMs(item) });
+  const entries = items.map((item): PlaylistEntry => {
+    const { media, placementId, appId, childPlaylistId, layoutId, tag, screenTags } = item;
+    if (placementId) return { type: 'ad', placementId };
+    const when = toWhen(item.when);
+    const limits = { when: when ? [when] : [], screenTags };
+    const durationMs = playsMs(item);
+    if (media) return { type: 'media', media: toMediaSnapshot(media), durationMs, ...limits };
+    if (appId) return { type: 'app', appId, durationMs, ...limits };
+    if (childPlaylistId) return { type: 'playlist', playlistId: childPlaylistId, ...limits };
+    if (layoutId) return { type: 'layout', layoutId, durationMs, ...limits };
+    // A CHECK constraint makes sure that one of these is filled in.
+    return { type: 'tag', tag: tag ?? '', durationMs: item.durationMs, ...limits };
   });
-  return {
-    ...{ schemaVersion: 1, items: shown },
-    ...(adSlots.length > 0 && { adSlots }),
-    ...(apps.length > 0 && { apps }),
+  const snapshot = {
+    ...{ schemaVersion: 1, ...listsOf(entries) },
+    ...(shuffle && { shuffle }),
+    ...(transition !== 'none' && {
+      transition: transition as NonNullable<PlaylistSnapshot['transition']>,
+    }),
   } satisfies PlaylistSnapshot;
+  return { snapshot, entries };
 }
 
 async function differsFromPublished(tx: Database, tenantId: string, id: string) {
@@ -246,15 +317,21 @@ async function differsFromPublished(tx: Database, tenantId: string, id: string) 
     where: { tenantId_id: { tenantId, id } },
     select: { published: { select: { snapshot: true } } },
   });
-  return !isDeepStrictEqual(published?.snapshot, await takeSnapshot(tx, tenantId, id));
+  const { snapshot } = await takeSnapshot(tx, tenantId, id);
+  return !isDeepStrictEqual(published?.snapshot, snapshot);
 }
 
-/** A place for advertisements counts as nothing, because it can stay empty. */
+/**
+ * A place for advertisements counts as nothing, because it can stay empty. Another playlist and a tag
+ * do too, because what is in them can change.
+ */
 function playsMs(item: {
   durationMs: number | null;
   media: { durationMs: number | null } | null;
   appId: string | null;
+  layoutId: string | null;
 }) {
+  if (item.layoutId !== null) return item.durationMs ?? DEFAULT_LAYOUT_MS;
   if (item.appId !== null) return item.durationMs ?? DEFAULT_APP_MS;
   if (!item.media) return 0;
   return item.durationMs ?? item.media.durationMs ?? DEFAULT_IMAGE_MS;

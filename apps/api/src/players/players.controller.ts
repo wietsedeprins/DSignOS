@@ -121,7 +121,7 @@ export class PlayersController {
   @ApiZodBody(rollbackSchema)
   @ApiNoContentResponse({
     description:
-      'The player shows the contents of this version until the rollback ends. Only an emergency still gets through.',
+      'The player shows the contents of this version until the rollback ends. Only an emergency or a takeover still gets through.',
   })
   @ApiBadRequestResponse({ description: 'Some of its media was deleted.' })
   @ApiConflictResponse({ description: 'This version holds nothing to show.' })
