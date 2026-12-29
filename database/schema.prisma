@@ -234,6 +234,8 @@ model Player {
   telemetry       Json?
   /// Off for a screen that is often without power on purpose.
   outageAlerts    Boolean   @default(true) @map("outage_alerts")
+  /// Items of a playlist can be for screens with a certain tag only.
+  tags            String[]  @default([])
   /// Only the last one is kept. Where it is in storage, and when it was taken.
   screenshotKey   String?   @map("screenshot_key")
   screenshotAt    DateTime? @map("screenshot_at") @db.Timestamptz(3)
@@ -453,6 +455,8 @@ model MediaAsset {
   duplicateOfId   String?   @map("duplicate_of_id") @db.Uuid
   scanResult      String?   @map("scan_result")
   archivedAt      DateTime? @map("archived_at") @db.Timestamptz(3)
+  /// The days and hours on which screens may show it, as `whenSchema`. Null for always.
+  when            Json?     @map("shown_when")
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -633,13 +637,17 @@ model Playlist {
   /// The current version. Set in the transaction that adds it.
   publishedId String?  @map("published_id") @db.Uuid
   hasChanges  Boolean  @default(true) @map("has_changes")
+  /// Every round in another order.
+  shuffle     Boolean  @default(false)
+  transition  String   @default("none")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   published       PlaylistVersion?  @relation("published", fields: [tenantId, publishedId], references: [tenantId, id], onDelete: NoAction)
   versions        PlaylistVersion[] @relation("versions")
-  items           PlaylistItem[]
+  items           PlaylistItem[]    @relation("items")
+  usedInItems     PlaylistItem[]    @relation("child")
   layoutZones     LayoutZone[]
   schedules       Schedule[]
   defaultContents DefaultContent[]
@@ -649,29 +657,42 @@ model Playlist {
   @@map("playlists")
 }
 
-/// Media, an app, or a place where an advertisement can play.
+/// Media, an app, another playlist, a layout, a tag, or a place where an advertisement can play.
 model PlaylistItem {
-  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId    String  @map("tenant_id") @db.Uuid
-  playlistId  String  @map("playlist_id") @db.Uuid
-  mediaId     String? @map("media_id") @db.Uuid
-  placementId String? @map("placement_id") @db.Uuid
-  appId       String? @map("app_id") @db.Uuid
-  position    Int
-  /// Null for the usual length: 10 seconds for an image, 15 for an app, and all of a video.
-  durationMs  Int?    @map("duration_ms")
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  playlistId      String   @map("playlist_id") @db.Uuid
+  mediaId         String?  @map("media_id") @db.Uuid
+  placementId     String?  @map("placement_id") @db.Uuid
+  appId           String?  @map("app_id") @db.Uuid
+  /// Another playlist, that plays as a whole.
+  childPlaylistId String?  @map("child_playlist_id") @db.Uuid
+  layoutId        String?  @map("layout_id") @db.Uuid
+  /// All media with this tag at that moment.
+  tag             String?
+  position        Int
+  /// Null for the usual length: 10 seconds for an image, 15 for an app, 30 for a layout, and all of a video.
+  durationMs      Int?     @map("duration_ms")
+  /// The days and hours on which it plays, as `whenSchema`. Null for always.
+  when            Json?    @map("shown_when")
+  /// Only on players with one of these tags. Empty for all.
+  screenTags      String[] @default([]) @map("screen_tags")
 
   /// Also directly, or the order in which a tenant is deleted would break the relations below.
-  tenant    Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  playlist  Playlist     @relation(fields: [tenantId, playlistId], references: [tenantId, id], onDelete: Cascade)
-  media     MediaAsset?  @relation(fields: [tenantId, mediaId], references: [tenantId, id], onDelete: NoAction)
-  placement AdPlacement? @relation(fields: [tenantId, placementId], references: [tenantId, id], onDelete: NoAction)
-  app       App?         @relation(fields: [tenantId, appId], references: [tenantId, id], onDelete: NoAction)
+  tenant        Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  playlist      Playlist     @relation("items", fields: [tenantId, playlistId], references: [tenantId, id], onDelete: Cascade)
+  media         MediaAsset?  @relation(fields: [tenantId, mediaId], references: [tenantId, id], onDelete: NoAction)
+  placement     AdPlacement? @relation(fields: [tenantId, placementId], references: [tenantId, id], onDelete: NoAction)
+  childPlaylist Playlist?    @relation("child", fields: [tenantId, childPlaylistId], references: [tenantId, id], onDelete: NoAction)
+  layout        Layout?      @relation(fields: [tenantId, layoutId], references: [tenantId, id], onDelete: NoAction)
+  app           App?         @relation(fields: [tenantId, appId], references: [tenantId, id], onDelete: NoAction)
 
   @@unique([tenantId, playlistId, position])
   @@index([tenantId, mediaId])
   @@index([tenantId, placementId])
   @@index([tenantId, appId])
+  @@index([tenantId, childPlaylistId])
+  @@index([tenantId, layoutId])
   @@map("playlist_items")
 }
 
@@ -687,6 +708,8 @@ model PlaylistVersion {
   /// The places for advertisements in it.
   placementIds  String[] @default([]) @map("placement_ids") @db.Uuid
   appIds        String[] @default([]) @map("app_ids") @db.Uuid
+  playlistIds   String[] @default([]) @map("playlist_ids") @db.Uuid
+  layoutIds     String[] @default([]) @map("layout_ids") @db.Uuid
   /// No foreign key: deleting a user must not change this row.
   publishedById String?  @map("published_by") @db.Uuid
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -715,6 +738,7 @@ model Layout {
   published       LayoutVersion?   @relation("published", fields: [tenantId, publishedId], references: [tenantId, id], onDelete: NoAction)
   versions        LayoutVersion[]  @relation("versions")
   zones           LayoutZone[]
+  playlistItems   PlaylistItem[]
   schedules       Schedule[]
   defaultContents DefaultContent[]
 
@@ -790,8 +814,10 @@ model Schedule {
   startsAt    DateTime  @map("starts_at") @db.Timestamptz(3)
   /// Null: it goes on until somebody stops it.
   endsAt      DateTime? @map("ends_at") @db.Timestamptz(3)
-  /// 1 is Monday and 7 is Sunday. Empty when it happens once.
+  /// 1 is Monday and 7 is Sunday. Empty when it does not happen every week.
   weekdays    Int[]     @default([])
+  /// monthly_date, monthly_weekday, monthly_last_weekday or yearly. Never together with weekdays.
+  repeatRule  String?   @map("repeat_rule")
   /// The last local date on which it may start.
   repeatUntil DateTime? @map("repeat_until") @db.Date
   enabled     Boolean   @default(true)
