@@ -65,7 +65,7 @@ export class VersionsService {
         throw new ConflictException('This version holds nothing to show.');
       }
       const mediaIds = [...new Set(assetsOf(content).map(({ mediaId }) => mediaId))];
-      await requireMedia(tx, tenantId, mediaIds);
+      await requireMedia(tx, tenantId, mediaIds, 'any');
       const appIds = Object.keys(content.apps ?? {});
       await requireApps(tx, tenantId, appIds);
       const hold = { fromVersion: version, content, mediaIds, appIds, createdAt: new Date() };

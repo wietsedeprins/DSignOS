@@ -31,8 +31,10 @@ const video = (tenantId: string, durationMs = 30_000) =>
 const newPlaylist = async (client: Client, name = 'Lunch') =>
   (await bodyOf<Playlist>(client.post('/playlists', { name }).expect(201))).id;
 
-const newLayout = async (client: Client, orientation = 'landscape') =>
-  (await bodyOf<Layout>(client.post('/layouts', { name: 'Toog', orientation }).expect(201))).id;
+const LANDSCAPE = { width: 1920, height: 1080 };
+const PORTRAIT = { width: 1080, height: 1920 };
+const newLayout = async (client: Client, size = LANDSCAPE) =>
+  (await bodyOf<Layout>(client.post('/layouts', { name: 'Toog', ...size }).expect(201))).id;
 
 const setItems = (client: Client, id: string, items: object[]) =>
   bodyOf<PlaylistDetail>(client.patch(`/playlists/${id}`, { items }).expect(200));
@@ -42,7 +44,7 @@ const publish = <T>(client: Client, path: string) =>
 
 const zone = (changes: Partial<SaveZone> = {}): SaveZone => ({
   ...{ name: 'Hoofdzone', x: 0, y: 0, width: 1920, height: 1080, fit: 'contain' },
-  content: null,
+  ...{ lock: 'none', content: null },
   ...changes,
 });
 
@@ -178,7 +180,7 @@ describe('layouts', () => {
 
   it('refuse zones outside the canvas and code', async () => {
     const { owner } = await newOwner();
-    const id = await newLayout(owner, 'portrait');
+    const id = await newLayout(owner, PORTRAIT);
     const save = (value: object) => owner.patch(`/layouts/${id}`, { zones: [value] });
     await save(zone()).expect(400);
     await save(zone({ width: 1080, height: 1920 })).expect(200);
@@ -319,6 +321,6 @@ describe('access', () => {
     await client.get('/playlists').expect(read);
     await client.get('/layouts').expect(read);
     await client.post('/playlists', { name: 'X' }).expect(allowed(201));
-    await client.post('/layouts', { name: 'X', orientation: 'portrait' }).expect(allowed(201));
+    await client.post('/layouts', { name: 'X', ...PORTRAIT }).expect(allowed(201));
   });
 });

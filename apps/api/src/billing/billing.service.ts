@@ -5,6 +5,7 @@ import {
   monthAt,
   monthBefore,
   storageLimit,
+  usedStorage,
   toBillingProfile,
   toDate,
   toMonth,
@@ -26,7 +27,6 @@ import type { Database, Prisma, PrismaClient } from '@dsignos/database';
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { type Actor, AuditService } from '../audit/audit.service.js';
 import { DATABASE, isUniqueViolation } from '../database.js';
-import { usedStorage } from '../media/media.service.js';
 import { toTenant } from '../tenants/tenants.service.js';
 
 type TenantActor = Actor & { tenantId: string };

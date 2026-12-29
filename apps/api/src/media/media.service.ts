@@ -1,21 +1,26 @@
 import {
   type CreateMedia,
+  type Credit,
+  creditSchema,
+  extensionOf,
+  MAX_FONTS,
   type Media,
   type MediaDetail,
   type MediaKind,
   mediaKindOf,
-  type MediaMimeType,
   type MediaQuery,
   type MediaStatus,
   type MediaUpload,
+  type MoveMedia,
   type Page,
   type RejectionReason,
   type ScanResult,
   STORAGE_FULL,
   type UpdateMedia,
+  type UploadMimeType,
 } from '@dsignos/contracts';
-import type { Database, Prisma, PrismaClient } from '@dsignos/database';
-import { lockTenant, monthAt, storageLimit } from '@dsignos/billing';
+import type { Prisma, PrismaClient } from '@dsignos/database';
+import { lockTenant, monthAt, storageLimit, usedStorage } from '@dsignos/billing';
 import {
   CodedException,
   MediaQueue,
@@ -25,6 +30,7 @@ import {
 } from '@dsignos/server-kit';
 import {
   ConflictException,
+  ForbiddenException,
   HttpStatus,
   Inject,
   Injectable,
@@ -38,15 +44,9 @@ import type { TenantContext } from '../identity/access.js';
 import { type Limit, RateLimiter } from '../identity/rate-limiter.js';
 import { HOUR } from '../identity/tokens.js';
 import { toPage } from '../validation.js';
+import { requireFolder } from './folders.service.js';
 
 const UPLOADS_PER_TENANT: Limit = { name: 'upload-tenant', max: 500, windowMs: HOUR };
-
-const EXTENSIONS: Record<MediaMimeType, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-  'video/mp4': 'mp4',
-};
 
 /** What `toMedia` needs. */
 export const MEDIA_FILES = {
@@ -58,14 +58,24 @@ export type MediaRow = Prisma.MediaAssetGetPayload<{ include: typeof MEDIA_FILES
 /** To a user, deleted media is gone at once. The worker still has to remove the files. */
 const VISIBLE = { status: { not: 'deleted' } } satisfies Prisma.MediaAssetWhereInput;
 
-/** What a customer has in storage. Deleted files are about to go, so those do not count. */
-export async function usedStorage(db: Database, tenantId: string): Promise<number> {
-  const { _sum } = await db.mediaAsset.aggregate({
-    where: { tenantId, ...VISIBLE },
-    _sum: { sizeBytes: true },
-  });
-  return Number(_sum.sizeBytes ?? 0);
-}
+const NO_FONTS = {
+  NOT: { mimeType: { startsWith: 'font/' } },
+} satisfies Prisma.MediaAssetWhereInput;
+
+/** Fonts belong to the house style. To whoever may not change that, they do not exist here. */
+const changeableBy = ({ permissions }: TenantContext) =>
+  ({
+    ...VISIBLE,
+    ...(!permissions.includes('design:manage') && NO_FONTS),
+  }) satisfies Prisma.MediaAssetWhereInput;
+
+/** Types that start with something else than the kind that they are. */
+const startOf = (kind: MediaKind) => (kind === 'document' ? 'application/' : `${kind}/`);
+
+/** What the database needs to know about a file before it arrives. */
+type NewMedia = Pick<CreateMedia, 'name' | 'mimeType' | 'sizeBytes' | 'folderId'> & {
+  credit?: Credit;
+};
 
 @Injectable()
 export class MediaService {
@@ -81,7 +91,7 @@ export class MediaService {
 
   /** Newest first. */
   async list(tenantId: string, query: MediaQuery): Promise<Page<Media>> {
-    const { cursor, limit, search, tag, kind, archived } = query;
+    const { cursor, limit, search, tag, kind, folder, archived } = query;
     const rows = await this.db.mediaAsset.findMany({
       where: {
         tenantId,
@@ -90,7 +100,8 @@ export class MediaService {
         ...(cursor && { id: { lt: cursor } }),
         ...(search && { name: { contains: escapeLike(search), mode: 'insensitive' } }),
         ...(tag && { tags: { has: tag } }),
-        ...(kind && { mimeType: { startsWith: `${kind}/` } }),
+        ...(folder && { folderId: folder === 'none' ? null : folder }),
+        ...(kind ? { mimeType: { startsWith: startOf(kind) } } : NO_FONTS),
       },
       include: MEDIA_FILES,
       orderBy: { id: 'desc' },
@@ -121,7 +132,7 @@ export class MediaService {
     });
     if (!row) throw notFound();
     const original = keyOf(row, 'original');
-    const saveAs = `${row.name}.${EXTENSIONS[row.mimeType as MediaMimeType]}`;
+    const saveAs = `${row.name}.${extensionOf(row.mimeType as UploadMimeType)}`;
     const [media, previewUrl, downloadUrl, usedIn] = await Promise.all([
       this.toMedia(row),
       original ? this.storage.signDownload(original) : null,
@@ -132,6 +143,8 @@ export class MediaService {
       ...media,
       sha256: row.sha256,
       scanResult: row.scanResult as ScanResult | null,
+      convertedFrom: row.convertedFrom as UploadMimeType | null,
+      credit: creditSchema.nullable().parse(row.credit),
       previewUrl,
       downloadUrl,
       usedIn,
@@ -139,30 +152,10 @@ export class MediaService {
   }
 
   /** The first step of an upload. The browser then sends the file straight to storage. */
-  async create(
-    { tenantId, userId }: TenantContext,
-    { name, mimeType, sizeBytes }: CreateMedia,
-  ): Promise<MediaUpload> {
-    await this.limiter.consume(UPLOADS_PER_TENANT, tenantId);
-    const row = await this.db.$transaction(async (tx) => {
-      // Uploads that start together must not each fit in the same free space.
-      await lockTenant(tx, tenantId);
-      const [used, limit] = await Promise.all([
-        usedStorage(tx, tenantId),
-        storageLimit(tx, tenantId, monthAt(new Date())),
-      ]);
-      if (used + sizeBytes > limit) {
-        throw new CodedException(
-          STORAGE_FULL,
-          'There is not enough storage left for this file.',
-          HttpStatus.CONFLICT,
-        );
-      }
-      return tx.mediaAsset.create({
-        data: { tenantId, uploadedById: userId, name, mimeType, sizeBytes },
-        include: MEDIA_FILES,
-      });
-    });
+  async create(context: TenantContext, input: CreateMedia): Promise<MediaUpload> {
+    const { tenantId } = context;
+    const { mimeType, sizeBytes } = input;
+    const row = await this.reserve(context, input);
     const upload = await this.storage.signUpload(
       { tenantId, assetId: row.id },
       mimeType,
@@ -177,6 +170,55 @@ export class MediaService {
         expiresAt: upload.expiresAt.toISOString(),
       },
     };
+  }
+
+  /** A file that this server got somewhere itself. It is checked like any upload. */
+  async add(
+    context: TenantContext,
+    bytes: Buffer,
+    media: Omit<NewMedia, 'sizeBytes'>,
+  ): Promise<Media> {
+    const row = await this.reserve(context, { ...media, sizeBytes: bytes.length });
+    const ref = { tenantId: context.tenantId, assetId: row.id };
+    await this.storage.uploadBytes(uploadKey(ref), bytes, media.mimeType);
+    await this.startProcessing(context, ref, 'uploading', 'media.uploaded');
+    return this.find(ref.tenantId, row.id);
+  }
+
+  private async reserve(context: TenantContext, media: NewMedia): Promise<MediaRow> {
+    const { tenantId, userId, permissions } = context;
+    const { folderId = null, sizeBytes, ...data } = media;
+    const isFont = mediaKindOf(media.mimeType) === 'font';
+    if (isFont && !permissions.includes('design:manage')) {
+      throw new ForbiddenException('Your role does not allow adding fonts.');
+    }
+    await this.limiter.consume(UPLOADS_PER_TENANT, tenantId);
+    return this.db.$transaction(async (tx) => {
+      // Uploads that start together must not each fit in the same free space.
+      await lockTenant(tx, tenantId);
+      const [used, limit] = await Promise.all([
+        usedStorage(tx, tenantId),
+        storageLimit(tx, tenantId, monthAt(new Date())),
+      ]);
+      if (used + sizeBytes > limit) {
+        throw new CodedException(
+          STORAGE_FULL,
+          'There is not enough storage left for this file.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      if (folderId !== null) await requireFolder(tx, tenantId, folderId);
+      if (isFont) {
+        const fonts = await tx.mediaAsset.count({
+          where: { tenantId, ...VISIBLE, mimeType: { startsWith: 'font/' } },
+        });
+        if (fonts >= MAX_FONTS) throw new ConflictException('There are too many fonts.');
+      }
+      return tx.mediaAsset.create({
+        data: { ...data, tenantId, uploadedById: userId, sizeBytes, folderId },
+        include: MEDIA_FILES,
+      });
+    });
   }
 
   /** The browser says that the file has arrived. Safe to repeat when the answer got lost. */
@@ -218,7 +260,7 @@ export class MediaService {
     const { tenantId } = context;
     await this.db.$transaction(async (tx) => {
       const { count } = await tx.mediaAsset.updateMany({
-        where: { tenantId, id, ...VISIBLE },
+        where: { tenantId, id, ...changeableBy(context) },
         data: {
           ...changes,
           ...(archived !== undefined && { archivedAt: archived ? new Date() : null }),
@@ -241,14 +283,14 @@ export class MediaService {
     const { tenantId } = context;
     await this.db.$transaction(async (tx) => {
       const { count } = await tx.mediaAsset.updateMany({
-        where: { tenantId, id, ...VISIBLE },
+        where: { tenantId, id, ...changeableBy(context) },
         // Without the checksum, the same file can be uploaded again right away.
-        data: { status: 'deleted', sha256: null },
+        data: { status: 'deleted', sha256: null, folderId: null },
       });
       if (count === 0) throw notFound();
       // Only now: the change above waits for a playlist that is being saved with this media.
       if ((await mediaUsage(tx, tenantId, id)).length > 0) {
-        throw new ConflictException('This media is used in a playlist or layout, or on a screen.');
+        throw new ConflictException('This media is still used somewhere.');
       }
       await this.audit.record(tx, context, {
         action: 'media.deleted',
@@ -257,6 +299,26 @@ export class MediaService {
       });
     });
     await this.enqueue(() => this.queue.purge({ tenantId, assetId: id }));
+  }
+
+  /** All or nothing. Media can be moved to no folder at all. */
+  async move(context: TenantContext, { ids, folderId }: MoveMedia): Promise<void> {
+    const { tenantId } = context;
+    const wanted = [...new Set(ids)];
+    await this.db.$transaction(async (tx) => {
+      if (folderId !== null) await requireFolder(tx, tenantId, folderId);
+      const { count } = await tx.mediaAsset.updateMany({
+        where: { tenantId, id: { in: wanted }, ...VISIBLE, ...NO_FONTS },
+        data: { folderId },
+      });
+      if (count < wanted.length) throw notFound();
+      await this.audit.record(tx, context, {
+        action: 'media.moved',
+        resourceType: 'media_folder',
+        ...(folderId !== null && { resourceId: folderId }),
+        metadata: { count },
+      });
+    });
   }
 
   /** False when somebody else was first. */
@@ -305,13 +367,13 @@ export class MediaService {
   /** Also for others that show media, such as a playlist. */
   async toMedia(row: MediaRow): Promise<Media> {
     const thumbnail = keyOf(row, 'thumbnail');
-    const mimeType = row.mimeType as MediaMimeType;
+    const mimeType = row.mimeType as UploadMimeType;
     return {
       id: row.id,
       name: row.name,
       tags: row.tags,
       status: row.status as MediaStatus,
-      kind: mediaKindOf(mimeType) satisfies MediaKind,
+      kind: mediaKindOf(mimeType),
       mimeType,
       sizeBytes: Number(row.sizeBytes),
       width: row.width,
@@ -320,6 +382,7 @@ export class MediaService {
       rejectionReason: row.rejectionReason as RejectionReason | null,
       duplicateOfId: row.duplicateOfId,
       archivedAt: row.archivedAt?.toISOString() ?? null,
+      folderId: row.folderId,
       when: toWhen(row.when),
       thumbnailUrl: thumbnail ? await this.storage.signDownload(thumbnail) : null,
       createdAt: row.createdAt.toISOString(),

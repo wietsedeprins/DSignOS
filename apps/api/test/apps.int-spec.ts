@@ -225,7 +225,7 @@ describe('an app in use', () => {
     await publish(owner, `/playlists/${playlist}`);
 
     const { id: layout } = await bodyOf<Layout>(
-      owner.post('/layouts', { name: 'Raam', orientation: 'landscape' }).expect(201),
+      owner.post('/layouts', { name: 'Raam', width: 1920, height: 1080 }).expect(201),
     );
     const zone = { name: 'Z', x: 0, y: 0, width: 100, height: 100, fit: 'cover' };
     const zones = [{ ...zone, content: { type: 'app', id: appId } }];

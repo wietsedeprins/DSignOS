@@ -11,6 +11,8 @@ import {
   playlistSnapshotSchema,
   screenAppSchema,
   type When,
+  zoneListsOf,
+  zonesOf,
 } from '@dsignos/contracts';
 import { type Database, Prisma } from '@dsignos/database';
 import { type ManifestContent, TAKEOVER_PRIORITY } from '@dsignos/player-protocol';
@@ -240,32 +242,15 @@ class Loader {
   }
 
   private limitZones(layout: LayoutSnapshot, limits: Map<string, When | null>): LayoutSnapshot {
-    const { zones, appZones = [], ...rest } = layout;
-    // In the order from the back to the front, as in the editor.
-    const all: ({ zone: LayoutSnapshot['zones'][number] } | { app: (typeof appZones)[number] })[] =
-      zones.map((zone) => ({ zone }));
-    for (const app of appZones) all.splice(app.at, 0, { app });
-
-    const plain: typeof zones = [];
-    const apps: typeof appZones = [];
-    const limited: NonNullable<LayoutSnapshot['limitedZones']> = [];
-    for (const it of all) {
-      if ('app' in it) {
-        apps.push({ ...it.app, at: plain.length + apps.length });
-        continue;
-      }
-      const { content, ...place } = it.zone;
-      const when = content.type === 'media' ? limits.get(content.media.mediaId) : null;
-      if (!when || content.type !== 'media') plain.push(it.zone);
-      else if (!this.isOver([when])) {
-        const at = plain.length + apps.length + limited.length;
-        limited.push({ ...place, at, media: content.media, when: [when] });
-      }
-    }
+    const { schemaVersion, width, height, background, fonts } = layout;
+    const zones = zonesOf(layout).map((zone) => {
+      const own = zone.type === 'media' ? limits.get(zone.media.mediaId) : null;
+      return own && zone.type === 'media' ? { ...zone, when: [...zone.when, own] } : zone;
+    });
     return {
-      ...{ ...rest, zones: plain },
-      ...(apps.length > 0 && { appZones: apps }),
-      ...(limited.length > 0 && { limitedZones: limited }),
+      ...{ schemaVersion, width, height, background },
+      ...zoneListsOf(zones.filter((zone) => zone.type !== 'media' || !this.isOver(zone.when))),
+      ...(fonts && { fonts }),
     };
   }
 

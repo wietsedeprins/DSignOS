@@ -1,5 +1,6 @@
 import {
   type ContentRef,
+  type FontSnapshot,
   type MediaSnapshot,
   type Usage,
   type When,
@@ -10,7 +11,7 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 
 const NAME = { id: true, name: true } as const;
 
-/** Where media is shown: in a campaign, in a draft, in the version that screens show now, or on a held screen. */
+/** Where media, or a font, is used: in the house style, in a campaign, in a draft, in the version that screens show now, or on a held screen. */
 export async function mediaUsage(db: Database, tenantId: string, id: string): Promise<Usage[]> {
   const published = { published: { mediaIds: { has: id } } };
   const playlists = await db.playlist.findMany({
@@ -18,8 +19,9 @@ export async function mediaUsage(db: Database, tenantId: string, id: string): Pr
     select: NAME,
     orderBy: { name: 'asc' },
   });
+  const inText = { zones: { some: { element: { path: ['font'], equals: id } } } };
   const layouts = await db.layout.findMany({
-    where: { tenantId, OR: [{ zones: { some: { mediaId: id } } }, published] },
+    where: { tenantId, OR: [{ zones: { some: { mediaId: id } } }, inText, published] },
     select: NAME,
     orderBy: { name: 'asc' },
   });
@@ -33,7 +35,11 @@ export async function mediaUsage(db: Database, tenantId: string, id: string): Pr
     select: NAME,
     orderBy: { name: 'asc' },
   });
+  const brands = await db.brand.count({
+    where: { tenantId, OR: [{ logoId: id }, { headingFont: id }, { bodyFont: id }] },
+  });
   return [
+    ...(brands > 0 ? [{ type: 'brand' as const, id: tenantId, name: null }] : []),
     ...campaigns.map((row) => ({ type: 'campaign' as const, ...row })),
     ...playlists.map((row) => ({ type: 'playlist' as const, ...row })),
     ...layouts.map((row) => ({ type: 'layout' as const, ...row })),
@@ -102,13 +108,21 @@ export function contentColumns({ type, id }: ContentRef) {
 
 /**
  * Checks that media can be shown, and keeps it from being deleted until this transaction ends. The
- * foreign key is not enough, because deleting media only changes its status.
+ * foreign key is not enough, because deleting media only changes its status. A font cannot be shown by
+ * itself, so it only passes when somebody asks for one.
  */
-export async function requireMedia(tx: Database, tenantId: string, ids: string[]): Promise<void> {
+export async function requireMedia(
+  tx: Database,
+  tenantId: string,
+  ids: string[],
+  kind: 'shown' | 'font' | 'any' = 'shown',
+): Promise<void> {
   const wanted = [...new Set(ids)];
+  if (wanted.length === 0) return;
   const rows = await tx.$queryRaw<{ id: string }[]>`
     SELECT id FROM media_assets
     WHERE tenant_id = ${tenantId}::uuid AND id = ANY(${wanted}::uuid[]) AND status = 'ready'
+      AND (${kind} = 'any' OR (mime_type LIKE 'font/%') = (${kind} = 'font'))
     ORDER BY id FOR SHARE`;
   if (rows.length < wanted.length) {
     throw new BadRequestException('Some of this media does not exist or is not ready.');
@@ -167,13 +181,21 @@ export const SNAPSHOT_MEDIA = {
 
 type SnapshotMedia = Prisma.MediaAssetGetPayload<{ select: typeof SNAPSHOT_MEDIA }>;
 
-export function toMediaSnapshot(media: SnapshotMedia): MediaSnapshot {
-  const { id, mimeType, sha256, sizeBytes, width, height } = media;
+export const toMediaSnapshot = (media: SnapshotMedia): MediaSnapshot => ({
+  ...toFile(media),
+  mimeType: media.mimeType as MediaSnapshot['mimeType'],
+});
+export const toFontSnapshot = (media: SnapshotMedia): FontSnapshot => ({
+  ...toFile(media),
+  mimeType: media.mimeType as FontSnapshot['mimeType'],
+});
+
+function toFile(media: SnapshotMedia) {
+  const { id, sha256, sizeBytes, width, height } = media;
   // A CHECK constraint guarantees these for media that is ready.
   if (sha256 === null || width === null || height === null) throw new Error('Media is not ready');
   return {
     mediaId: id,
-    mimeType: mimeType as MediaSnapshot['mimeType'],
     sha256,
     sizeBytes: Number(sizeBytes),
     width,
@@ -185,6 +207,7 @@ export function toMediaSnapshot(media: SnapshotMedia): MediaSnapshot {
 export const taggedMedia = (tenantId: string, tag: string) =>
   ({
     ...{ tenantId, status: 'ready', archivedAt: null, tags: { has: tag } },
+    NOT: { mimeType: { startsWith: 'font/' } },
   }) satisfies Prisma.MediaAssetWhereInput;
 
 /** Days and hours in a JSON column. */
