@@ -24,7 +24,9 @@ beforeAll(async () => {
   for (const level of ['log', 'warn', 'error'] as const) {
     vi.spyOn(Logger.prototype, level).mockImplementation(() => undefined);
   }
-  const env = parseEnv(workerEnvSchema, { ...process.env, CLAMD_URL: '' });
+  // With the queue of the other test files, this worker would take their jobs.
+  const QUEUE_PREFIX = `test-${randomUUID()}`;
+  const env = parseEnv(workerEnvSchema, { ...process.env, CLAMD_URL: '', QUEUE_PREFIX });
   const module = await Test.createTestingModule({ imports: [WorkerModule.forRoot(env)] }).compile();
   app = module.createNestApplication();
   await app.init();

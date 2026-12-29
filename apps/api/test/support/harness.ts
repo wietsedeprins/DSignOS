@@ -91,7 +91,12 @@ export class Harness {
   static async start(
     options: { realMail?: boolean; invoiceProvider?: InvoiceProvider | null } = {},
   ): Promise<Harness> {
-    const env = { ...parseEnv(apiEnvSchema, process.env), TRUSTED_PROXIES: 1 };
+    const env = {
+      ...parseEnv(apiEnvSchema, process.env),
+      TRUSTED_PROXIES: 1,
+      // Test files run side by side, and `stop` empties the queue.
+      QUEUE_PREFIX: `test-${randomUUID()}`,
+    };
     const module = await Test.createTestingModule({ imports: [AppModule.forRoot(env)] })
       // Never the real one, whatever key a developer has.
       .overrideProvider(INVOICE_PROVIDER)

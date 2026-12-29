@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readinessSchema } from '@dsignos/contracts';
 import { configureHttp, parseEnv } from '@dsignos/server-kit';
 import { type INestApplication, Logger } from '@nestjs/common';
@@ -8,7 +9,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { workerEnvSchema } from '../src/env.js';
 import { WorkerModule } from '../src/worker.module.js';
 
-const env = parseEnv(workerEnvSchema, process.env);
+// With the queue of the other test files, this worker would take their jobs.
+const QUEUE_PREFIX = `test-${randomUUID()}`;
+const env = parseEnv(workerEnvSchema, { ...process.env, QUEUE_PREFIX });
 let app: INestApplication<App>;
 
 async function start(overrides: Partial<typeof env> = {}): Promise<void> {
