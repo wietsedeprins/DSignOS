@@ -119,6 +119,8 @@ function TenantNav() {
           'Schermindelingen',
           pathname.startsWith(`${base}/schermindelingen`),
         )}
+      {can('content:read') &&
+        tab(`${base}/huisstijl`, 'Huisstijl', pathname.startsWith(`${base}/huisstijl`))}
       {can('schedules:read') &&
         tab(`${base}/planning`, 'Planning', pathname.startsWith(`${base}/planning`))}
       {can('ads:read') && tab(`${base}/reclame`, 'Reclame', pathname.startsWith(`${base}/reclame`))}

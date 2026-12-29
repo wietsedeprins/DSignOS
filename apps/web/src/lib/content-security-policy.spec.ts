@@ -13,7 +13,10 @@ it('allows scripts only with the nonce, and media only from the storage', () => 
     }),
   );
   expect(rules.get('script-src')).toBe("'self' 'nonce-abc' 'strict-dynamic'");
-  expect(rules.get('img-src')).toBe("'self' data: blob: https://media.example.test");
+  expect(rules.get('img-src')).toBe(
+    "'self' data: blob: https://media.example.test https://images.pexels.com",
+  );
+  expect(rules.get('font-src')).toBe("'self' https://media.example.test");
   expect(rules.get('connect-src')).toBe("'self' https://media.example.test");
   expect(rules.get('frame-ancestors')).toBe("'none'");
 });

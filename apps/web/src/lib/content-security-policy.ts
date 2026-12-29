@@ -13,7 +13,9 @@ export function contentSecurityPolicy(nonce: string, options: Options): string {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${evaluation}`,
     // The layout editor and the progress bars place things with style attributes.
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: ${media}`,
+    // Pexels: the free photos to choose from. A chosen one is copied to the storage first.
+    `img-src 'self' data: blob: ${media} https://images.pexels.com`,
+    `font-src 'self' ${media}`,
     `media-src 'self' blob: ${media}`,
     `connect-src 'self' ${media}`,
     "object-src 'none'",

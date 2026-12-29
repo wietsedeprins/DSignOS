@@ -15,10 +15,13 @@ interface Props {
   /** Called when everything went well. */
   onDone: () => void;
   errors?: ErrorTexts;
+  /** Only to make layouts from, so it is never published. */
+  isTemplate?: boolean;
 }
 
 /** Saving keeps a draft for later. Only publishing changes what screens show. */
-export function PublishBar({ publication, dirty, onSave, onPublish, onDone, errors }: Props) {
+export function PublishBar(props: Props) {
+  const { publication, dirty, onSave, onPublish, onDone, errors, isTemplate = false } = props;
   const { published } = publication;
   // When saving works but publishing does not, the page still holds what it loaded before.
   const [saved, setSaved] = useState(false);
@@ -53,9 +56,11 @@ export function PublishBar({ publication, dirty, onSave, onPublish, onDone, erro
   return (
     <div className="publish">
       <p>
-        {published
-          ? `Schermen tonen versie ${published.version} van ${dateTime(published.publishedAt)}.`
-          : 'Nog niet gepubliceerd: schermen kunnen dit nog niet tonen.'}{' '}
+        {isTemplate
+          ? 'Dit is een sjabloon. Schermen tonen het nooit.'
+          : published
+            ? `Schermen tonen versie ${published.version} van ${dateTime(published.publishedAt)}.`
+            : 'Nog niet gepubliceerd: schermen kunnen dit nog niet tonen.'}{' '}
         {dirty
           ? 'Je wijzigingen zijn nog niet opgeslagen.'
           : published && hasChanges && 'Het concept bevat wijzigingen die nog niet te zien zijn.'}
@@ -68,15 +73,17 @@ export function PublishBar({ publication, dirty, onSave, onPublish, onDone, erro
           disabled={busy || !dirty}
           onClick={() => void run(false)}
         >
-          Concept opslaan
+          {isTemplate ? 'Sjabloon opslaan' : 'Concept opslaan'}
         </button>
-        <button
-          type="button"
-          disabled={busy || !(dirty || hasChanges)}
-          onClick={() => void run(true)}
-        >
-          Publiceren
-        </button>
+        {!isTemplate && (
+          <button
+            type="button"
+            disabled={busy || !(dirty || hasChanges)}
+            onClick={() => void run(true)}
+          >
+            Publiceren
+          </button>
+        )}
       </div>
     </div>
   );

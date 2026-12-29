@@ -1,8 +1,9 @@
 'use client';
 
-import { type Media, mediaSchema, pageSchema } from '@dsignos/contracts';
+import { type Media, mediaFoldersSchema, mediaSchema, pageSchema } from '@dsignos/contracts';
 import { useCallback, useEffect, useState } from 'react';
 import { callApi } from '../lib/api';
+import { folderOptions } from '../lib/folders';
 import { MediaThumbnail } from './media-thumbnail';
 import { Loaded, useResource } from './resource';
 import { useTenant } from './tenant';
@@ -11,8 +12,14 @@ const mediaPage = pageSchema(mediaSchema);
 const LIMIT = 30;
 const TYPING_PAUSE_MS = 300;
 
+interface Props {
+  onPick: (media: Media) => void;
+  /** Leaves out videos. */
+  imagesOnly?: boolean;
+}
+
 /** Finds media that is ready for use. Every click on a picture chooses it. */
-export function MediaPicker({ onPick }: { onPick: (media: Media) => void }) {
+export function MediaPicker({ onPick, imagesOnly = false }: Props) {
   const { tenant } = useTenant();
   const [typed, setTyped] = useState('');
   const [search, setSearch] = useState('');
@@ -20,11 +27,24 @@ export function MediaPicker({ onPick }: { onPick: (media: Media) => void }) {
     const timer = setTimeout(() => setSearch(typed.trim()), TYPING_PAUSE_MS);
     return () => clearTimeout(timer);
   }, [typed]);
+  const [folder, setFolder] = useState('');
+  const folders = useResource(
+    useCallback(
+      async () =>
+        mediaFoldersSchema.parse(await callApi('/media-folders', 'GET', undefined, tenant.id)),
+      [tenant.id],
+    ),
+  );
   const media = useResource(
     useCallback(async () => {
-      const query = new URLSearchParams({ limit: `${LIMIT}`, ...(search && { search }) });
+      const query = new URLSearchParams({
+        limit: `${LIMIT}`,
+        ...(search && { search }),
+        ...(folder && { folder }),
+        ...(imagesOnly && { kind: 'image' }),
+      });
       return mediaPage.parse(await callApi(`/media?${query}`, 'GET', undefined, tenant.id));
-    }, [tenant.id, search]),
+    }, [tenant.id, search, folder, imagesOnly]),
   );
   return (
     <div className="picker">
@@ -37,6 +57,19 @@ export function MediaPicker({ onPick }: { onPick: (media: Media) => void }) {
           onChange={(event) => setTyped(event.target.value)}
         />
       </label>
+      {folders.status === 'ready' && folders.data.length > 0 && (
+        <label>
+          In map
+          <select value={folder} onChange={({ target }) => setFolder(target.value)}>
+            <option value="">Overal</option>
+            {folderOptions(folders.data).map(({ id, label }) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <Loaded resource={media}>
         {({ items, nextCursor }) => {
           const ready = items.filter(({ status }) => status === 'ready');
@@ -44,7 +77,9 @@ export function MediaPicker({ onPick }: { onPick: (media: Media) => void }) {
             <>
               {ready.length === 0 && (
                 <p>
-                  {search ? 'Er is niets gevonden.' : 'Er is nog geen media klaar voor gebruik.'}
+                  {search || folder
+                    ? 'Er is niets gevonden.'
+                    : 'Er is nog geen media klaar voor gebruik.'}
                 </p>
               )}
               <ul className="media" aria-label="Media om te kiezen">

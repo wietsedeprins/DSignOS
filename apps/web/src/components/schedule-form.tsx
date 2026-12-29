@@ -125,13 +125,15 @@ interface Props {
   schedule?: ScheduleDetail;
   /** For a new one. */
   level?: ScheduleLevel;
+  /** What a new one begins with. */
+  start?: Pick<Fields, 'name' | 'content'>;
   onSave: (body: SaveSchedule) => Promise<void>;
 }
 
-export function ScheduleForm({ schedule, level = 'scheduled', onSave }: Props) {
+export function ScheduleForm({ schedule, level = 'scheduled', start, onSave }: Props) {
   const { tenant } = useTenant();
   const [fields, setFields] = useState(() =>
-    schedule ? fieldsOf(schedule) : emptyFields(level, tenant.defaultTimezone),
+    schedule ? fieldsOf(schedule) : { ...emptyFields(level, tenant.defaultTimezone), ...start },
   );
   /** Shown once. Submitting the same again means that the user accepts them. */
   const [warnings, setWarnings] = useState<ScheduleWarning[]>([]);

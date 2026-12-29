@@ -10,7 +10,10 @@ const PATHS: Record<Usage['type'], string> = {
   default: 'planning/standaard',
   player: 'players',
   campaign: 'reclame',
+  brand: 'huisstijl',
 };
+/** Pages without a page for each item. */
+const SINGLE: Usage['type'][] = ['default', 'brand'];
 
 /** Says where something is used, because it cannot be deleted before that ends. */
 export function UsedIn({ usage }: { usage: Usage[] }) {
@@ -23,9 +26,9 @@ export function UsedIn({ usage }: { usage: Usage[] }) {
         {usage.map(({ type, id, name }) => (
           <li key={id}>
             <Link
-              href={`/klanten/${tenant.id}/${PATHS[type]}${type === 'default' ? '' : `/${id}`}`}
+              href={`/klanten/${tenant.id}/${PATHS[type]}${SINGLE.includes(type) ? '' : `/${id}`}`}
             >
-              {name ?? 'Alle schermen'}
+              {name ?? (type === 'brand' ? 'Huisstijl' : 'Alle schermen')}
             </Link>{' '}
             ({USAGE_LABELS[type]})
           </li>

@@ -1,6 +1,6 @@
 'use client';
 
-import { mediaMimeTypeSchema, STORAGE_FULL } from '@dsignos/contracts';
+import { acceptOf, type MediaKind, STORAGE_FULL } from '@dsignos/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../lib/api';
 import { describeError } from '../lib/errors';
@@ -17,12 +17,12 @@ interface Upload {
   message?: string;
 }
 
-const ACCEPT = mediaMimeTypeSchema.options.join(',');
+const SCREEN_KINDS: readonly MediaKind[] = ['image', 'video', 'document'];
 
 let lastKey = 0;
 
-function newUpload(file: File): Upload {
-  const problem = problemWith(file);
+function newUpload(file: File, kinds: readonly MediaKind[]): Upload {
+  const problem = problemWith(file, kinds);
   return {
     key: ++lastKey,
     file,
@@ -32,8 +32,16 @@ function newUpload(file: File): Upload {
   };
 }
 
-/** Sends the chosen files one after the other. `onUploaded` runs after each of them. */
-export function MediaUploader({ onUploaded }: { onUploaded: () => void }) {
+interface Props {
+  /** Runs after each file. */
+  onUploaded: () => void;
+  folderId?: string | null;
+  /** Everything for a screen, or fonts. */
+  kinds?: readonly MediaKind[];
+}
+
+/** Sends the chosen files one after the other. */
+export function MediaUploader({ onUploaded, folderId = null, kinds = SCREEN_KINDS }: Props) {
   const { tenant } = useTenant();
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -47,19 +55,21 @@ export function MediaUploader({ onUploaded }: { onUploaded: () => void }) {
   const busy = uploads.some(({ state }) => state === 'waiting' || state === 'sending');
 
   function add(files: File[]) {
-    const added = files.map(newUpload);
+    const added = files.map((file) => newUpload(file, kinds));
     setUploads((all) => [...all, ...added]);
     for (const upload of added) {
-      if (upload.state === 'waiting') queue.current = queue.current.then(() => send(upload));
+      if (upload.state === 'waiting')
+        queue.current = queue.current.then(() => send(upload, folderId));
     }
   }
 
   /** Never fails: the outcome is shown with the file. */
-  async function send({ key, file, controller: { signal } }: Upload) {
+  async function send({ key, file, controller: { signal } }: Upload, folder: string | null) {
     if (signal.aborted) return;
     change(key, { state: 'sending' });
     try {
-      await uploadMedia(file, tenant.id, (progress) => change(key, { progress }), signal);
+      const place = { tenantId: tenant.id, folderId: folder };
+      await uploadMedia(file, place, (progress) => change(key, { progress }), signal);
       remove(key);
       onUploaded();
     } catch (cause) {
@@ -101,11 +111,15 @@ export function MediaUploader({ onUploaded }: { onUploaded: () => void }) {
         <span>
           <strong>Kies bestanden</strong> of sleep ze hierheen
         </span>
-        <small>JPEG, PNG of WebP tot 25 MB. MP4 (H.264, tot 1080p) tot 1 GB.</small>
+        <small>
+          {kinds.includes('font')
+            ? 'ttf, otf, woff of woff2, tot 5 MB. Controleer of je licentie gebruik op schermen toelaat.'
+            : 'Afbeeldingen tot 25 MB, video’s tot 1 GB, en pdf, Word, Excel of PowerPoint tot 50 MB en 50 pagina’s. Wat een scherm niet kan tonen, wordt omgezet.'}
+        </small>
         <input
           type="file"
           multiple
-          accept={ACCEPT}
+          accept={acceptOf(kinds)}
           onChange={(event) => {
             add([...(event.target.files ?? [])]);
             // Otherwise choosing the same file again does nothing.

@@ -21,6 +21,7 @@ import type {
   ScheduleWarning,
   Usage,
   Location,
+  Lock,
   MediaStatus,
   Player,
   PlayerCommand,
@@ -28,12 +29,16 @@ import type {
   PlayerStatus,
   RejectionReason,
   ScanResult,
+  ShapeElement,
   Telemetry,
   Tenant,
   TenantRole,
+  TextElement,
   Transition,
+  UploadMimeType,
   When,
 } from '@dsignos/contracts';
+import { extensionOf } from '@dsignos/contracts';
 import { weekdayOf } from '@dsignos/scheduling';
 import { euroText } from './prices';
 
@@ -202,23 +207,32 @@ export const COMMAND_STATUS_LABELS: Record<PlayerCommand['status'], string> = {
 
 export const MEDIA_STATUS_LABELS: Record<MediaStatus, string> = {
   uploading: 'wordt geüpload',
-  processing: 'wordt gecontroleerd',
+  processing: 'wordt verwerkt',
   ready: 'klaar voor gebruik',
   rejected: 'geweigerd',
-  failed: 'controle mislukt',
+  failed: 'verwerken mislukt',
 };
 
+/** "JPG" or "DOCX": what people see at the end of a file name. */
+export const mediaTypeText = (type: UploadMimeType): string => extensionOf(type).toUpperCase();
+
 export const REJECTION_TEXTS: Record<RejectionReason, string> = {
-  unsupported_type: 'Dit is geen JPEG-, PNG-, WebP- of MP4-bestand, ook al lijkt de naam erop.',
+  unsupported_type: 'Dit soort bestand kan DSignOS niet lezen, ook al lijkt de naam erop.',
   damaged: 'Het bestand is beschadigd of onvolledig.',
-  too_large: 'Het bestand is te groot: een afbeelding mag 25 MB zijn en een video 1 GB.',
+  too_large:
+    'Het bestand is te groot: een afbeelding mag 25 MB zijn, een document 50 MB en een video 1 GB.',
   image_dimensions: 'De afbeelding is te groot: maximaal 8192 pixels per zijde en 50 megapixel.',
-  video_codec: 'De video moet H.264 gebruiken, met geluid in AAC of MP3 of zonder geluid.',
-  video_dimensions: 'De resolutie is te hoog: maximaal 1920 × 1080, of 1080 × 1920 staand.',
+  video_codec: 'In dit bestand zit geen video die DSignOS kan lezen.',
+  video_dimensions: 'De resolutie is te hoog: maximaal 7680 × 4320.',
   video_frame_rate: 'De video heeft te veel beelden per seconde: maximaal 60.',
   video_too_long: 'De video duurt te lang: maximaal een uur.',
   malware: 'De virusscanner heeft iets gevonden in dit bestand.',
   duplicate: 'Dit bestand staat al in de bibliotheek.',
+  storage_full: 'Na het omzetten is er niet genoeg opslag meer. Verwijder eerst andere media.',
+  too_many_pages: 'Het document is te lang: maximaal 50 pagina’s.',
+  document_locked: 'Het document is beveiligd met een wachtwoord. Haal dat er eerst af.',
+  documents_off:
+    'Deze server kan geen Word-, Excel- en PowerPoint-bestanden omzetten. Bewaar het bestand als pdf.',
 };
 
 export const SCAN_LABELS: Record<ScanResult, string> = {
@@ -325,6 +339,32 @@ export const USAGE_LABELS: Record<Usage['type'], string> = {
   default: 'standaardinhoud',
   player: 'teruggezet scherm',
   campaign: 'reclamecampagne',
+  brand: 'huisstijl',
+};
+
+export const SHAPE_LABELS: Record<ShapeElement['shape'], string> = {
+  rectangle: 'rechthoek',
+  ellipse: 'cirkel of ovaal',
+  triangle: 'driehoek',
+  arrow: 'pijl',
+};
+
+export const ALIGN_LABELS: Record<TextElement['align'], string> = {
+  left: 'links',
+  center: 'in het midden',
+  right: 'rechts',
+};
+
+export const VERTICAL_LABELS: Record<TextElement['vertical'], string> = {
+  top: 'bovenaan',
+  middle: 'in het midden',
+  bottom: 'onderaan',
+};
+
+export const LOCK_LABELS: Record<Lock, string> = {
+  none: 'Alles',
+  place: 'Alleen de inhoud',
+  all: 'Niets',
 };
 
 /** Monday first, like the numbers 1 to 7 of the API. */

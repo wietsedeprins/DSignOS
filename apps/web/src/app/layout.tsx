@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
+import '@dsignos/app-views/fonts.css';
 import '@dsignos/app-views/style.css';
 import './globals.css';
 
