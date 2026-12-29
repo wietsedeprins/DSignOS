@@ -34,7 +34,7 @@ function AppScreen({ appId }: { appId: string }) {
     {
       // In support mode every request ends up in the audit log of the customer, so do not repeat it.
       pollMs: ({ feed }) =>
-        !support && feed && !feed.data && !feed.problem ? FETCHING_POLL_MS : undefined,
+        !support && feed && !feed.fetchedAt && !feed.problem ? FETCHING_POLL_MS : undefined,
     },
   );
   return (
@@ -49,7 +49,9 @@ function AppScreen({ appId }: { appId: string }) {
             <h1>{detail.name}</h1>
             <p>
               {APP_LABELS[detail.app.type]}
-              {detail.feed?.fetchedAt && `, gegevens van ${dateTime(detail.feed.fetchedAt)}`}
+              {detail.feed?.data &&
+                detail.feed.fetchedAt &&
+                `, gegevens van ${dateTime(detail.feed.fetchedAt)}`}
             </p>
             {can('content:manage') ? (
               <AppForm

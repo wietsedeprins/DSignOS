@@ -8,6 +8,8 @@ describe('problemWith', () => {
     ['foto.png', 25 * MB, null],
     ['Film.MOV', 1024 * MB, null],
     ['menu.docx', 50 * MB, null],
+    ['lied.mp3', 200 * MB, null],
+    ['lied.flac', 200 * MB + 1, /Te groot/],
     ['foto.png', 25 * MB + 1, /Te groot/],
     ['film.mp4', 1024 * MB + 1, /Te groot/],
     ['menu.pdf', 50 * MB + 1, /Te groot/],
@@ -17,7 +19,7 @@ describe('problemWith', () => {
     ['zonder', 10, /Dit soort bestand/],
     ['foto.png', 0, /leeg/],
   ])('%s of %i bytes', (name, size, expected) => {
-    const problem = problemWith({ name, size }, ['image', 'video', 'document']);
+    const problem = problemWith({ name, size }, ['image', 'video', 'audio', 'document']);
     if (expected === null) expect(problem).toBeNull();
     else expect(problem).toMatch(expected);
   });

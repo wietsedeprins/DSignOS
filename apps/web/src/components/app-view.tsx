@@ -1,8 +1,9 @@
 'use client';
 
 import { type AppMoment, mountApp } from '@dsignos/app-views';
-import type { App, ScreenApp } from '@dsignos/contracts';
+import { type App, type DrawnApp, isDrawn, type ScreenApp } from '@dsignos/contracts';
 import { useEffect, useRef } from 'react';
+import { APP_LABELS } from '../lib/labels';
 import { useMenuData } from './menu-data';
 import { useTenant } from './tenant';
 
@@ -14,8 +15,34 @@ interface Props {
   empty: string;
 }
 
-/** An app as screens draw it, because it is the same code. It fills the box around it. */
-export function AppView({ app, feed, empty }: Props) {
+/** An app. It fills the box around it. What comes from outside is only named here. */
+export function AppView({ app, ...rest }: Props) {
+  if (isDrawn(app)) return <DrawnView app={app} {...rest} />;
+  const about = aboutOf(app);
+  return (
+    <div className="app-view live-card">
+      <strong>{APP_LABELS[app.type]}</strong>
+      {about && <span>{about}</span>}
+    </div>
+  );
+}
+
+/** Which one it is, in a few words. */
+function aboutOf(app: Exclude<ScreenApp, DrawnApp>): string {
+  switch (app.type) {
+    case 'camera':
+      return app.settings.device;
+    case 'music': {
+      const { length } = app.settings.mediaIds;
+      return length === 1 ? '1 nummer' : `${length} nummers`;
+    }
+    default:
+      return URL.parse(app.settings.url)?.hostname ?? '';
+  }
+}
+
+/** As screens draw it, because it is the same code. */
+function DrawnView({ app, feed, empty }: Props & { app: DrawnApp }) {
   const { tenant } = useTenant();
   const box = useRef<HTMLDivElement>(null);
   const menu = useMenuData(app);
@@ -30,7 +57,7 @@ export function AppView({ app, feed, empty }: Props) {
   useEffect(() => {
     if (!box.current) return;
     const moment = () => ({ now: Date.now(), timezone, data: data.current });
-    return mountApp(box.current, JSON.parse(key) as ScreenApp, { moment });
+    return mountApp(box.current, JSON.parse(key) as DrawnApp, { moment });
   }, [key, timezone]);
   return (
     <div className="app-view" ref={box}>

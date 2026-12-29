@@ -18,6 +18,8 @@ export function contentSecurityPolicy(nonce: string, options: Options): string {
     `font-src 'self' ${media}`,
     `media-src 'self' blob: ${media}`,
     `connect-src 'self' ${media}`,
+    // The preview of a web page for a screen, in a sandbox and with an origin of its own.
+    'frame-src https:',
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

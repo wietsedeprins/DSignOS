@@ -87,6 +87,13 @@ function Preview({ media }: { media: MediaDetail }) {
           preload="metadata"
           aria-label={`Voorbeeld van ${media.name}`}
         />
+      ) : media.kind === 'audio' ? (
+        <audio
+          src={media.previewUrl}
+          controls
+          preload="metadata"
+          aria-label={`Voorbeeld van ${media.name}`}
+        />
       ) : (
         // The signed address is private to this user, so Next.js cannot fetch and resize it.
         // eslint-disable-next-line @next/next/no-img-element
@@ -156,11 +163,15 @@ function Facts({ media }: { media: MediaDetail }) {
           </dd>
         </>
       )}
-      <dt>Te zien</dt>
-      <dd>{media.when ? hoursText(media.when) : 'altijd'}</dd>
+      {media.kind !== 'audio' && (
+        <>
+          <dt>Te zien</dt>
+          <dd>{media.when ? hoursText(media.when) : 'altijd'}</dd>
+        </>
+      )}
       <dt>Grootte</dt>
       <dd>{fileSize(media.sizeBytes)}</dd>
-      {media.width !== null && media.height !== null && (
+      {media.width !== null && media.height !== null && media.kind !== 'audio' && (
         <>
           <dt>Afmetingen</dt>
           <dd>
@@ -246,13 +257,22 @@ function Manage({ media, path, onChange, onDeleted }: ManageProps) {
         </label>
         {saved && <p role="status">Opgeslagen.</p>}
       </ApiForm>
-      <h2>Wanneer mag dit te zien zijn</h2>
-      <Hours
-        // Starts again from what was saved.
-        key={JSON.stringify(media.when)}
-        when={media.when}
-        onSave={(when) => change({ when })}
-      />
+      {media.kind === 'audio' ? (
+        <p>
+          Speel dit bestand af met een app van de soort Eigen muziek, en kies die als
+          achtergrondmuziek van een afspeellijst of schermindeling.
+        </p>
+      ) : (
+        <>
+          <h2>Wanneer mag dit te zien zijn</h2>
+          <Hours
+            // Starts again from what was saved.
+            key={JSON.stringify(media.when)}
+            when={media.when}
+            onSave={(when) => change({ when })}
+          />
+        </>
+      )}
       <hr />
       <div className="actions">
         {media.status === 'ready' && (

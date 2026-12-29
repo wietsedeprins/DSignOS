@@ -25,7 +25,7 @@ export function problemWith(
   if (file.size > MAX_MEDIA_BYTES[mediaKindOf(type)]) {
     return kinds.includes('font')
       ? 'Te groot: een lettertype mag 5 MB zijn.'
-      : 'Te groot: een afbeelding mag 25 MB zijn, een document 50 MB en een video 1 GB.';
+      : 'Te groot: een afbeelding mag 25 MB zijn, een document 50 MB, muziek 200 MB en een video 1 GB.';
   }
   return null;
 }

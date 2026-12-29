@@ -29,7 +29,7 @@ const PAGE_SIZE = 60;
 const CHECKING_POLL_MS = 2_000;
 const TYPING_PAUSE_MS = 300;
 
-const KIND_LABELS = { image: 'Afbeeldingen', video: 'Video’s' };
+const KIND_LABELS = { image: 'Afbeeldingen', video: 'Video’s', audio: 'Muziek' };
 
 interface Filter {
   search: string;
@@ -290,7 +290,7 @@ function PlaylistOfFolder({ folder }: { folder: MediaFolder | undefined }) {
           const filter = { ...NO_FILTER, folder: folder.id };
           const { items } = await loadMedia(tenant.id, filter, pages);
           const ready = byName(
-            items.filter(({ status }) => status === 'ready'),
+            items.filter(({ status, kind }) => status === 'ready' && kind !== 'audio'),
             ({ name }) => name,
           );
           const body = { name: folder.name };

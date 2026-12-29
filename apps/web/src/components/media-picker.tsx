@@ -14,12 +14,12 @@ const TYPING_PAUSE_MS = 300;
 
 interface Props {
   onPick: (media: Media) => void;
-  /** Leaves out videos. */
-  imagesOnly?: boolean;
+  /** Without this, everything that a screen can show. */
+  kind?: 'shown' | 'image' | 'audio';
 }
 
 /** Finds media that is ready for use. Every click on a picture chooses it. */
-export function MediaPicker({ onPick, imagesOnly = false }: Props) {
+export function MediaPicker({ onPick, kind = 'shown' }: Props) {
   const { tenant } = useTenant();
   const [typed, setTyped] = useState('');
   const [search, setSearch] = useState('');
@@ -38,18 +38,17 @@ export function MediaPicker({ onPick, imagesOnly = false }: Props) {
   const media = useResource(
     useCallback(async () => {
       const query = new URLSearchParams({
-        limit: `${LIMIT}`,
+        ...{ limit: `${LIMIT}`, kind },
         ...(search && { search }),
         ...(folder && { folder }),
-        ...(imagesOnly && { kind: 'image' }),
       });
       return mediaPage.parse(await callApi(`/media?${query}`, 'GET', undefined, tenant.id));
-    }, [tenant.id, search, folder, imagesOnly]),
+    }, [tenant.id, search, folder, kind]),
   );
   return (
     <div className="picker">
       <label>
-        Media zoeken
+        {kind === 'audio' ? 'Muziek zoeken' : 'Media zoeken'}
         <input
           type="search"
           value={typed}
@@ -79,7 +78,9 @@ export function MediaPicker({ onPick, imagesOnly = false }: Props) {
                 <p>
                   {search || folder
                     ? 'Er is niets gevonden.'
-                    : 'Er is nog geen media klaar voor gebruik.'}
+                    : kind === 'audio'
+                      ? 'Er is nog geen muziek klaar voor gebruik. Upload ze eerst bij Media.'
+                      : 'Er is nog geen media klaar voor gebruik.'}
                 </p>
               )}
               <ul className="media" aria-label="Media om te kiezen">

@@ -18,5 +18,6 @@ it('allows scripts only with the nonce, and media only from the storage', () => 
   );
   expect(rules.get('font-src')).toBe("'self' https://media.example.test");
   expect(rules.get('connect-src')).toBe("'self' https://media.example.test");
+  expect(rules.get('frame-src')).toBe('https:');
   expect(rules.get('frame-ancestors')).toBe("'none'");
 });

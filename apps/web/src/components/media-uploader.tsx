@@ -17,7 +17,7 @@ interface Upload {
   message?: string;
 }
 
-const SCREEN_KINDS: readonly MediaKind[] = ['image', 'video', 'document'];
+const SCREEN_KINDS: readonly MediaKind[] = ['image', 'video', 'audio', 'document'];
 
 let lastKey = 0;
 
@@ -114,7 +114,7 @@ export function MediaUploader({ onUploaded, folderId = null, kinds = SCREEN_KIND
         <small>
           {kinds.includes('font')
             ? 'ttf, otf, woff of woff2, tot 5 MB. Controleer of je licentie gebruik op schermen toelaat.'
-            : 'Afbeeldingen tot 25 MB, video’s tot 1 GB, en pdf, Word, Excel of PowerPoint tot 50 MB en 50 pagina’s. Wat een scherm niet kan tonen, wordt omgezet.'}
+            : 'Afbeeldingen tot 25 MB, video’s tot 1 GB, muziek tot 200 MB, en pdf, Word, Excel of PowerPoint tot 50 MB en 50 pagina’s. Wat een scherm niet kan tonen, wordt omgezet.'}
         </small>
         <input
           type="file"

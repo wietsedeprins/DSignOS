@@ -1,6 +1,6 @@
 'use client';
 
-import { appSchema, pageSchema } from '@dsignos/contracts';
+import { appSchema, isDrawn, pageSchema } from '@dsignos/contracts';
 import Link from 'next/link';
 import { useCallback } from 'react';
 import { AppView } from '../../../../components/app-view';
@@ -26,8 +26,8 @@ export default function AppsPage() {
         )}
       </div>
       <p>
-        Een klok, het weer, je agenda en meer, in je eigen kleuren. Zet een app in een afspeellijst
-        of in een zone van een schermindeling.
+        Een klok, het weer, een webpagina, live beeld, muziek en meer. Zet een app in een
+        afspeellijst of in een zone van een schermindeling, of kies ze daar als achtergrondmuziek.
       </p>
       <Loaded resource={apps}>
         {(all) =>
@@ -44,7 +44,8 @@ export default function AppsPage() {
                     <span className="file">{name}</span>
                     <small className={feed?.problem ? 'problem' : undefined}>
                       {APP_LABELS[app.type]}
-                      {feed?.problem && ', ophalen lukt niet'}
+                      {feed?.problem &&
+                        (feed.data || isDrawn(app) ? ', ophalen lukt niet' : ', adres werkt niet')}
                     </small>
                   </Link>
                 </li>

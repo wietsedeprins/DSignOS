@@ -5,6 +5,9 @@ import {
   appLanguageSchema,
   type AppLanguage,
   type AppType,
+  type DrawnApp,
+  isDrawn,
+  isMusic,
   MAX_AGENDA_DAYS,
   type ScreenApp,
 } from '@dsignos/contracts';
@@ -13,6 +16,14 @@ import { type AppDraft, previewOf, type SettingsOf, toSaveApp } from '../lib/app
 import { FEED_PROBLEM_TEXTS } from '../lib/labels';
 import { ApiForm } from './api-form';
 import { AppView } from './app-view';
+import {
+  CameraSettings,
+  MusicSettings,
+  RadioSettings,
+  StreamSettings,
+  WebPagePreview,
+  WebPageSettings,
+} from './live-settings';
 import { MenuSettings } from './menu-settings';
 import { PlaceSearch } from './place-search';
 import { TimezoneSelect } from './timezone-select';
@@ -46,7 +57,6 @@ export function AppForm({ initial, feed, submitLabel, onSave }: Props) {
       app: { ...draft.app, settings: { ...draft.app.settings, ...changes } } as ScreenApp,
     });
   const { app } = draft;
-  const { color, accent, background, language } = app.settings;
 
   return (
     <div className="editor">
@@ -74,38 +84,91 @@ export function AppForm({ initial, feed, submitLabel, onSave }: Props) {
           <small>Alleen voor jezelf, om deze app terug te vinden.</small>
         </label>
         <Settings app={app} set={set} draft={draft} change={change} />
-        <fieldset>
-          <legend>Uitzicht</legend>
-          <div className="checks">
-            <Color label="Tekst" value={color} onChange={(value) => set({ color: value })} />
-            <Color label="Accent" value={accent} onChange={(value) => set({ accent: value })} />
-            {background !== null && (
-              <Color
-                label="Achtergrond"
-                value={background}
-                onChange={(value) => set({ background: value })}
-              />
-            )}
-          </div>
-          <Check
-            label="Zonder achtergrond, zodat je ziet wat erachter staat in een schermindeling"
-            value={background === null}
-            onChange={(none) => set({ background: none ? null : '#16324f' })}
-          />
-          <Choice
-            label="Taal"
-            value={language}
-            options={appLanguageSchema.options.map((value) => [value, LANGUAGES[value]])}
-            onChange={(value) => set({ language: value })}
-          />
-        </fieldset>
+        {isDrawn(app) && <Look look={app.settings} set={set} />}
         {problem && <p role="alert">{problem}</p>}
         {saved && (
           <p role="status">Opgeslagen. Schermen die deze app tonen, passen zich vanzelf aan.</p>
         )}
       </ApiForm>
-      <Preview draft={draft} feed={feed} />
+      {isMusic(app) || app.type === 'camera' ? (
+        <Notes feed={feed} isMusic={isMusic(app)} />
+      ) : app.type === 'webpage' ? (
+        <section className="beside" aria-label="Voorbeeld">
+          <h2>Voorbeeld</h2>
+          <WebPagePreview settings={app.settings} />
+          <Problem feed={feed} />
+        </section>
+      ) : app.type === 'stream' ? (
+        <Notes feed={feed} isMusic={false} />
+      ) : (
+        <Preview draft={draft} feed={feed} />
+      )}
     </div>
+  );
+}
+
+/** What the server found at the address. */
+function Problem({ feed }: { feed: AppDetail['feed'] }) {
+  if (!feed?.problem) return null;
+  return (
+    <p role="alert">
+      {FEED_PROBLEM_TEXTS[feed.problem]}
+      {feed.data && ' Schermen tonen intussen de laatste gegevens.'}
+    </p>
+  );
+}
+
+function Notes({ feed, isMusic }: { feed: AppDetail['feed']; isMusic: boolean }) {
+  return (
+    <section className="beside">
+      <h2>Zo gebruik je dit</h2>
+      {isMusic ? (
+        <p>
+          Kies deze app als achtergrondmuziek van een afspeellijst of schermindeling. Zolang die
+          speelt, zijn video’s en live beeld stil.
+        </p>
+      ) : (
+        <p>
+          Zet deze app in een afspeellijst of in een zone. Lukt het beeld niet, dan gaat een
+          afspeellijst verder met het volgende.
+        </p>
+      )}
+      <Problem feed={feed} />
+      {feed?.fetchedAt && !feed.problem && (
+        <p role="status">Het adres is gecontroleerd en werkt.</p>
+      )}
+    </section>
+  );
+}
+
+function Look({ look, set }: { look: DrawnApp['settings']; set: (changes: object) => void }) {
+  const { color, accent, background, language } = look;
+  return (
+    <fieldset>
+      <legend>Uitzicht</legend>
+      <div className="checks">
+        <Color label="Tekst" value={color} onChange={(value) => set({ color: value })} />
+        <Color label="Accent" value={accent} onChange={(value) => set({ accent: value })} />
+        {background !== null && (
+          <Color
+            label="Achtergrond"
+            value={background}
+            onChange={(value) => set({ background: value })}
+          />
+        )}
+      </div>
+      <Check
+        label="Zonder achtergrond, zodat je ziet wat erachter staat in een schermindeling"
+        value={background === null}
+        onChange={(none) => set({ background: none ? null : '#16324f' })}
+      />
+      <Choice
+        label="Taal"
+        value={language}
+        options={appLanguageSchema.options.map((value) => [value, LANGUAGES[value]])}
+        onChange={(value) => set({ language: value })}
+      />
+    </fieldset>
   );
 }
 
@@ -134,12 +197,7 @@ function Preview({ draft, feed }: { draft: AppDraft; feed: AppDetail['feed'] }) 
           ? 'Op een liggend en op een staand scherm. Zijn de letters te klein, verdeel de kaart dan over meer apps.'
           : 'Op een heel scherm, en in een smalle zone van een schermindeling.'}
       </small>
-      {feed?.problem && (
-        <p role="alert">
-          {FEED_PROBLEM_TEXTS[feed.problem]}
-          {feed.data && ' Schermen tonen intussen de laatste gegevens.'}
-        </p>
-      )}
+      <Problem feed={feed} />
     </section>
   );
 }
@@ -268,6 +326,16 @@ function Settings({ app, set, draft, change }: SettingsProps) {
       );
     case 'menu':
       return <MenuSettings settings={app.settings} set={set} />;
+    case 'webpage':
+      return <WebPageSettings settings={app.settings} set={set} />;
+    case 'stream':
+      return <StreamSettings settings={app.settings} set={set} />;
+    case 'camera':
+      return <CameraSettings settings={app.settings} set={set} />;
+    case 'radio':
+      return <RadioSettings settings={app.settings} set={set} />;
+    case 'music':
+      return <MusicSettings settings={app.settings} set={set} />;
   }
 }
 
@@ -561,18 +629,26 @@ function Color({ label, value, onChange }: FieldProps<string>) {
   );
 }
 
-function Amount({ label, value, max, onChange }: FieldProps<number> & { max: number }) {
+export function Amount({
+  label,
+  value,
+  min = 1,
+  max,
+  hint,
+  onChange,
+}: FieldProps<number> & { min?: number; max: number; hint?: string }) {
   return (
     <label>
       {label}
       <input
         type="number"
-        min={1}
+        min={min}
         max={max}
         required
         value={Number.isNaN(value) ? '' : value}
         onChange={({ target }) => onChange(target.valueAsNumber)}
       />
+      {hint && <small>{hint}</small>}
     </label>
   );
 }

@@ -220,12 +220,13 @@ export const REJECTION_TEXTS: Record<RejectionReason, string> = {
   unsupported_type: 'Dit soort bestand kan DSignOS niet lezen, ook al lijkt de naam erop.',
   damaged: 'Het bestand is beschadigd of onvolledig.',
   too_large:
-    'Het bestand is te groot: een afbeelding mag 25 MB zijn, een document 50 MB en een video 1 GB.',
+    'Het bestand is te groot: een afbeelding mag 25 MB zijn, een document 50 MB, muziek 200 MB en een video 1 GB.',
   image_dimensions: 'De afbeelding is te groot: maximaal 8192 pixels per zijde en 50 megapixel.',
   video_codec: 'In dit bestand zit geen video die DSignOS kan lezen.',
   video_dimensions: 'De resolutie is te hoog: maximaal 7680 × 4320.',
   video_frame_rate: 'De video heeft te veel beelden per seconde: maximaal 60.',
   video_too_long: 'De video duurt te lang: maximaal een uur.',
+  audio_too_long: 'Dit bestand duurt te lang: maximaal vier uur.',
   malware: 'De virusscanner heeft iets gevonden in dit bestand.',
   duplicate: 'Dit bestand staat al in de bibliotheek.',
   storage_full: 'Na het omzetten is er niet genoeg opslag meer. Verwijder eerst andere media.',
@@ -250,6 +251,11 @@ export const APP_LABELS: Record<AppType, string> = {
   weather: 'Weer',
   agenda: 'Agenda',
   menu: 'Menukaart of prijslijst',
+  webpage: 'Webpagina',
+  stream: 'Livestream',
+  camera: 'Camera of decoder',
+  radio: 'Radio',
+  music: 'Eigen muziek',
 };
 
 export const APP_DESCRIPTIONS: Record<AppType, string> = {
@@ -262,6 +268,11 @@ export const APP_DESCRIPTIONS: Record<AppType, string> = {
   weather: 'Het weer van nu, de komende uren of de komende dagen.',
   agenda: 'Wat er op je Google- of Outlook-agenda staat.',
   menu: 'Je producten met hun prijzen, allergenen en acties.',
+  webpage: 'Een pagina van het internet, zoals je eigen website of een online presentatie.',
+  stream: 'Live beeld van een HLS-adres, dat meestal eindigt op .m3u8.',
+  camera: 'Beeld van een webcam, of van een decoder via een HDMI-naar-USB-stick in de player.',
+  radio: 'Internetradio als achtergrondmuziek.',
+  music: 'Je eigen muziekbestanden als achtergrondmuziek, ook zonder internet.',
 };
 
 export const ALLERGEN_LABELS: Record<Allergen, string> = {
@@ -315,6 +326,14 @@ export const FEED_PROBLEM_TEXTS: Record<FeedProblem, string> = {
     'Op dit adres staat geen agenda. Kopieer het adres in iCal-formaat, dat meestal eindigt op .ics.',
   too_large: 'Deze agenda is te groot om te lezen.',
   not_configured: 'Het weer is op deze server nog niet ingeschakeld. Vraag het aan de beheerder.',
+  no_embedding:
+    'Deze website staat niet toe dat andere pagina’s haar tonen. Op een scherm blijft ze dus leeg. Vraag de maker naar een adres om in te sluiten.',
+  no_sharing:
+    'Deze stream mag alleen op de website van de maker spelen. Op een scherm werkt hij niet. Vraag de maker om hem open te zetten (CORS).',
+  not_a_stream:
+    'Op dit adres staat geen HLS-stream. Zo’n adres eindigt meestal op .m3u8. Een gewone pagina met een speler voeg je toe als webpagina.',
+  not_audio:
+    'Op dit adres staat geen radio. Zoek het adres van de stream zelf, en niet dat van de website van de zender.',
 };
 
 export const ORIENTATION_LABELS: Record<Orientation, string> = {
@@ -340,6 +359,7 @@ export const USAGE_LABELS: Record<Usage['type'], string> = {
   player: 'teruggezet scherm',
   campaign: 'reclamecampagne',
   brand: 'huisstijl',
+  app: 'app',
 };
 
 export const SHAPE_LABELS: Record<ShapeElement['shape'], string> = {
