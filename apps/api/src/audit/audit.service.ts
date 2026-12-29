@@ -113,6 +113,8 @@ export type AuditAction =
   | 'invoice.renewed'
   | 'invoice.sent'
   | 'invoice.test_deleted'
+  | 'api_key.created'
+  | 'api_key.revoked'
   | 'support.started'
   | 'support.ended'
   | 'support.request';
@@ -121,6 +123,8 @@ export type AuditAction =
 export interface Actor {
   userId?: string | null;
   playerId?: string;
+  /** The key with which this user does it. */
+  apiKeyId?: string;
   tenantId: string | null;
   supportReason?: string | null;
 }
@@ -144,6 +148,7 @@ export class AuditService {
         tenantId: actor.tenantId,
         actorUserId: actor.userId ?? null,
         actorPlayerId: actor.playerId ?? null,
+        actorApiKeyId: actor.apiKeyId ?? null,
         supportReason: actor.supportReason ?? null,
         action: event.action,
         resourceType: event.resourceType,
@@ -167,6 +172,7 @@ export class AuditService {
         id: row.id.toString(),
         actorUserId: row.actorUserId,
         actorPlayerId: row.actorPlayerId,
+        actorApiKeyId: row.actorApiKeyId,
         action: row.action,
         resourceType: row.resourceType,
         resourceId: row.resourceId,

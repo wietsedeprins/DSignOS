@@ -1,8 +1,8 @@
 'use client';
 
-import type { Brand, ShapeElement, TextElement } from '@dsignos/contracts';
+import { type Brand, readableOn, type ShapeElement, type TextElement } from '@dsignos/contracts';
 import { ALIGN_LABELS, SHAPE_LABELS, VERTICAL_LABELS } from '../lib/labels';
-import { readableOn } from '../lib/layouts';
+import { TextHelp } from './ai';
 import { NumberInput } from './number-input';
 import { ColorField, FontField } from './style-fields';
 
@@ -29,6 +29,9 @@ export function TextFields({ text, brand, locked, onChange }: TextProps) {
           onChange={({ target }) => change({ text: target.value })}
         />
       </label>
+      {!locked.words && (
+        <TextHelp text={text.text} maxLength={1000} onUse={(better) => change({ text: better })} />
+      )}
       <FontField
         label="Lettertype"
         value={text.font}

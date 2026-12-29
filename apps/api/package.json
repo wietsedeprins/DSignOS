@@ -13,12 +13,14 @@
     "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
     "@dsignos/billing": "workspace:*",
     "@dsignos/contracts": "workspace:*",
     "@dsignos/database": "workspace:*",
     "@dsignos/player-protocol": "workspace:*",
     "@dsignos/scheduling": "workspace:*",
     "@dsignos/server-kit": "workspace:*",
+    "@modelcontextprotocol/server": "2.6.0",
     "@nestjs/common": "^12.7.6",
     "@nestjs/core": "^12.7.6",
     "@nestjs/platform-express": "^12.7.6",
@@ -30,6 +32,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
     "@nestjs/testing": "^12.7.6",
     "@types/express": "^5.0.6",
     "@types/pg": "^8.23.1",

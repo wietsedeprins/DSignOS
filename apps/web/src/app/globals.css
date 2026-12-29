@@ -1354,3 +1354,35 @@ li .app-browse {
 .tracks li[data-kind='image'] {
   grid-template-columns: 5rem 1fr auto auto;
 }
+
+.ai {
+  margin: 0.75rem 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed var(--line);
+  border-radius: 0.5rem;
+}
+
+.ai summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.ai .actions {
+  margin: 0.75rem 0;
+}
+
+.ai select {
+  width: auto;
+}
+
+.ai blockquote {
+  margin: 0.75rem 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--accent);
+  white-space: pre-line;
+}
+
+.stack {
+  display: grid;
+  gap: 1rem;
+}

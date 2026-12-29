@@ -13,6 +13,7 @@ import { useCallback, useState } from 'react';
 import { ApiForm } from '../../../../../components/api-form';
 import { useBrand } from '../../../../../components/brand';
 import { DesignThumbnail } from '../../../../../components/layout-canvas';
+import { ProposeLayout } from '../../../../../components/layout-proposal';
 import { NumberInput } from '../../../../../components/number-input';
 import { Loaded, useResource } from '../../../../../components/resource';
 import { useTenant } from '../../../../../components/tenant';
@@ -144,6 +145,11 @@ function Start({ brand, own }: { brand: Brand; own: Layout[] }) {
           )}
         </ApiForm>
       </div>
+      <ProposeLayout
+        onUse={({ name: proposed, ...design }) =>
+          open('/layouts', toBody(name.trim() || proposed, design))
+        }
+      />
       <section>
         <div className="heading">
           <h2>Of begin met een sjabloon</h2>

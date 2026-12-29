@@ -30,6 +30,10 @@ export async function buildOpenApiDocument(): Promise<OpenAPIObject> {
       },
       'player',
     )
+    .addBearerAuth(
+      { type: 'http', scheme: 'bearer', description: 'A key from POST /api-keys.' },
+      'api-key',
+    )
     .build();
   return SwaggerModule.createDocument(app, config);
 }

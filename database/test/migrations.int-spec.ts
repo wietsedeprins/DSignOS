@@ -592,3 +592,42 @@ describe('the migration to touch and screens in sync', () => {
     }
   });
 });
+
+describe('keys and AI requests', () => {
+  it('are limited to what the API knows, and a key leaves with its member', async () => {
+    const own = await createTemporaryDatabase();
+    await own.prisma('migrate', 'deploy');
+    const client = new pg.Client({ connectionString: own.url });
+    await client.connect();
+    try {
+      await client.query(`INSERT INTO tenants (name, slug) VALUES ('A', 'a'), ('B', 'b');
+        INSERT INTO users (email, display_name, password_hash) VALUES ('a@example.test', 'A', 'x');
+        INSERT INTO tenant_memberships (tenant_id, user_id, role)
+          SELECT t.id, u.id, 'owner' FROM tenants t, users u WHERE t.slug = 'a'`);
+      const key = (slug: string, access: string, hash = access) =>
+        client.query(
+          `INSERT INTO api_keys (tenant_id, user_id, name, access, key_hash, ending, expires_at)
+           SELECT t.id, u.id, 'K', $2, $3, 'abcd', now() FROM tenants t, users u WHERE t.slug = $1`,
+          [slug, access, hash],
+        );
+      await expect(key('a', 'owner')).rejects.toThrow('api_keys_access_check');
+      await expect(key('b', 'read')).rejects.toThrow('api_keys_tenant_id_user_id_fkey');
+      await key('a', 'read');
+      await expect(key('a', 'operate', 'read')).rejects.toThrow('api_keys_key_hash_key');
+      const request = (kind: string, status: string, tokens: number) =>
+        client.query(
+          `INSERT INTO ai_requests (tenant_id, kind, status, input_tokens)
+           SELECT id, $1, $2, $3 FROM tenants WHERE slug = 'a'`,
+          [kind, status, tokens],
+        );
+      await expect(request('chat', 'done', 1)).rejects.toThrow('ai_requests_kind_check');
+      await expect(request('text', 'lost', 1)).rejects.toThrow('ai_requests_status_check');
+      await expect(request('text', 'done', -1)).rejects.toThrow('ai_requests_tokens_check');
+      await client.query('DELETE FROM tenant_memberships');
+      expect((await client.query('SELECT 1 FROM api_keys')).rowCount).toBe(0);
+    } finally {
+      await client.end();
+      await own.drop();
+    }
+  });
+});

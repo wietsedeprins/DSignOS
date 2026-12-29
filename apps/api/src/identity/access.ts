@@ -16,7 +16,8 @@ export type AccessPolicy =
   | { kind: 'authenticated' }
   | { kind: 'platform'; roles: PlatformRole[] }
   | { kind: 'tenant'; permission: Permission }
-  | { kind: 'player' };
+  | { kind: 'player' }
+  | { kind: 'api-key' };
 
 const policy = (value: AccessPolicy) =>
   applyDecorators(SetMetadata(ACCESS_POLICY, value), ApiCookieAuth('dsignos_access'));
@@ -42,6 +43,13 @@ export const RequirePlayer = () =>
     ApiBearerAuth('player'),
   );
 
+/** Other software of a customer, with a key. It enters the tenant of that key, whatever it says. */
+export const RequireApiKey = () =>
+  applyDecorators(
+    SetMetadata(ACCESS_POLICY, { kind: 'api-key' } satisfies AccessPolicy),
+    ApiBearerAuth('api-key'),
+  );
+
 /** The tenant that AccessGuard has verified. Queries on tenant data must use this tenantId. */
 export interface TenantContext {
   tenantId: string;
@@ -51,6 +59,8 @@ export interface TenantContext {
   /** For the few cases where a route needs more than it declares, depending on the data. */
   permissions: readonly Permission[];
   supportReason: string | null;
+  /** Set when a key of this user is used, and not the dashboard. */
+  apiKeyId?: string;
 }
 
 /** The player that AccessGuard has verified, with the tenant that it belongs to. */

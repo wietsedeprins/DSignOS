@@ -54,6 +54,8 @@ model Tenant {
   subscriptions   Subscription[]
   rentalContracts RentalContract[]
   invoices        Invoice[]
+  apiKeys         ApiKey[]
+  aiRequests      AiRequest[]
 
   @@map("tenants")
 }
@@ -93,6 +95,8 @@ model TenantMembership {
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  apiKeys ApiKey[]
 
   @@id([tenantId, userId])
   @@index([userId])
@@ -1273,6 +1277,8 @@ model AuditLog {
   tenantId      String?  @map("tenant_id") @db.Uuid
   actorUserId   String?  @map("actor_user_id") @db.Uuid
   actorPlayerId String?  @map("actor_player_id") @db.Uuid
+  /// The key with which `actorUserId` did this. Kept when the key is gone.
+  actorApiKeyId String?  @map("actor_api_key_id") @db.Uuid
   action        String
   resourceType  String   @map("resource_type")
   resourceId    String?  @map("resource_id") @db.Uuid
@@ -1326,4 +1332,46 @@ model TriggerTarget {
   @@index([tenantId, playerId])
   @@index([tenantId, screenGroupId])
   @@map("trigger_targets")
+}
+
+/// Lets an assistant or other software in, with at most the rights of the member who made it. The key
+/// goes with the membership.
+model ApiKey {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  name       String
+  access     String
+  /// Only the hash is stored.
+  keyHash    String    @unique @map("key_hash")
+  /// The last characters, to recognise it.
+  ending     String
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant     Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  membership TenantMembership @relation(fields: [tenantId, userId], references: [tenantId, userId], onDelete: Cascade)
+
+  @@index([tenantId, userId])
+  @@map("api_keys")
+}
+
+/// One question to the AI provider, to count and to know what it costs. Never what was asked.
+model AiRequest {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  kind         String
+  /// running, done, or failed. One that failed without an answer does not count for the limit.
+  status       String   @default("running")
+  model        String?
+  inputTokens  Int      @default(0) @map("input_tokens")
+  outputTokens Int      @default(0) @map("output_tokens")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@index([createdAt])
+  @@map("ai_requests")
 }

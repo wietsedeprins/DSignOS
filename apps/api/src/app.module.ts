@@ -13,6 +13,16 @@ import { PlacementsService } from './ads/placements.service.js';
 import { ReportsController } from './ads/reports.controller.js';
 import { ReportsService } from './ads/reports.service.js';
 import { ScreenAdsService } from './ads/screen-ads.service.js';
+import { AiController } from './ai/ai.controller.js';
+import { AI_PROVIDER } from './ai/ai-provider.js';
+import { AiService } from './ai/ai.service.js';
+import { ClaudeProvider } from './ai/claude.js';
+import { LayoutWriter } from './ai/layout-writer.service.js';
+import { PlatformAiController } from './ai/platform-ai.controller.js';
+import { TextWriter } from './ai/text-writer.service.js';
+import { ApiKeyAccessService } from './api-keys/api-key-access.service.js';
+import { ApiKeysController } from './api-keys/api-keys.controller.js';
+import { ApiKeysService } from './api-keys/api-keys.service.js';
 import { AuditController } from './audit/audit.controller.js';
 import { BillingController } from './billing/billing.controller.js';
 import { BillingService } from './billing/billing.service.js';
@@ -35,6 +45,8 @@ import { AccessGuard } from './identity/access.guard.js';
 import { AuthController } from './identity/auth.controller.js';
 import { FoldersController } from './media/folders.controller.js';
 import { FoldersService } from './media/folders.service.js';
+import { McpController } from './mcp/mcp.controller.js';
+import { ToolsService } from './mcp/tools.service.js';
 import { MediaController } from './media/media.controller.js';
 import { MediaService } from './media/media.service.js';
 import { PhotosController } from './media/photos.controller.js';
@@ -108,10 +120,14 @@ export class AppModule {
         AdvertisersController,
         CampaignsController,
         ReportsController,
+        AiController,
+        ApiKeysController,
+        McpController,
         AuditController,
         PlatformController,
         BillingController,
         PlatformBillingController,
+        PlatformAiController,
       ],
       providers: [
         { provide: APP_GUARD, useClass: AccessGuard },
@@ -156,6 +172,17 @@ export class AppModule {
         BillingService,
         InvoicesService,
         { provide: INVOICE_PROVIDER, useFactory: () => createInvoiceProvider(env) },
+        AiService,
+        LayoutWriter,
+        TextWriter,
+        {
+          provide: AI_PROVIDER,
+          useFactory: () =>
+            env.ANTHROPIC_API_KEY ? new ClaudeProvider(env.ANTHROPIC_API_KEY) : null,
+        },
+        ApiKeysService,
+        ApiKeyAccessService,
+        ToolsService,
       ],
     };
   }

@@ -26,3 +26,8 @@ it('refuses a dashboard without https in production, where cookies must be Secur
   expect(apiEnvSchema.safeParse(insecure).success).toBe(false);
   expect(apiEnvSchema.safeParse({ ...insecure, NODE_ENV: 'development' }).success).toBe(true);
 });
+
+it('has no AI without a key, and a limit for each customer', () => {
+  expect(apiEnvSchema.parse(valid)).toMatchObject({ AI_MONTHLY_REQUESTS: 200 });
+  expect(apiEnvSchema.safeParse({ ...valid, AI_MONTHLY_REQUESTS: '-1' }).success).toBe(false);
+});

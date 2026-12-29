@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { createContext, type ReactNode, useCallback, useContext, useEffect } from 'react';
 import { callApi } from '../lib/api';
 import { openTenant, type TenantAccess } from '../lib/tenant-access';
+import { AiAccess } from './ai';
 import { ConfirmButton } from './confirm-button';
 import { Loaded, useResource } from './resource';
 import { useSession } from './session';
@@ -50,7 +51,9 @@ export function TenantShell({ tenantId, children }: { tenantId: string; children
             {access.support && <SupportBanner support={access.support} onEnd={reload} />}
             <p className="eyebrow">{access.tenant.name}</p>
             <TenantNav />
-            {children}
+            <AiAccess tenantId={tenantId} allowed={access.permissions.includes('content:manage')}>
+              {children}
+            </AiAccess>
           </TenantContext>
         ) : (
           <SupportForm tenantId={tenantId} onStarted={reload} />
@@ -125,6 +128,8 @@ function TenantNav() {
         tab(`${base}/planning`, 'Planning', pathname.startsWith(`${base}/planning`))}
       {can('ads:read') && tab(`${base}/reclame`, 'Reclame', pathname.startsWith(`${base}/reclame`))}
       {can('members:read') && tab(`${base}/leden`, 'Leden', pathname.startsWith(`${base}/leden`))}
+      {can('api-keys:manage') &&
+        tab(`${base}/koppelingen`, 'Koppelingen', pathname.startsWith(`${base}/koppelingen`))}
       {can('billing:read') &&
         tab(`${base}/facturatie`, 'Facturatie', pathname.startsWith(`${base}/facturatie`))}
     </nav>

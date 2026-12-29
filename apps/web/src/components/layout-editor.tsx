@@ -19,13 +19,15 @@ import {
   pageSchema,
   type Playlist,
   playlistSchema,
+  readableOn,
   type Zone,
 } from '@dsignos/contracts';
 import Link from 'next/link';
 import { type KeyboardEvent, type PointerEvent, useCallback, useRef, useState } from 'react';
 import { callApi, fetchAll } from '../lib/api';
 import { APP_LABELS, byName, LOCK_LABELS, ORIENTATION_LABELS } from '../lib/labels';
-import { orientationOf, readableOn, type Size, toSaveZones } from '../lib/layouts';
+import { orientationOf, type Size, toSaveZones } from '../lib/layouts';
+import { TranslateAll } from './ai';
 import { ShapeFields, TextFields } from './element-fields';
 import { frameOf, LayoutPreview, placeOf, ZoneView } from './layout-canvas';
 import { MediaPicker } from './media-picker';
@@ -109,6 +111,20 @@ export function LayoutEditor({ layout, brand, path, onChange }: Props) {
         return { ...next, ...fitOnCanvas(next, size) };
       }),
     );
+  const translatable = zones.flatMap((it) =>
+    it.content?.type === 'text' && lockOf(it) !== 'all' ? [it.content.text] : [],
+  );
+  const translate = (translated: Map<string, string>) => {
+    // From what is there now, because somebody can go on working while the AI is busy.
+    setZones((now) =>
+      now.map((it) => {
+        if (it.content?.type !== 'text' || lockOf(it) === 'all') return it;
+        const text = translated.get(it.content.text) ?? it.content.text;
+        return { ...it, content: { ...it.content, text } };
+      }),
+    );
+    setDirty(true);
+  };
   const reorder = (to: number) => {
     const next = [...zones];
     next.splice(to, 0, ...next.splice(selected, 1));
@@ -200,6 +216,7 @@ export function LayoutEditor({ layout, brand, path, onChange }: Props) {
               Vorm toevoegen
             </button>
           </div>
+          <TranslateAll texts={translatable} maxLength={1000} onUse={translate} />
           <ColorField
             label="Achtergrond"
             value={background}

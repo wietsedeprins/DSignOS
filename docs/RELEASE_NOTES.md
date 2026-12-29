@@ -1,5 +1,29 @@
 # Release notes
 
+## 0.15: hulp van AI (sprint 18)
+
+### Nieuw
+
+- **Beschrijf je scherm** bij een nieuwe schermindeling: de AI maakt een voorstel in je huisstijl. Je bekijkt het eerst, en bewaart het alleen als het goed is.
+- **Hulp bij teksten**: verbeteren, inkorten of vertalen naar het Nederlands, Frans, Duits, Engels, Spaans of Italiaans. Je kunt ook alle teksten van een schermindeling in één keer vertalen. Staan er na afloop andere cijfers in, dan waarschuwt het dashboard.
+- **Schermen bedienen via je eigen AI-assistent**: maak bij Koppelingen een sleutel, en vraag je assistent om iets te tonen, iets in te plannen of een product op uitverkocht te zetten. Je kiest per sleutel of de assistent alleen mag kijken of ook bedienen.
+- **AI-verbruik** bij Facturatie, voor de platformbeheerder: hoeveel elke klant vroeg.
+
+### Bijwerken van 0.14
+
+1. Werk bij zoals altijd. Er is één migratie. De players hoeven niet mee.
+2. Wil je de hulp bij ontwerpen en teksten, maak dan een sleutel aan op [platform.claude.com](https://platform.claude.com) en zet die als `ANTHROPIC_API_KEY` in `.env`. Dit kost geld per gebruik, dus stel daar ook een uitgavenlimiet in. Zonder sleutel zie je er niets van, en werkt al de rest. Een assistent koppelen kan ook zonder deze sleutel.
+3. Elke klant kan 200 keer per maand iets vragen. Pas dat aan met `AI_MONTHLY_REQUESTS`.
+4. Neem Anthropic op in je verwerkersovereenkomst en privacyverklaring voor je dit aan klanten geeft. Het bewaart aanvragen 30 dagen.
+
+### Bekende beperkingen
+
+- Nog niet getest met een echte sleutel van Anthropic, en niet met een echte assistent zoals Claude. Wel getest: alles eromheen, met nagebootste antwoorden en met de officiële testsoftware voor assistenten.
+- De AI kan zich vergissen. Kijk prijzen, uren en vertalingen altijd na. Ze kiest geen foto's en schrijft geen allergenen.
+- Een assistent moet een vaste sleutel in een header kunnen sturen. Assistenten die alleen met een aanmeldscherm (OAuth) werken, kunnen nog niet koppelen.
+- Een assistent op internet bereikt je server alleen op een openbaar https-adres, en dus niet op een adres in je eigen netwerk.
+- Een assistent kan geen noodbericht tonen, geen inhoud maken of verwijderen, en niet bij leden, reclame of facturen.
+
 ## 0.14: aanraken en samenspelen (sprint 17)
 
 ### Nieuw

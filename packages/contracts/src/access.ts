@@ -37,6 +37,8 @@ export const permissionSchema = z.enum([
   /** Who the invoices go to. */
   'billing:manage',
   'audit:read',
+  /** Keys that let an assistant or other software in. */
+  'api-keys:manage',
 ]);
 export type Permission = z.infer<typeof permissionSchema>;
 
@@ -65,12 +67,13 @@ export const ROLE_PERMISSIONS: Readonly<Record<TenantRole, readonly Permission[]
 
 /**
  * What platform staff may do in support mode. Managing members is left out on purpose: staff could
- * otherwise make themselves a permanent member and outlive the support session. Approving
+ * otherwise make themselves a permanent member and outlive the support session. An API key would
+ * outlive it too. Approving
  * advertisements is left out too: a customer decides that without DSignOS (ADR-042).
  */
 export const SUPPORT_PERMISSIONS: Readonly<Record<PlatformRole, readonly Permission[]>> = {
   platform_admin: ALL.filter(
-    (permission) => permission !== 'members:manage' && permission !== 'ads:approve',
+    (permission) => !['members:manage', 'ads:approve', 'api-keys:manage'].includes(permission),
   ),
   support_agent: [...READ_CONTENT, 'members:read', 'audit:read'],
   user: [],

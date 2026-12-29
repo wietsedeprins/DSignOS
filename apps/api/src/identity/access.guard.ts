@@ -18,6 +18,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { z } from 'zod';
+import { ApiKeyAccessService } from '../api-keys/api-key-access.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { DATABASE } from '../database.js';
 import { API_ENV, type ApiEnv } from '../env.js';
@@ -44,6 +45,7 @@ export class AccessGuard implements CanActivate {
     private readonly sessions: SessionsService,
     private readonly audit: AuditService,
     private readonly players: PlayerCredentials,
+    private readonly apiKeys: ApiKeyAccessService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -60,10 +62,21 @@ export class AccessGuard implements CanActivate {
     if (!policy) throw new ForbiddenException();
 
     if (policy.kind === 'player') {
-      const credential = /^Bearer (\S+)$/i.exec(request.headers.authorization ?? '')?.[1];
+      const credential = bearerOf(request);
       const player = credential ? await this.players.authenticate(credential) : null;
       if (!player) throw new UnauthorizedException('This player is not paired.');
       request.player = player;
+      return true;
+    }
+    if (policy.kind === 'api-key') {
+      const key = bearerOf(request);
+      const tenant = key ? await this.apiKeys.authenticate(key) : null;
+      if (!tenant) {
+        // What the standard for HTTP asks, and how an assistant learns that a key is needed.
+        request.res?.setHeader('WWW-Authenticate', 'Bearer');
+        throw new UnauthorizedException('This key does not exist, or not any more.');
+      }
+      request.tenant = tenant;
       return true;
     }
 
@@ -146,6 +159,9 @@ export class AccessGuard implements CanActivate {
     return tenant;
   }
 }
+
+const bearerOf = ({ headers }: RequestWithAccess): string | undefined =>
+  /^Bearer (\S+)$/i.exec(headers.authorization ?? '')?.[1];
 
 /** A password alone never opens the platform or the data of a customer to staff. */
 function requireSecondStep(user: AuthenticatedUser): void {

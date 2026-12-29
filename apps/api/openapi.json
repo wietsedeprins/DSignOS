@@ -195,7 +195,8 @@
                                 "ads:approve",
                                 "billing:read",
                                 "billing:manage",
-                                "audit:read"
+                                "audit:read",
+                                "api-keys:manage"
                               ]
                             }
                           }
@@ -47011,6 +47012,3114 @@
         ]
       }
     },
+    "/api/v1/ai": {
+      "get": {
+        "operationId": "AiController_status",
+        "parameters": [
+          {
+            "name": "X-Tenant-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "usedThisMonth": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "monthlyLimit": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "available",
+                    "usedThisMonth",
+                    "monthlyLimit"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "dsignos_access": []
+          }
+        ],
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/layouts": {
+      "post": {
+        "operationId": "AiController_describeLayout",
+        "parameters": [
+          {
+            "name": "X-Tenant-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 1000
+                  },
+                  "width": {
+                    "type": "integer",
+                    "minimum": 320,
+                    "maximum": 7680
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 320,
+                    "maximum": 7680
+                  }
+                },
+                "required": [
+                  "description",
+                  "width",
+                  "height"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A proposal. To keep it, send it to POST /layouts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "width": {
+                      "type": "integer",
+                      "minimum": 320,
+                      "maximum": 7680
+                    },
+                    "height": {
+                      "type": "integer",
+                      "minimum": 320,
+                      "maximum": 7680
+                    },
+                    "background": {
+                      "type": "string"
+                    },
+                    "zones": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "x": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "y": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "width": {
+                            "type": "integer",
+                            "minimum": 2,
+                            "maximum": 9007199254740991
+                          },
+                          "height": {
+                            "type": "integer",
+                            "minimum": 2,
+                            "maximum": 9007199254740991
+                          },
+                          "fit": {
+                            "type": "string",
+                            "enum": [
+                              "contain",
+                              "cover"
+                            ]
+                          },
+                          "lock": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "place",
+                              "all"
+                            ]
+                          },
+                          "action": {
+                            "nullable": true,
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "show"
+                                    ]
+                                  },
+                                  "content": {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "enum": [
+                                          "playlist",
+                                          "layout"
+                                        ]
+                                      },
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "isPublished": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "id",
+                                      "name",
+                                      "isPublished"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "content"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "back"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "type"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "home"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "type"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "content": {
+                            "nullable": true,
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "media"
+                                    ]
+                                  },
+                                  "media": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "tags": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "status": {
+                                        "type": "string",
+                                        "enum": [
+                                          "uploading",
+                                          "processing",
+                                          "ready",
+                                          "rejected",
+                                          "failed"
+                                        ]
+                                      },
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "image",
+                                          "video",
+                                          "audio",
+                                          "document",
+                                          "font"
+                                        ]
+                                      },
+                                      "mimeType": {
+                                        "type": "string",
+                                        "enum": [
+                                          "image/jpeg",
+                                          "image/png",
+                                          "image/webp",
+                                          "image/gif",
+                                          "image/avif",
+                                          "image/tiff",
+                                          "image/svg+xml",
+                                          "video/mp4",
+                                          "video/quicktime",
+                                          "video/webm",
+                                          "video/x-matroska",
+                                          "video/x-msvideo",
+                                          "video/x-ms-wmv",
+                                          "video/mpeg",
+                                          "audio/mpeg",
+                                          "audio/mp4",
+                                          "audio/aac",
+                                          "audio/wav",
+                                          "audio/flac",
+                                          "audio/ogg",
+                                          "application/pdf",
+                                          "application/msword",
+                                          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                                          "application/vnd.ms-excel",
+                                          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                          "application/vnd.ms-powerpoint",
+                                          "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                                          "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
+                                          "application/vnd.oasis.opendocument.text",
+                                          "application/vnd.oasis.opendocument.spreadsheet",
+                                          "application/vnd.oasis.opendocument.presentation",
+                                          "font/woff2",
+                                          "font/woff",
+                                          "font/ttf",
+                                          "font/otf"
+                                        ]
+                                      },
+                                      "sizeBytes": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "width": {
+                                        "nullable": true,
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "height": {
+                                        "nullable": true,
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "durationMs": {
+                                        "nullable": true,
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "rejectionReason": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "enum": [
+                                          "unsupported_type",
+                                          "damaged",
+                                          "too_large",
+                                          "image_dimensions",
+                                          "video_codec",
+                                          "video_dimensions",
+                                          "video_frame_rate",
+                                          "video_too_long",
+                                          "audio_too_long",
+                                          "malware",
+                                          "duplicate",
+                                          "storage_full",
+                                          "too_many_pages",
+                                          "document_locked",
+                                          "documents_off"
+                                        ]
+                                      },
+                                      "duplicateOfId": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "archivedAt": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      },
+                                      "folderId": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "when": {
+                                        "nullable": true,
+                                        "type": "object",
+                                        "properties": {
+                                          "weekdays": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "startTime": {
+                                            "type": "string"
+                                          },
+                                          "endTime": {
+                                            "type": "string"
+                                          },
+                                          "firstDate": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          },
+                                          "lastDate": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "weekdays",
+                                          "startTime",
+                                          "endTime",
+                                          "firstDate",
+                                          "lastDate"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "thumbnailUrl": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "format": "uri"
+                                      },
+                                      "createdAt": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "name",
+                                      "tags",
+                                      "status",
+                                      "kind",
+                                      "mimeType",
+                                      "sizeBytes",
+                                      "width",
+                                      "height",
+                                      "durationMs",
+                                      "rejectionReason",
+                                      "duplicateOfId",
+                                      "archivedAt",
+                                      "folderId",
+                                      "when",
+                                      "thumbnailUrl",
+                                      "createdAt"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "media"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "playlist"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "cover": {
+                                    "nullable": true,
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "tags": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "status": {
+                                        "type": "string",
+                                        "enum": [
+                                          "uploading",
+                                          "processing",
+                                          "ready",
+                                          "rejected",
+                                          "failed"
+                                        ]
+                                      },
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "image",
+                                          "video",
+                                          "audio",
+                                          "document",
+                                          "font"
+                                        ]
+                                      },
+                                      "mimeType": {
+                                        "type": "string",
+                                        "enum": [
+                                          "image/jpeg",
+                                          "image/png",
+                                          "image/webp",
+                                          "image/gif",
+                                          "image/avif",
+                                          "image/tiff",
+                                          "image/svg+xml",
+                                          "video/mp4",
+                                          "video/quicktime",
+                                          "video/webm",
+                                          "video/x-matroska",
+                                          "video/x-msvideo",
+                                          "video/x-ms-wmv",
+                                          "video/mpeg",
+                                          "audio/mpeg",
+                                          "audio/mp4",
+                                          "audio/aac",
+                                          "audio/wav",
+                                          "audio/flac",
+                                          "audio/ogg",
+                                          "application/pdf",
+                                          "application/msword",
+                                          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                                          "application/vnd.ms-excel",
+                                          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                          "application/vnd.ms-powerpoint",
+                                          "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                                          "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
+                                          "application/vnd.oasis.opendocument.text",
+                                          "application/vnd.oasis.opendocument.spreadsheet",
+                                          "application/vnd.oasis.opendocument.presentation",
+                                          "font/woff2",
+                                          "font/woff",
+                                          "font/ttf",
+                                          "font/otf"
+                                        ]
+                                      },
+                                      "sizeBytes": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "width": {
+                                        "nullable": true,
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "height": {
+                                        "nullable": true,
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "durationMs": {
+                                        "nullable": true,
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "rejectionReason": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "enum": [
+                                          "unsupported_type",
+                                          "damaged",
+                                          "too_large",
+                                          "image_dimensions",
+                                          "video_codec",
+                                          "video_dimensions",
+                                          "video_frame_rate",
+                                          "video_too_long",
+                                          "audio_too_long",
+                                          "malware",
+                                          "duplicate",
+                                          "storage_full",
+                                          "too_many_pages",
+                                          "document_locked",
+                                          "documents_off"
+                                        ]
+                                      },
+                                      "duplicateOfId": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "archivedAt": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      },
+                                      "folderId": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "when": {
+                                        "nullable": true,
+                                        "type": "object",
+                                        "properties": {
+                                          "weekdays": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "startTime": {
+                                            "type": "string"
+                                          },
+                                          "endTime": {
+                                            "type": "string"
+                                          },
+                                          "firstDate": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          },
+                                          "lastDate": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "weekdays",
+                                          "startTime",
+                                          "endTime",
+                                          "firstDate",
+                                          "lastDate"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "thumbnailUrl": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "format": "uri"
+                                      },
+                                      "createdAt": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "name",
+                                      "tags",
+                                      "status",
+                                      "kind",
+                                      "mimeType",
+                                      "sizeBytes",
+                                      "width",
+                                      "height",
+                                      "durationMs",
+                                      "rejectionReason",
+                                      "duplicateOfId",
+                                      "archivedAt",
+                                      "folderId",
+                                      "when",
+                                      "thumbnailUrl",
+                                      "createdAt"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "id",
+                                  "name",
+                                  "cover"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "app"
+                                    ]
+                                  },
+                                  "app": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "app": {
+                                        "oneOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "clock"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "language": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "nl",
+                                                      "fr",
+                                                      "de",
+                                                      "en"
+                                                    ]
+                                                  },
+                                                  "color": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "accent": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "background": {
+                                                    "nullable": true,
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "face": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "digital",
+                                                      "analog"
+                                                    ]
+                                                  },
+                                                  "show": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "time",
+                                                      "date",
+                                                      "both"
+                                                    ]
+                                                  },
+                                                  "seconds": {
+                                                    "type": "boolean"
+                                                  },
+                                                  "timezone": {
+                                                    "nullable": true,
+                                                    "type": "string",
+                                                    "maxLength": 64
+                                                  },
+                                                  "title": {
+                                                    "type": "string",
+                                                    "maxLength": 80
+                                                  }
+                                                },
+                                                "required": [
+                                                  "language",
+                                                  "color",
+                                                  "accent",
+                                                  "background",
+                                                  "face",
+                                                  "show",
+                                                  "seconds",
+                                                  "timezone",
+                                                  "title"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "countdown"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "language": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "nl",
+                                                      "fr",
+                                                      "de",
+                                                      "en"
+                                                    ]
+                                                  },
+                                                  "color": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "accent": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "background": {
+                                                    "nullable": true,
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "title": {
+                                                    "type": "string",
+                                                    "maxLength": 80
+                                                  },
+                                                  "direction": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "down",
+                                                      "up"
+                                                    ]
+                                                  },
+                                                  "at": {
+                                                    "type": "string",
+                                                    "pattern": "^20\\d\\d-\\d\\d-\\d\\dT([01]\\d|2[0-3]):[0-5]\\d$"
+                                                  },
+                                                  "timezone": {
+                                                    "type": "string",
+                                                    "maxLength": 64
+                                                  },
+                                                  "seconds": {
+                                                    "type": "boolean"
+                                                  },
+                                                  "message": {
+                                                    "type": "string",
+                                                    "maxLength": 200
+                                                  }
+                                                },
+                                                "required": [
+                                                  "language",
+                                                  "color",
+                                                  "accent",
+                                                  "background",
+                                                  "title",
+                                                  "direction",
+                                                  "at",
+                                                  "timezone",
+                                                  "seconds",
+                                                  "message"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "text"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "language": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "nl",
+                                                      "fr",
+                                                      "de",
+                                                      "en"
+                                                    ]
+                                                  },
+                                                  "color": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "accent": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "background": {
+                                                    "nullable": true,
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "title": {
+                                                    "type": "string",
+                                                    "maxLength": 80
+                                                  },
+                                                  "body": {
+                                                    "type": "string",
+                                                    "maxLength": 2000
+                                                  },
+                                                  "align": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "left",
+                                                      "center",
+                                                      "right"
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "language",
+                                                  "color",
+                                                  "accent",
+                                                  "background",
+                                                  "title",
+                                                  "body",
+                                                  "align"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "ticker"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "language": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "nl",
+                                                      "fr",
+                                                      "de",
+                                                      "en"
+                                                    ]
+                                                  },
+                                                  "color": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "accent": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "background": {
+                                                    "nullable": true,
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "lines": {
+                                                    "minItems": 1,
+                                                    "maxItems": 20,
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "string",
+                                                      "minLength": 1,
+                                                      "maxLength": 300
+                                                    }
+                                                  },
+                                                  "speed": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "slow",
+                                                      "normal",
+                                                      "fast"
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "language",
+                                                  "color",
+                                                  "accent",
+                                                  "background",
+                                                  "lines",
+                                                  "speed"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "qr"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "language": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "nl",
+                                                      "fr",
+                                                      "de",
+                                                      "en"
+                                                    ]
+                                                  },
+                                                  "color": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "accent": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "background": {
+                                                    "nullable": true,
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "content": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 500
+                                                  },
+                                                  "title": {
+                                                    "type": "string",
+                                                    "maxLength": 80
+                                                  }
+                                                },
+                                                "required": [
+                                                  "language",
+                                                  "color",
+                                                  "accent",
+                                                  "background",
+                                                  "content",
+                                                  "title"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "wifi"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "language": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "nl",
+                                                      "fr",
+                                                      "de",
+                                                      "en"
+                                                    ]
+                                                  },
+                                                  "color": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "accent": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "background": {
+                                                    "nullable": true,
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "title": {
+                                                    "type": "string",
+                                                    "maxLength": 80
+                                                  },
+                                                  "ssid": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 32
+                                                  },
+                                                  "security": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "wpa",
+                                                      "open"
+                                                    ]
+                                                  },
+                                                  "password": {
+                                                    "type": "string",
+                                                    "maxLength": 63
+                                                  },
+                                                  "hidden": {
+                                                    "type": "boolean"
+                                                  },
+                                                  "showPassword": {
+                                                    "type": "boolean"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "language",
+                                                  "color",
+                                                  "accent",
+                                                  "background",
+                                                  "title",
+                                                  "ssid",
+                                                  "security",
+                                                  "password",
+                                                  "hidden",
+                                                  "showPassword"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "weather"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "language": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "nl",
+                                                      "fr",
+                                                      "de",
+                                                      "en"
+                                                    ]
+                                                  },
+                                                  "color": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "accent": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "background": {
+                                                    "nullable": true,
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "show": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "now",
+                                                      "hours",
+                                                      "days"
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "language",
+                                                  "color",
+                                                  "accent",
+                                                  "background",
+                                                  "show"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "agenda"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "language": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "nl",
+                                                      "fr",
+                                                      "de",
+                                                      "en"
+                                                    ]
+                                                  },
+                                                  "color": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "accent": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "background": {
+                                                    "nullable": true,
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "title": {
+                                                    "type": "string",
+                                                    "maxLength": 80
+                                                  },
+                                                  "days": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 31
+                                                  },
+                                                  "maxEvents": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 20
+                                                  },
+                                                  "showLocation": {
+                                                    "type": "boolean"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "language",
+                                                  "color",
+                                                  "accent",
+                                                  "background",
+                                                  "title",
+                                                  "days",
+                                                  "maxEvents",
+                                                  "showLocation"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "menu"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "language": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "nl",
+                                                      "fr",
+                                                      "de",
+                                                      "en"
+                                                    ]
+                                                  },
+                                                  "color": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "accent": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "background": {
+                                                    "nullable": true,
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "title": {
+                                                    "type": "string",
+                                                    "maxLength": 80
+                                                  },
+                                                  "categoryIds": {
+                                                    "minItems": 1,
+                                                    "maxItems": 50,
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "columns": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 4
+                                                  },
+                                                  "showDescriptions": {
+                                                    "type": "boolean"
+                                                  },
+                                                  "showAllergens": {
+                                                    "type": "boolean"
+                                                  },
+                                                  "soldOut": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "strike",
+                                                      "hide"
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "language",
+                                                  "color",
+                                                  "accent",
+                                                  "background",
+                                                  "title",
+                                                  "categoryIds",
+                                                  "columns",
+                                                  "showDescriptions",
+                                                  "showAllergens",
+                                                  "soldOut"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "catalog"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "language": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "nl",
+                                                      "fr",
+                                                      "de",
+                                                      "en"
+                                                    ]
+                                                  },
+                                                  "color": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "accent": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "background": {
+                                                    "nullable": true,
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "title": {
+                                                    "type": "string",
+                                                    "maxLength": 80
+                                                  },
+                                                  "categoryIds": {
+                                                    "minItems": 1,
+                                                    "maxItems": 50,
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "showPrices": {
+                                                    "type": "boolean"
+                                                  },
+                                                  "showAllergens": {
+                                                    "type": "boolean"
+                                                  },
+                                                  "soldOut": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "strike",
+                                                      "hide"
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "language",
+                                                  "color",
+                                                  "accent",
+                                                  "background",
+                                                  "title",
+                                                  "categoryIds",
+                                                  "showPrices",
+                                                  "showAllergens",
+                                                  "soldOut"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "album"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "language": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "nl",
+                                                      "fr",
+                                                      "de",
+                                                      "en"
+                                                    ]
+                                                  },
+                                                  "color": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "accent": {
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "background": {
+                                                    "nullable": true,
+                                                    "type": "string",
+                                                    "pattern": "^#[0-9a-f]{6}$"
+                                                  },
+                                                  "mediaIds": {
+                                                    "minItems": 1,
+                                                    "maxItems": 100,
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "autoSeconds": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 3600
+                                                  }
+                                                },
+                                                "required": [
+                                                  "language",
+                                                  "color",
+                                                  "accent",
+                                                  "background",
+                                                  "mediaIds",
+                                                  "autoSeconds"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "webpage"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "url": {
+                                                    "type": "string",
+                                                    "format": "uri"
+                                                  },
+                                                  "zoom": {
+                                                    "type": "integer",
+                                                    "minimum": 25,
+                                                    "maximum": 400
+                                                  },
+                                                  "top": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 10000
+                                                  },
+                                                  "refreshMinutes": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 1440
+                                                  }
+                                                },
+                                                "required": [
+                                                  "url",
+                                                  "zoom",
+                                                  "top",
+                                                  "refreshMinutes"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "stream"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "url": {
+                                                    "type": "string",
+                                                    "format": "uri"
+                                                  },
+                                                  "fit": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "contain",
+                                                      "cover"
+                                                    ]
+                                                  },
+                                                  "sound": {
+                                                    "type": "boolean"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "url",
+                                                  "fit",
+                                                  "sound"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "camera"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "device": {
+                                                    "type": "string",
+                                                    "maxLength": 100
+                                                  },
+                                                  "fit": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "contain",
+                                                      "cover"
+                                                    ]
+                                                  },
+                                                  "sound": {
+                                                    "type": "boolean"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "device",
+                                                  "fit",
+                                                  "sound"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "radio"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "url": {
+                                                    "type": "string",
+                                                    "format": "uri"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "url"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "music"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "mediaIds": {
+                                                    "minItems": 1,
+                                                    "maxItems": 200,
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "shuffle": {
+                                                    "type": "boolean"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "mediaIds",
+                                                  "shuffle"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      },
+                                      "feed": {
+                                        "nullable": true,
+                                        "type": "object",
+                                        "properties": {
+                                          "data": {
+                                            "nullable": true,
+                                            "oneOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "type": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "weather"
+                                                    ]
+                                                  },
+                                                  "place": {
+                                                    "type": "string"
+                                                  },
+                                                  "attribution": {
+                                                    "type": "string"
+                                                  },
+                                                  "hours": {
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "at": {
+                                                          "type": "string",
+                                                          "format": "date-time",
+                                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                                        },
+                                                        "temperature": {
+                                                          "type": "number"
+                                                        },
+                                                        "icon": {
+                                                          "type": "string",
+                                                          "enum": [
+                                                            "clear",
+                                                            "clear_night",
+                                                            "partly",
+                                                            "partly_night",
+                                                            "cloudy",
+                                                            "fog",
+                                                            "rain",
+                                                            "heavy_rain",
+                                                            "sleet",
+                                                            "snow",
+                                                            "thunder"
+                                                          ]
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "at",
+                                                        "temperature",
+                                                        "icon"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    }
+                                                  },
+                                                  "days": {
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "date": {
+                                                          "type": "string",
+                                                          "format": "date",
+                                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                                        },
+                                                        "min": {
+                                                          "type": "number"
+                                                        },
+                                                        "max": {
+                                                          "type": "number"
+                                                        },
+                                                        "icon": {
+                                                          "type": "string",
+                                                          "enum": [
+                                                            "clear",
+                                                            "clear_night",
+                                                            "partly",
+                                                            "partly_night",
+                                                            "cloudy",
+                                                            "fog",
+                                                            "rain",
+                                                            "heavy_rain",
+                                                            "sleet",
+                                                            "snow",
+                                                            "thunder"
+                                                          ]
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "date",
+                                                        "min",
+                                                        "max",
+                                                        "icon"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    }
+                                                  }
+                                                },
+                                                "required": [
+                                                  "type",
+                                                  "place",
+                                                  "attribution",
+                                                  "hours",
+                                                  "days"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "type": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "agenda"
+                                                    ]
+                                                  },
+                                                  "until": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                                  },
+                                                  "events": {
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "title": {
+                                                          "type": "string"
+                                                        },
+                                                        "start": {
+                                                          "type": "string",
+                                                          "format": "date-time",
+                                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                                        },
+                                                        "end": {
+                                                          "type": "string",
+                                                          "format": "date-time",
+                                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                                        },
+                                                        "allDay": {
+                                                          "type": "boolean"
+                                                        },
+                                                        "location": {
+                                                          "nullable": true,
+                                                          "type": "string"
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "title",
+                                                        "start",
+                                                        "end",
+                                                        "allDay",
+                                                        "location"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    }
+                                                  }
+                                                },
+                                                "required": [
+                                                  "type",
+                                                  "until",
+                                                  "events"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "type": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "menu"
+                                                    ]
+                                                  },
+                                                  "categories": {
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "name": {
+                                                          "type": "string"
+                                                        },
+                                                        "products": {
+                                                          "type": "array",
+                                                          "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                              "name": {
+                                                                "type": "string"
+                                                              },
+                                                              "description": {
+                                                                "type": "string"
+                                                              },
+                                                              "prices": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                  "type": "object",
+                                                                  "properties": {
+                                                                    "label": {
+                                                                      "type": "string"
+                                                                    },
+                                                                    "cents": {
+                                                                      "type": "integer",
+                                                                      "minimum": -9007199254740991,
+                                                                      "maximum": 9007199254740991
+                                                                    }
+                                                                  },
+                                                                  "required": [
+                                                                    "label",
+                                                                    "cents"
+                                                                  ],
+                                                                  "additionalProperties": false
+                                                                }
+                                                              },
+                                                              "allergens": {
+                                                                "nullable": true,
+                                                                "type": "array",
+                                                                "items": {
+                                                                  "type": "string",
+                                                                  "enum": [
+                                                                    "gluten",
+                                                                    "crustaceans",
+                                                                    "eggs",
+                                                                    "fish",
+                                                                    "peanuts",
+                                                                    "soy",
+                                                                    "milk",
+                                                                    "nuts",
+                                                                    "celery",
+                                                                    "mustard",
+                                                                    "sesame",
+                                                                    "sulphites",
+                                                                    "lupin",
+                                                                    "molluscs"
+                                                                  ]
+                                                                }
+                                                              },
+                                                              "soldOut": {
+                                                                "type": "boolean"
+                                                              },
+                                                              "promotions": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                  "type": "integer",
+                                                                  "minimum": 0,
+                                                                  "maximum": 9007199254740991
+                                                                }
+                                                              }
+                                                            },
+                                                            "required": [
+                                                              "name",
+                                                              "description",
+                                                              "prices",
+                                                              "allergens",
+                                                              "soldOut",
+                                                              "promotions"
+                                                            ],
+                                                            "additionalProperties": false
+                                                          }
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "name",
+                                                        "products"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    }
+                                                  },
+                                                  "promotions": {
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "weekdays": {
+                                                          "type": "array",
+                                                          "items": {
+                                                            "type": "integer",
+                                                            "minimum": -9007199254740991,
+                                                            "maximum": 9007199254740991
+                                                          }
+                                                        },
+                                                        "startTime": {
+                                                          "type": "string"
+                                                        },
+                                                        "endTime": {
+                                                          "type": "string"
+                                                        },
+                                                        "firstDate": {
+                                                          "nullable": true,
+                                                          "type": "string"
+                                                        },
+                                                        "lastDate": {
+                                                          "nullable": true,
+                                                          "type": "string"
+                                                        },
+                                                        "name": {
+                                                          "type": "string"
+                                                        },
+                                                        "discount": {
+                                                          "oneOf": [
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "type": {
+                                                                  "type": "string",
+                                                                  "enum": [
+                                                                    "percent"
+                                                                  ]
+                                                                },
+                                                                "percent": {
+                                                                  "type": "integer",
+                                                                  "minimum": 1,
+                                                                  "maximum": 100
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "type",
+                                                                "percent"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "type": {
+                                                                  "type": "string",
+                                                                  "enum": [
+                                                                    "amount"
+                                                                  ]
+                                                                },
+                                                                "cents": {
+                                                                  "type": "integer",
+                                                                  "minimum": 1,
+                                                                  "maximum": 9999999
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "type",
+                                                                "cents"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "type": {
+                                                                  "type": "string",
+                                                                  "enum": [
+                                                                    "price"
+                                                                  ]
+                                                                },
+                                                                "cents": {
+                                                                  "type": "integer",
+                                                                  "minimum": 0,
+                                                                  "maximum": 9999999
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "type",
+                                                                "cents"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "type": {
+                                                                  "type": "string",
+                                                                  "enum": [
+                                                                    "none"
+                                                                  ]
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "type"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "weekdays",
+                                                        "startTime",
+                                                        "endTime",
+                                                        "firstDate",
+                                                        "lastDate",
+                                                        "name",
+                                                        "discount"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    }
+                                                  }
+                                                },
+                                                "required": [
+                                                  "type",
+                                                  "categories",
+                                                  "promotions"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "type": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "catalog"
+                                                    ]
+                                                  },
+                                                  "categories": {
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "name": {
+                                                          "type": "string"
+                                                        },
+                                                        "products": {
+                                                          "type": "array",
+                                                          "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                              "name": {
+                                                                "type": "string"
+                                                              },
+                                                              "description": {
+                                                                "type": "string"
+                                                              },
+                                                              "prices": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                  "type": "object",
+                                                                  "properties": {
+                                                                    "label": {
+                                                                      "type": "string"
+                                                                    },
+                                                                    "cents": {
+                                                                      "type": "integer",
+                                                                      "minimum": -9007199254740991,
+                                                                      "maximum": 9007199254740991
+                                                                    }
+                                                                  },
+                                                                  "required": [
+                                                                    "label",
+                                                                    "cents"
+                                                                  ],
+                                                                  "additionalProperties": false
+                                                                }
+                                                              },
+                                                              "allergens": {
+                                                                "nullable": true,
+                                                                "type": "array",
+                                                                "items": {
+                                                                  "type": "string",
+                                                                  "enum": [
+                                                                    "gluten",
+                                                                    "crustaceans",
+                                                                    "eggs",
+                                                                    "fish",
+                                                                    "peanuts",
+                                                                    "soy",
+                                                                    "milk",
+                                                                    "nuts",
+                                                                    "celery",
+                                                                    "mustard",
+                                                                    "sesame",
+                                                                    "sulphites",
+                                                                    "lupin",
+                                                                    "molluscs"
+                                                                  ]
+                                                                }
+                                                              },
+                                                              "soldOut": {
+                                                                "type": "boolean"
+                                                              },
+                                                              "promotions": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                  "type": "integer",
+                                                                  "minimum": 0,
+                                                                  "maximum": 9007199254740991
+                                                                }
+                                                              },
+                                                              "photoId": {
+                                                                "nullable": true,
+                                                                "type": "string",
+                                                                "format": "uuid",
+                                                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                              }
+                                                            },
+                                                            "required": [
+                                                              "name",
+                                                              "description",
+                                                              "prices",
+                                                              "allergens",
+                                                              "soldOut",
+                                                              "promotions",
+                                                              "photoId"
+                                                            ],
+                                                            "additionalProperties": false
+                                                          }
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "name",
+                                                        "products"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    }
+                                                  },
+                                                  "promotions": {
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "weekdays": {
+                                                          "type": "array",
+                                                          "items": {
+                                                            "type": "integer",
+                                                            "minimum": -9007199254740991,
+                                                            "maximum": 9007199254740991
+                                                          }
+                                                        },
+                                                        "startTime": {
+                                                          "type": "string"
+                                                        },
+                                                        "endTime": {
+                                                          "type": "string"
+                                                        },
+                                                        "firstDate": {
+                                                          "nullable": true,
+                                                          "type": "string"
+                                                        },
+                                                        "lastDate": {
+                                                          "nullable": true,
+                                                          "type": "string"
+                                                        },
+                                                        "name": {
+                                                          "type": "string"
+                                                        },
+                                                        "discount": {
+                                                          "oneOf": [
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "type": {
+                                                                  "type": "string",
+                                                                  "enum": [
+                                                                    "percent"
+                                                                  ]
+                                                                },
+                                                                "percent": {
+                                                                  "type": "integer",
+                                                                  "minimum": 1,
+                                                                  "maximum": 100
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "type",
+                                                                "percent"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "type": {
+                                                                  "type": "string",
+                                                                  "enum": [
+                                                                    "amount"
+                                                                  ]
+                                                                },
+                                                                "cents": {
+                                                                  "type": "integer",
+                                                                  "minimum": 1,
+                                                                  "maximum": 9999999
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "type",
+                                                                "cents"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "type": {
+                                                                  "type": "string",
+                                                                  "enum": [
+                                                                    "price"
+                                                                  ]
+                                                                },
+                                                                "cents": {
+                                                                  "type": "integer",
+                                                                  "minimum": 0,
+                                                                  "maximum": 9999999
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "type",
+                                                                "cents"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "type": {
+                                                                  "type": "string",
+                                                                  "enum": [
+                                                                    "none"
+                                                                  ]
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "type"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "weekdays",
+                                                        "startTime",
+                                                        "endTime",
+                                                        "firstDate",
+                                                        "lastDate",
+                                                        "name",
+                                                        "discount"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    }
+                                                  }
+                                                },
+                                                "required": [
+                                                  "type",
+                                                  "categories",
+                                                  "promotions"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            ]
+                                          },
+                                          "fetchedAt": {
+                                            "nullable": true,
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                          },
+                                          "problem": {
+                                            "nullable": true,
+                                            "type": "string",
+                                            "enum": [
+                                              "unreachable",
+                                              "refused",
+                                              "not_allowed",
+                                              "not_a_calendar",
+                                              "too_large",
+                                              "not_configured",
+                                              "no_embedding",
+                                              "no_sharing",
+                                              "not_a_stream",
+                                              "not_audio"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "data",
+                                          "fetchedAt",
+                                          "problem"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "updatedAt": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "name",
+                                      "app",
+                                      "feed",
+                                      "updatedAt"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "app"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "text"
+                                    ]
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "maxLength": 1000
+                                  },
+                                  "font": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "inter",
+                                          "montserrat",
+                                          "oswald",
+                                          "bebas-neue",
+                                          "playfair-display",
+                                          "lora",
+                                          "caveat",
+                                          "pacifico"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      }
+                                    ]
+                                  },
+                                  "size": {
+                                    "type": "integer",
+                                    "minimum": 8,
+                                    "maximum": 2000
+                                  },
+                                  "bold": {
+                                    "type": "boolean"
+                                  },
+                                  "italic": {
+                                    "type": "boolean"
+                                  },
+                                  "color": {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-f]{6}$"
+                                  },
+                                  "background": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-f]{6}$"
+                                  },
+                                  "align": {
+                                    "type": "string",
+                                    "enum": [
+                                      "left",
+                                      "center",
+                                      "right"
+                                    ]
+                                  },
+                                  "vertical": {
+                                    "type": "string",
+                                    "enum": [
+                                      "top",
+                                      "middle",
+                                      "bottom"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "text",
+                                  "font",
+                                  "size",
+                                  "bold",
+                                  "italic",
+                                  "color",
+                                  "background",
+                                  "align",
+                                  "vertical"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "shape"
+                                    ]
+                                  },
+                                  "shape": {
+                                    "type": "string",
+                                    "enum": [
+                                      "rectangle",
+                                      "ellipse",
+                                      "triangle",
+                                      "arrow"
+                                    ]
+                                  },
+                                  "color": {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-f]{6}$"
+                                  },
+                                  "opacity": {
+                                    "type": "integer",
+                                    "minimum": 5,
+                                    "maximum": 100
+                                  },
+                                  "radius": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 2000
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "shape",
+                                  "color",
+                                  "opacity",
+                                  "radius"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "x",
+                          "y",
+                          "width",
+                          "height",
+                          "fit",
+                          "lock",
+                          "action",
+                          "content"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "width",
+                    "height",
+                    "background",
+                    "zones"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too fast, or AI_USED_UP: nothing left this month."
+          },
+          "502": {
+            "description": "AI_FAILED: no usable answer."
+          },
+          "503": {
+            "description": "AI_OFF: this server has no key."
+          }
+        },
+        "security": [
+          {
+            "dsignos_access": []
+          }
+        ],
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/texts": {
+      "post": {
+        "operationId": "AiController_rewriteTexts",
+        "parameters": [
+          {
+            "name": "X-Tenant-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "texts": {
+                    "minItems": 1,
+                    "maxItems": 40,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    }
+                  },
+                  "task": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "improve"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "shorten"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "translate"
+                            ]
+                          },
+                          "language": {
+                            "type": "string",
+                            "enum": [
+                              "nl",
+                              "fr",
+                              "de",
+                              "en",
+                              "es",
+                              "it"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "language"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "maxLength": {
+                    "type": "integer",
+                    "minimum": 20,
+                    "maximum": 2000
+                  }
+                },
+                "required": [
+                  "texts",
+                  "task",
+                  "maxLength"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "texts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "text": {
+                            "type": "string"
+                          },
+                          "numbersDiffer": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "text",
+                          "numbersDiffer"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "texts"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too fast, or AI_USED_UP: nothing left this month."
+          },
+          "502": {
+            "description": "AI_FAILED: no usable answer."
+          },
+          "503": {
+            "description": "AI_OFF: this server has no key."
+          }
+        },
+        "security": [
+          {
+            "dsignos_access": []
+          }
+        ],
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/api-keys": {
+      "get": {
+        "operationId": "ApiKeysController_list",
+        "parameters": [
+          {
+            "name": "X-Tenant-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "access": {
+                        "type": "string",
+                        "enum": [
+                          "read",
+                          "operate"
+                        ]
+                      },
+                      "ending": {
+                        "type": "string"
+                      },
+                      "createdBy": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      },
+                      "expiresAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      },
+                      "lastUsedAt": {
+                        "nullable": true,
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "access",
+                      "ending",
+                      "createdBy",
+                      "createdAt",
+                      "expiresAt",
+                      "lastUsedAt"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "dsignos_access": []
+          }
+        ],
+        "tags": [
+          "api keys"
+        ]
+      },
+      "post": {
+        "operationId": "ApiKeysController_create",
+        "parameters": [
+          {
+            "name": "X-Tenant-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "access": {
+                    "type": "string",
+                    "enum": [
+                      "read",
+                      "operate"
+                    ]
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365
+                  }
+                },
+                "required": [
+                  "name",
+                  "access",
+                  "days"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The only answer that ever holds the key itself.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "access": {
+                      "type": "string",
+                      "enum": [
+                        "read",
+                        "operate"
+                      ]
+                    },
+                    "ending": {
+                      "type": "string"
+                    },
+                    "createdBy": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "lastUsedAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "access",
+                    "ending",
+                    "createdBy",
+                    "createdAt",
+                    "expiresAt",
+                    "lastUsedAt",
+                    "key"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "There are too many keys already."
+          }
+        },
+        "security": [
+          {
+            "dsignos_access": []
+          }
+        ],
+        "tags": [
+          "api keys"
+        ]
+      }
+    },
+    "/api/v1/api-keys/{id}": {
+      "delete": {
+        "operationId": "ApiKeysController_revoke",
+        "parameters": [
+          {
+            "name": "X-Tenant-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The key stops at once."
+          }
+        },
+        "security": [
+          {
+            "dsignos_access": []
+          }
+        ],
+        "tags": [
+          "api keys"
+        ]
+      }
+    },
+    "/api/v1/mcp": {
+      "post": {
+        "operationId": "McpController_handle",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "A JSON-RPC message of MCP.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer, as JSON or as a stream of events."
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "api-key": []
+          }
+        ],
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
     "/api/v1/audit-logs": {
       "get": {
         "operationId": "AuditController_list",
@@ -47072,6 +50181,12 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "actorApiKeyId": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
                           "action": {
                             "type": "string"
                           },
@@ -47102,6 +50217,7 @@
                           "id",
                           "actorUserId",
                           "actorPlayerId",
+                          "actorApiKeyId",
                           "action",
                           "resourceType",
                           "resourceId",
@@ -50212,6 +53328,87 @@
         ]
       }
     },
+    "/api/v1/platform/ai-usage": {
+      "get": {
+        "operationId": "PlatformAiController_usage",
+        "parameters": [
+          {
+            "name": "month",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "2027-01"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "tenant": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "requests": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "inputTokens": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "outputTokens": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "tenant",
+                      "requests",
+                      "inputTokens",
+                      "outputTokens"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "dsignos_access": []
+          }
+        ],
+        "tags": [
+          "platform billing"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "HealthController_live",
@@ -50480,6 +53677,12 @@
         "bearerFormat": "JWT",
         "type": "http",
         "description": "The credential from POST /players/pairing-codes."
+      },
+      "api-key": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "description": "A key from POST /api-keys."
       }
     },
     "schemas": {}

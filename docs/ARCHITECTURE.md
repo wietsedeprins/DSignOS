@@ -137,6 +137,10 @@ Tie-break by explicit priority, then the newest, then the id. Schedules store UT
 - CRUD `/api/v1/advertisers`, with PUT `/api/v1/advertisers/:id/status`
 - CRUD `/api/v1/ad-campaigns`, with POST `/api/v1/ad-campaigns/:id/steps` (submit, approve, reject, pause, resume)
 - `/api/v1/ad-campaigns/:id/creatives` and `/api/v1/ad-campaigns/:id/bookings`
+- GET `/api/v1/ai`, POST `/api/v1/ai/layouts` and `/api/v1/ai/texts` (proposals, nothing is saved)
+- GET/POST `/api/v1/api-keys`, DELETE `/api/v1/api-keys/:id`
+- POST `/api/v1/mcp` (assistants, with a key; see ADR-086)
+- GET `/api/v1/platform/ai-usage`
 - GET `/api/v1/reports/proof-of-play`, and `/api/v1/reports/proof-of-play/export` for CSV
 
 ## 10. MVP non-goals
