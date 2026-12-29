@@ -141,6 +141,7 @@ services:
     environment:
       <<: *app-env
       WEB_ORIGIN: https://${SITE_ADDRESS:-localhost}
+      MANIFEST_SIGNING_SECRET: ${MANIFEST_SIGNING_SECRET:?Run pnpm env:init first}
       TRUSTED_PROXIES: 1
       SMTP_URL: smtp://mailpit:1025
       MAIL_FROM: ${MAIL_FROM:-DSignOS <no-reply@dsignos.local>}

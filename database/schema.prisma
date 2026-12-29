@@ -31,6 +31,7 @@ model Tenant {
   layouts         Layout[]
   schedules       Schedule[]
   defaultContents DefaultContent[]
+  playbackEvents  PlaybackEvent[]
 
   @@map("tenants")
 }
@@ -197,6 +198,7 @@ model Player {
   commands        PlayerCommand[]
   scheduleTargets ScheduleTarget[]
   defaultContents DefaultContent[]
+  manifests       PlayerManifest[]
 
   @@unique([tenantId, id])
   @@index([tenantId, locationId])
@@ -249,6 +251,49 @@ model PlayerCommand {
 
   @@index([tenantId, playerId, createdAt(sort: Desc)])
   @@map("player_commands")
+}
+
+/// Everything that one player shows, frozen together. A change adds a version.
+model PlayerManifest {
+  tenantId  String   @map("tenant_id") @db.Uuid
+  playerId  String   @map("player_id") @db.Uuid
+  version   Int
+  /// SHA-256 of the contents without the version and date, to see whether anything changed.
+  digest    String
+  /// The exact text that is signed.
+  payload   String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  player Player @relation(fields: [tenantId, playerId], references: [tenantId, id], onDelete: Cascade)
+
+  @@id([tenantId, playerId, version])
+  @@map("player_manifests")
+}
+
+/// What a player says it has shown. Only the tenant is a foreign key: this is a record of the past,
+/// and it stays when the player, playlist or media is deleted.
+model PlaybackEvent {
+  tenantId        String   @map("tenant_id") @db.Uuid
+  playerId        String   @map("player_id") @db.Uuid
+  /// Made by the player, so the same event cannot be stored twice.
+  eventId         String   @map("event_id") @db.Uuid
+  /// The Idempotency-Key of the request that brought it.
+  batchId         String   @map("batch_id") @db.Uuid
+  manifestVersion Int      @map("manifest_version")
+  contentType     String   @map("content_type")
+  contentId       String   @map("content_id") @db.Uuid
+  mediaId         String   @map("media_id") @db.Uuid
+  startedAt       DateTime @map("started_at") @db.Timestamptz(3)
+  endedAt         DateTime @map("ended_at") @db.Timestamptz(3)
+  result          String
+  errorCode       String?  @map("error_code")
+  receivedAt      DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@id([tenantId, playerId, eventId])
+  @@index([tenantId, startedAt])
+  @@map("playback_events")
 }
 
 /// One image or video of a tenant. The worker checks an upload before it becomes `ready`.

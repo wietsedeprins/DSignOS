@@ -1,0 +1,179 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import type { MediaSnapshot, PlaybackEvent, Telemetry } from '@dsignos/contracts';
+import { assetsOf, type Pulse, type ScreenState } from '@dsignos/player-protocol';
+import { Api } from './api.js';
+import { Cache } from './cache.js';
+import { Clock } from './clock.js';
+import { Cloud } from './cloud.js';
+import { Commands, rebootDevice } from './commands.js';
+import type { Config } from './config.js';
+import { log, reasonOf } from './log.js';
+import type { Program } from './program.js';
+import { ScreenServer } from './server.js';
+import { Store } from './store.js';
+import { Sync } from './sync.js';
+import { measure, temperature } from './telemetry.js';
+
+const SILENT_AFTER = 60_000;
+const RECHECK_AFTER = 10 * 60_000;
+
+/** Puts the parts together: what the server says, what is on disk, and what the screen shows. */
+export class Agent {
+  private readonly clock = new Clock();
+  private readonly store: Store;
+  private readonly cache: Cache;
+  private readonly sync: Sync;
+  private readonly cloud: Cloud;
+  private readonly server: ScreenServer;
+  private readonly build: string;
+  private readonly startedAt = performance.now();
+
+  private refreshes = 0;
+  private pulse: (Pulse & { at: number }) | null = null;
+  private shown: Program | null = null;
+  private files = new Map<string, MediaSnapshot>();
+  private readonly rechecked = new Map<string, number>();
+  private round: NodeJS.Timeout | undefined;
+  private tick: NodeJS.Timeout | undefined;
+  private stopped = false;
+  /** When the last round with the server ended, whether or not it went well. */
+  lastRoundAt = performance.now();
+
+  constructor(
+    private readonly config: Config,
+    private readonly version: string,
+  ) {
+    const page = readFileSync(path.join(config.rendererDir, 'index.html'));
+    this.build = createHash('sha256').update(page).digest('hex').slice(0, 12);
+    this.store = new Store(config.stateDir);
+    this.cache = new Cache(config.stateDir);
+    const api = new Api(config.server, this.clock);
+    this.sync = new Sync(this.store, this.cache, api);
+    const commands = new Commands(this.store, api, {
+      refresh: () => {
+        this.refreshes++;
+        this.sync.hurry();
+      },
+      reboot: config.allowReboot ? rebootDevice : null,
+    });
+    const telemetry = () => measure(config.stateDir, version, this.condition());
+    this.cloud = new Cloud(this.store, api, this.clock, this.sync, commands, telemetry);
+    this.server = new ScreenServer(
+      {
+        state: () => this.state(),
+        media: (sha256) => this.media(sha256),
+        pulse: (pulse) => (this.pulse = { ...pulse, at: performance.now() }),
+        silence: () => this.pulse && performance.now() - this.pulse.at,
+        played: (event) => this.played(event),
+      },
+      config.rendererDir,
+    );
+  }
+
+  /** Answers the address of the page. It works at once, with or without a connection. */
+  async start(): Promise<string> {
+    await this.sync.start();
+    const address = await this.server.listen(this.config.port);
+    const refresh = () => this.server.refresh();
+    this.sync.on('change', refresh);
+    this.cloud.on('change', refresh);
+    // Notices when the next item of the schedule begins.
+    this.tick = setInterval(refresh, 1_000);
+    void this.talk();
+    return address;
+  }
+
+  async stop(): Promise<void> {
+    this.stopped = true;
+    clearTimeout(this.round);
+    clearInterval(this.tick);
+    this.sync.stop();
+    this.server.close();
+    await this.sync.settled();
+    this.store.close();
+  }
+
+  /** One line for the journal, to follow memory, heat and dropped frames during a long test. */
+  health(): string {
+    const memory = Math.round(process.memoryUsage.rss() / 1024 / 1024);
+    const frames = this.pulse?.frames ?? { total: 0, dropped: 0 };
+    return [
+      `state=${this.condition()}`,
+      `manifest=${this.sync.program?.manifest.version ?? 'none'}`,
+      `agent_memory_mb=${memory}`,
+      `temperature_c=${temperature() ?? 'unknown'}`,
+      `video_frames=${frames.total}`,
+      `dropped=${frames.dropped}`,
+      `events_waiting=${this.store.countEvents()}`,
+    ].join(' ');
+  }
+
+  private async talk(): Promise<void> {
+    const pause = await this.cloud.round();
+    this.lastRoundAt = performance.now();
+    this.server.refresh();
+    if (!this.stopped) this.round = setTimeout(() => void this.talk(), pause);
+  }
+
+  private state(): ScreenState {
+    const { program } = this.sync;
+    const now = program?.at(this.clock.now()) ?? null;
+    return {
+      build: `${this.build}.${this.refreshes}`,
+      rotation: this.config.rotation,
+      timezone: program?.manifest.timezone ?? 'Europe/Brussels',
+      clockOffsetMs: this.clock.offsetMs,
+      pairing: this.cloud.pairing,
+      playing: program && now && { ...now, manifestVersion: program.manifest.version },
+      notice: now
+        ? null
+        : this.sync.isDownloading
+          ? 'downloading'
+          : (program?.isEmpty ?? true)
+            ? 'nothing_planned'
+            : null,
+    };
+  }
+
+  /** What the dashboard shows about this player. */
+  private condition(): Telemetry['state'] {
+    const silence = performance.now() - (this.pulse?.at ?? this.startedAt);
+    if (silence > SILENT_AFTER) return 'error';
+    if (this.pulse?.playing) return 'playing';
+    return this.sync.isFailing ? 'error' : 'idle';
+  }
+
+  private assets(): Map<string, MediaSnapshot> {
+    const { program } = this.sync;
+    if (this.shown !== program) {
+      // The page still plays the old content until the new is ready to be shown.
+      const assets = program ? [this.shown, program] : [];
+      this.files = new Map(
+        assets.flatMap((it) =>
+          it ? assetsOf(it.manifest).map((asset) => [asset.sha256, asset]) : [],
+        ),
+      );
+      this.shown = program;
+    }
+    return this.files;
+  }
+
+  private media(sha256: string) {
+    const asset = this.assets().get(sha256);
+    return asset ? { file: this.cache.fileOf(sha256), mimeType: asset.mimeType } : null;
+  }
+
+  private played(event: PlaybackEvent): void {
+    // Without access there is nobody to tell, but a suspension can end.
+    if (this.store.playerId !== null) this.store.addEvent(event);
+    if (event.result !== 'error') return;
+    log(`Media ${event.mediaId} could not be shown: ${event.errorCode}`);
+    const asset = [...this.assets().values()].find(({ mediaId }) => mediaId === event.mediaId);
+    const last = this.rechecked.get(event.mediaId) ?? -Infinity;
+    if (!asset || performance.now() - last < RECHECK_AFTER) return;
+    this.rechecked.set(event.mediaId, performance.now());
+    this.sync.recheck(asset).catch((error: unknown) => log(`Check failed: ${reasonOf(error)}`));
+  }
+}

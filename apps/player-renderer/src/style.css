@@ -1,0 +1,110 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  font-family: system-ui, 'Noto Sans', sans-serif;
+  cursor: none;
+  user-select: none;
+}
+
+/* Turned for a screen that hangs on its side. Everything inside measures itself by this box. */
+#screen {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100vw;
+  height: 100vh;
+  container-type: size;
+  transform: translate(-50%, -50%) rotate(var(--rotation, 0deg));
+}
+
+#screen.sideways {
+  width: 100vh;
+  height: 100vw;
+}
+
+#stage {
+  position: absolute;
+  inset: 0;
+}
+
+.canvas {
+  position: absolute;
+  overflow: hidden;
+}
+
+.zone {
+  position: absolute;
+  overflow: hidden;
+  container-type: size;
+}
+
+.zone > :is(img, video) {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+
+.zone > .waiting {
+  opacity: 0;
+}
+
+.clock {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: min(60cqh, 28cqw);
+  font-variant-numeric: tabular-nums;
+}
+
+#notice {
+  position: absolute;
+  inset: auto 0 8cqh;
+  text-align: center;
+  font-size: 3cqmin;
+  color: #9aa3af;
+}
+
+#pairing {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4cqmin;
+  padding: 6cqmin;
+  background: #101418;
+  text-align: center;
+  font-size: 3.6cqmin;
+}
+
+#pairing strong {
+  font-size: 15cqmin;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Content keeps playing without access, with the code in a corner. */
+#pairing.corner {
+  inset: auto 2cqmin 2cqmin auto;
+  gap: 0.6cqmin;
+  padding: 1.6cqmin 2.4cqmin;
+  border-radius: 1cqmin;
+  font-size: 1.8cqmin;
+}
+
+#pairing.corner strong {
+  font-size: 4cqmin;
+}

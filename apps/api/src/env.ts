@@ -8,6 +8,8 @@ export const apiEnvSchema = infrastructureEnvSchema
     TRUSTED_PROXIES: z.coerce.number().int().min(0).max(5).default(0),
     SMTP_URL: z.url({ protocol: /^smtps?$/ }),
     MAIL_FROM: z.string().min(3),
+    /** Random. Changing it means that every player must be paired again. */
+    MANIFEST_SIGNING_SECRET: z.string().min(32),
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.WEB_ORIGIN.startsWith('https://'), {
     path: ['WEB_ORIGIN'],

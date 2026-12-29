@@ -16,6 +16,8 @@ import { PlatformController } from './platform/platform.controller.js';
 import { PlatformService } from './platform/platform.service.js';
 import { DevicesController } from './players/devices.controller.js';
 import { DevicesService } from './players/devices.service.js';
+import { ManifestsService } from './players/manifests.service.js';
+import { PlaybackService } from './players/playback.service.js';
 import { PlayerCredentials } from './players/player-credentials.js';
 import { PlayersController } from './players/players.controller.js';
 import { PlayersService } from './players/players.service.js';
@@ -50,8 +52,9 @@ export class AppModule {
         MembersController,
         LocationsController,
         ScreenGroupsController,
-        PlayersController,
+        // Before PlayersController, which would take players/manifest for the id of a player.
         DevicesController,
+        PlayersController,
         MediaController,
         PlaylistsController,
         LayoutsController,
@@ -70,6 +73,8 @@ export class AppModule {
         PlayersService,
         PlayerCredentials,
         DevicesService,
+        ManifestsService,
+        PlaybackService,
         MediaStorage,
         MediaQueue,
         MediaService,
