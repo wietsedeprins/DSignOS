@@ -84,7 +84,12 @@ export class Harness {
   ) {}
 
   static async start(options: { realMail?: boolean } = {}): Promise<Harness> {
-    const env = { ...parseEnv(apiEnvSchema, process.env), TRUSTED_PROXIES: 1 };
+    const env = {
+      ...parseEnv(apiEnvSchema, process.env),
+      TRUSTED_PROXIES: 1,
+      // Test files run side by side, and `stop` empties the queue.
+      QUEUE_PREFIX: `test-${randomUUID()}`,
+    };
     const module = await Test.createTestingModule({ imports: [AppModule.forRoot(env)] }).compile();
     const app = module.createNestApplication<INestApplication<App>>();
     configureHttp(app);
