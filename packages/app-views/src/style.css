@@ -246,6 +246,143 @@
   opacity: 0.8;
 }
 
+/* A long menu goes on in the next column, but never in the middle of a dish. */
+.app-menu {
+  text-align: left;
+}
+
+.app-menu .app-title {
+  margin-bottom: 0.5em;
+  font-size: 1.7em;
+  text-align: center;
+}
+
+.app-sections {
+  column-gap: 2.5em;
+}
+
+.app-columns-2 {
+  column-count: 2;
+}
+
+.app-columns-3 {
+  column-count: 3;
+}
+
+.app-columns-4 {
+  column-count: 4;
+}
+
+.app-heading {
+  margin: 0.7em 0 0.25em;
+  border-bottom: 0.06em solid var(--app-accent);
+  break-after: avoid;
+  break-inside: avoid;
+  color: var(--app-accent);
+  font-size: 1.2em;
+  font-weight: 700;
+}
+
+.app-sections > .app-heading:first-child {
+  margin-top: 0;
+}
+
+.app-dish {
+  padding: 0.2em 0;
+  break-inside: avoid;
+}
+
+.app-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+}
+
+.app-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5em;
+  min-width: min-content;
+  font-weight: 600;
+}
+
+.app-badge {
+  color: var(--app-accent);
+  font-size: 0.7em;
+  font-weight: 700;
+}
+
+.app-prices {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 1em;
+  min-width: min-content;
+  max-width: 65%;
+}
+
+.app-price {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  white-space: nowrap;
+}
+
+.app-size,
+.app-was {
+  font-size: 0.75em;
+  opacity: 0.8;
+}
+
+.app-was {
+  text-decoration: line-through;
+}
+
+.app-now {
+  font-weight: 600;
+}
+
+.app-lower {
+  color: var(--app-accent);
+}
+
+.app-about,
+.app-allergens {
+  max-width: 85%;
+  font-size: 0.7em;
+  opacity: 0.85;
+}
+
+.app-allergens {
+  font-size: 0.6em;
+}
+
+.app-sold-out .app-name,
+.app-sold-out .app-about,
+.app-sold-out .app-allergens {
+  opacity: 0.5;
+}
+
+.app-sold-out .app-name-text {
+  text-decoration: line-through;
+}
+
+.app-gone {
+  flex: none;
+  font-size: 0.75em;
+  font-weight: 600;
+}
+
+.app-ask {
+  margin-top: 0.8em;
+  font-size: 0.6em;
+  opacity: 0.85;
+  text-align: center;
+}
+
 /* A tall place, such as a column beside a video. */
 @container (max-aspect-ratio: 2 / 3) {
   .app-columns {

@@ -104,6 +104,8 @@ function TenantNav() {
       {can('players:read') &&
         tab(`${base}/players`, 'Players', pathname.startsWith(`${base}/players`))}
       {can('media:read') && tab(`${base}/media`, 'Media', pathname.startsWith(`${base}/media`))}
+      {can('content:read') &&
+        tab(`${base}/producten`, 'Producten', pathname.startsWith(`${base}/producten`))}
       {can('content:read') && tab(`${base}/apps`, 'Apps', pathname.startsWith(`${base}/apps`))}
       {can('content:read') &&
         tab(

@@ -1,4 +1,4 @@
-import type { AppLanguage, WeatherIcon } from '@dsignos/contracts';
+import type { Allergen, AppLanguage, WeatherIcon } from '@dsignos/contracts';
 
 export const LOCALES: Readonly<Record<AppLanguage, string>> = {
   nl: 'nl-BE',
@@ -16,6 +16,10 @@ interface Words {
   network: string;
   password: string;
   weather: Record<WeatherIcon, string>;
+  soldOut: string;
+  contains: string;
+  askAllergens: string;
+  allergens: Record<Allergen, string>;
 }
 
 export const WORDS: Readonly<Record<AppLanguage, Words>> = {
@@ -45,6 +49,25 @@ export const WORDS: Readonly<Record<AppLanguage, Words>> = {
       snow: 'Sneeuw',
       thunder: 'Onweer',
     },
+    soldOut: 'Uitverkocht',
+    contains: 'Bevat',
+    askAllergens: 'Vraag ons gerust naar allergenen.',
+    allergens: {
+      gluten: 'gluten',
+      crustaceans: 'schaaldieren',
+      eggs: 'ei',
+      fish: 'vis',
+      peanuts: 'pinda',
+      soy: 'soja',
+      milk: 'melk',
+      nuts: 'noten',
+      celery: 'selderij',
+      mustard: 'mosterd',
+      sesame: 'sesam',
+      sulphites: 'sulfiet',
+      lupin: 'lupine',
+      molluscs: 'weekdieren',
+    },
   },
   fr: {
     units: {
@@ -71,6 +94,25 @@ export const WORDS: Readonly<Record<AppLanguage, Words>> = {
       sleet: 'Neige fondue',
       snow: 'Neige',
       thunder: 'Orage',
+    },
+    soldOut: 'Épuisé',
+    contains: 'Contient',
+    askAllergens: 'Pour les allergènes, renseignez-vous auprès de nous.',
+    allergens: {
+      gluten: 'gluten',
+      crustaceans: 'crustacés',
+      eggs: 'œuf',
+      fish: 'poisson',
+      peanuts: 'arachides',
+      soy: 'soja',
+      milk: 'lait',
+      nuts: 'fruits à coque',
+      celery: 'céleri',
+      mustard: 'moutarde',
+      sesame: 'sésame',
+      sulphites: 'sulfites',
+      lupin: 'lupin',
+      molluscs: 'mollusques',
     },
   },
   de: {
@@ -99,6 +141,25 @@ export const WORDS: Readonly<Record<AppLanguage, Words>> = {
       snow: 'Schnee',
       thunder: 'Gewitter',
     },
+    soldOut: 'Ausverkauft',
+    contains: 'Enthält',
+    askAllergens: 'Fragen Sie uns gerne nach Allergenen.',
+    allergens: {
+      gluten: 'Gluten',
+      crustaceans: 'Krebstiere',
+      eggs: 'Ei',
+      fish: 'Fisch',
+      peanuts: 'Erdnüsse',
+      soy: 'Soja',
+      milk: 'Milch',
+      nuts: 'Nüsse',
+      celery: 'Sellerie',
+      mustard: 'Senf',
+      sesame: 'Sesam',
+      sulphites: 'Sulfite',
+      lupin: 'Lupinen',
+      molluscs: 'Weichtiere',
+    },
   },
   en: {
     units: {
@@ -125,6 +186,25 @@ export const WORDS: Readonly<Record<AppLanguage, Words>> = {
       sleet: 'Sleet',
       snow: 'Snow',
       thunder: 'Thunderstorm',
+    },
+    soldOut: 'Sold out',
+    contains: 'Contains',
+    askAllergens: 'Please ask us about allergens.',
+    allergens: {
+      gluten: 'gluten',
+      crustaceans: 'crustaceans',
+      eggs: 'egg',
+      fish: 'fish',
+      peanuts: 'peanuts',
+      soy: 'soy',
+      milk: 'milk',
+      nuts: 'nuts',
+      celery: 'celery',
+      mustard: 'mustard',
+      sesame: 'sesame',
+      sulphites: 'sulphites',
+      lupin: 'lupin',
+      molluscs: 'molluscs',
     },
   },
 };

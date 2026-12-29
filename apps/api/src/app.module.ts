@@ -18,6 +18,9 @@ import { BillingController } from './billing/billing.controller.js';
 import { BillingService } from './billing/billing.service.js';
 import { InvoicesService } from './billing/invoices.service.js';
 import { PlatformBillingController } from './billing/platform-billing.controller.js';
+import { CatalogController } from './catalog/catalog.controller.js';
+import { CatalogService } from './catalog/catalog.service.js';
+import { PromotionsService } from './catalog/promotions.service.js';
 import { AppsController } from './content/apps.controller.js';
 import { AppsService } from './content/apps.service.js';
 import { LayoutsController } from './content/layouts.controller.js';
@@ -83,6 +86,7 @@ export class AppModule {
         OutagesController,
         MediaController,
         AppsController,
+        CatalogController,
         PlaylistsController,
         LayoutsController,
         SchedulesController,
@@ -118,6 +122,8 @@ export class AppModule {
         MediaQueue,
         MediaService,
         AppsService,
+        CatalogService,
+        PromotionsService,
         PlaylistsService,
         LayoutsService,
         SchedulesService,

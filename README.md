@@ -2,7 +2,7 @@
 
 Eigen multi-tenant platform voor digitale schermen in horeca, winkels en evenementen, met offline afspelen op Raspberry Pi en geboekte advertenties met proof-of-play.
 
-De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2), de mediabibliotheek (sprint 3), afspeellijsten, schermindelingen en planning (sprint 4), de software voor de Raspberry Pi (sprint 5), opvolging op afstand (sprint 6), advertenties (sprint 7), facturatie, back-ups en bewaking (sprint 8), en apps zoals een klok, het weer en een agenda (sprint 9).
+De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2), de mediabibliotheek (sprint 3), afspeellijsten, schermindelingen en planning (sprint 4), de software voor de Raspberry Pi (sprint 5), opvolging op afstand (sprint 6), advertenties (sprint 7), facturatie, back-ups en bewaking (sprint 8), apps zoals een klok, het weer en een agenda (sprint 9), en menukaarten en prijslijsten (sprint 10).
 
 ## Wat er staat
 
@@ -94,6 +94,16 @@ Een klok, aftellen, tekst, een lichtkrant, een QR-code, wifi delen, het weer of 
 - Zonder internet gaat een scherm verder met de laatste gegevens. Zijn die te oud, dan slaat een afspeellijst de app over.
 - Plaatsnamen komen van [GeoNames](https://www.geonames.org) (CC BY 4.0), het weer van MET Norway (CC BY 4.0).
 
+### Menukaarten en prijslijsten
+
+Onder **Producten** vul je gerechten, dranken of artikelen één keer in. De app **Menukaart of prijslijst** toont de categorieën die je kiest.
+
+- Een nieuwe prijs of **Uitverkocht** staat binnen een minuut op elk scherm met internet, zonder te publiceren. Een vorige versie van een scherm terugzetten brengt nooit oude prijzen terug.
+- **Acties en happy hour** wisselen vanzelf op de gekozen dagen en uren, volgens de klok van de locatie, ook zonder internet. Bij meer acties tegelijk telt de laagste prijs.
+- Vink per product aan dat de allergenen nagekeken zijn. Zolang dat voor een product niet zo is, vraagt de kaart gasten om naar allergenen te vragen.
+- **Excel** leest een `.xlsx` of `.csv` en toont eerst wat er zal gebeuren. Er wordt nooit iets verwijderd. Je kunt de lijst ook downloaden, aanpassen en opnieuw inlezen.
+- Hoogstens 500 producten, 50 categorieën en 50 acties per klant.
+
 ### Schermen opvolgen
 
 - **Players** toont per scherm de status, wat er speelt, of de nieuwste inhoud al actief is, en wat er misgaat.
@@ -174,6 +184,7 @@ CI voert deze controles uit op elke pull request, bouwt de Docker-images en test
 | `/klanten/<id>/players/meldingen` | Kiezen wie een mail krijgt over schermen die offline zijn           |
 | `/klanten/<id>/media`             | Media uploaden, zoeken, taggen, bekijken, archiveren en verwijderen |
 | `/klanten/<id>/apps`              | Apps maken en aanpassen, met voorbeeld                              |
+| `/klanten/<id>/producten`         | Producten, prijzen en allergenen, acties, en inlezen uit Excel      |
 | `/klanten/<id>/afspeellijsten`    | Afspeellijsten samenstellen en publiceren                           |
 | `/klanten/<id>/schermindelingen`  | Zones tekenen, voorbeeld bekijken en publiceren                     |
 | `/klanten/<id>/planning`          | Kalender per dag of week, noodmelding en standaardinhoud            |
@@ -196,7 +207,8 @@ De oorzaak van een fout staat in de log en niet in het antwoord. Caddy maakt de 
 ## Bekende beperkingen
 
 - De playersoftware is nog niet op een echte Raspberry Pi getest, alleen op een nagebootste. Voer eerst de tests uit `docs/PLAYER.md` uit.
-- Apps vragen playersoftware 0.9. Oudere players slaan ze over.
+- Apps vragen playersoftware 0.9 en een menukaart 0.10. Oudere players slaan ze over.
+- DSignOS controleert de wettelijke regels voor aangekondigde prijsverlagingen niet, zoals het tonen van de laagste prijs van de voorbije 30 dagen.
 - Reclame vraagt playersoftware 0.7. Oudere players spelen alleen de eigen inhoud. Zonder internet speelt ingetrokken reclame door tot de verbinding terug is.
 - Er zijn nog geen prijzen of facturen voor reclame, en DSignOS waarschuwt niet als je een plaats te vol boekt.
 - Een schermafdruk toont wat de player tekent. Of de televisie aan staat, weet DSignOS niet.

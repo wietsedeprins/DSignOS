@@ -6,12 +6,15 @@ import { log, reasonOf } from './log.js';
 import type { Program } from './program.js';
 import type { Identity, Store } from './store.js';
 
-/** The server fetches the weather and calendars at most this often itself. */
+/**
+ * The server fetches the weather and calendars at most this often itself. A menu is asked for with
+ * every heartbeat, because something that is sold out must be gone soon.
+ */
 const EVERY = 5 * 60_000;
 
-/** The weather, calendars and other data for apps. Kept on disk, for when there is no connection. */
+/** The weather, calendars, menus and other data for apps. Kept on disk, for when there is no connection. */
 export class Feeds extends EventEmitter<{ change: [] }> {
-  private current: AppFeeds | null = null;
+  private current: Omit<AppFeeds, 'more'> | null = null;
   private askedAt = -Infinity;
 
   constructor(
@@ -40,7 +43,8 @@ export class Feeds extends EventEmitter<{ change: [] }> {
     if (wanted.length === 0) return;
     const { apps } = this;
     const isComplete = wanted.every((id) => id in apps);
-    if (isComplete && performance.now() - this.askedAt < EVERY) return;
+    const hasMenu = wanted.some((id) => program?.manifest.apps?.[id]?.type === 'menu');
+    if (isComplete && !hasMenu && performance.now() - this.askedAt < EVERY) return;
 
     const mine = this.current?.playerId === this.store.playerId ? this.current : null;
     const { feeds } = await this.api.feeds(credential, mine?.digest ?? null);

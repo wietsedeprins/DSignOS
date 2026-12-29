@@ -49,7 +49,12 @@ export function mountApp(parent: HTMLElement, app: ScreenApp, { moment }: AppHos
       const size = Math.min(root.clientHeight * 0.6, root.clientWidth * 0.12);
       root.style.fontSize = `${size}px`;
       run(root, content, app);
-    } else fit(root, content);
+    } else {
+      // With three dishes the letters need not fill the screen.
+      const largest =
+        app.type === 'menu' ? root.clientWidth / (14 * app.settings.columns) : root.clientHeight;
+      fit(root, content, Math.min(root.clientHeight, largest));
+    }
     root.dataset.size = root.style.fontSize;
   };
   const observer = new ResizeObserver(() => {
@@ -99,18 +104,22 @@ function draw({ class: name, size, shapes }: Drawing, { settings }: ScreenApp): 
 }
 
 /** The largest size of the letters with which everything fits. All other sizes follow from it. */
-function fit(root: HTMLElement, content: HTMLElement): void {
+function fit(root: HTMLElement, content: HTMLElement, largest: number): void {
   const style = getComputedStyle(root);
   const inside = (size: number, before: string, after: string) =>
     size - parseFloat(before) - parseFloat(after);
   const height = inside(root.clientHeight, style.paddingTop, style.paddingBottom);
-  let [low, high] = [1, Math.max(2, root.clientHeight)];
+  let [low, high] = [1, Math.max(2, largest)];
   for (let step = 0; step < 14 && high - low > 0.25; step++) {
     const middle = (low + high) / 2;
     root.style.fontSize = `${middle}px`;
     // Half a pixel, because the browser rounds one of the two.
     const fits =
-      content.scrollWidth <= content.clientWidth + 0.5 && content.offsetHeight <= height + 0.5;
+      content.offsetHeight <= height + 0.5 &&
+      // What sticks out of a column is not seen in the width of the whole.
+      [content, ...content.querySelectorAll('.app-line')].every(
+        (element) => element.scrollWidth <= element.clientWidth + 0.5,
+      );
     if (fits) low = middle;
     else high = middle;
   }

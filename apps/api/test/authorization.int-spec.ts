@@ -68,6 +68,15 @@ async function furnished(harness: Harness) {
     },
   });
   const appId = await harness.newApp(owner, AGENDA);
+  const category = await make('/catalog/categories', { name: 'K' });
+  const dish = { categoryId: category.id, name: 'D', description: '', prices: [], allergens: null };
+  const product = await make('/catalog/products', dish);
+  const offer = {
+    ...{ name: 'H', discount: { type: 'none' }, weekdays: [1], startTime: '17:00' },
+    ...{ endTime: '19:00', firstDate: null, lastDate: null, enabled: true },
+    ...{ categoryIds: [category.id], productIds: [] },
+  };
+  const promotion = await make('/catalog/promotions', offer);
   const playlist = await make<Playlist>('/playlists', { name: 'P' });
   await owner.patch(`/playlists/${playlist.id}`, { items: [{ mediaId }] }).expect(200);
   await owner.post(`/playlists/${playlist.id}/publish`).expect(200);
@@ -109,6 +118,9 @@ async function furnished(harness: Harness) {
     players: player.id,
     media: mediaId,
     apps: appId,
+    categories: category.id,
+    products: product.id,
+    promotions: promotion.id,
     playlists: playlist.id,
     layouts: layout.id,
     schedules: planned.id,
@@ -119,7 +131,17 @@ async function furnished(harness: Harness) {
     bookings: bookings[0]?.id,
     invoices: invoice.id,
   };
-  return { tenantId, owner, ids, schedule, booking, mediaId, advertiserId: advertiser.id };
+  return {
+    tenantId,
+    owner,
+    ids,
+    schedule,
+    booking,
+    dish,
+    offer,
+    mediaId,
+    advertiserId: advertiser.id,
+  };
 }
 
 type Customer = Awaited<ReturnType<typeof furnished>>;
@@ -140,7 +162,7 @@ beforeAll(async () => {
   [victim, attacker] = [await furnished(harness), await furnished(harness)];
   const { code } = await offerFor(harness);
   // Valid, and with ids of the attacker, so that only the id in the address is wrong.
-  const { booking, schedule, mediaId } = attacker;
+  const { booking, schedule, dish, offer, mediaId } = attacker;
   bodies = {
     'patch /members/{userId}': { role: 'admin' },
     'patch /locations/{id}': { name: 'X' },
@@ -152,6 +174,11 @@ beforeAll(async () => {
     'post /players/{id}/commands': { type: 'reboot' },
     'patch /media/{id}': { name: 'X' },
     'put /apps/{id}': AGENDA,
+    'put /catalog/categories/{id}': { name: 'X' },
+    'put /catalog/categories/{id}/order': { ids: [] },
+    'put /catalog/products/{id}': dish,
+    'put /catalog/products/{id}/sold-out': { soldOut: true },
+    'put /catalog/promotions/{id}': offer,
     'patch /playlists/{id}': { name: 'X', items: [{ mediaId }] },
     'patch /layouts/{id}': { name: 'X' },
     'patch /schedules/{id}': schedule,

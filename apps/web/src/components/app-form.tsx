@@ -13,6 +13,7 @@ import { type AppDraft, previewOf, type SettingsOf, toSaveApp } from '../lib/app
 import { FEED_PROBLEM_TEXTS } from '../lib/labels';
 import { ApiForm } from './api-form';
 import { AppView } from './app-view';
+import { MenuSettings } from './menu-settings';
 import { PlaceSearch } from './place-search';
 import { TimezoneSelect } from './timezone-select';
 
@@ -110,6 +111,7 @@ export function AppForm({ initial, feed, submitLabel, onSave }: Props) {
 
 function Preview({ draft, feed }: { draft: AppDraft; feed: AppDetail['feed'] }) {
   const app = previewOf(draft);
+  const isMenu = draft.app.type === 'menu';
   const isFetched = draft.app.type === 'weather' || draft.app.type === 'agenda';
   const waiting = feed ? 'De gegevens worden opgehaald…' : 'Bewaar de app om de gegevens te zien.';
   return (
@@ -123,11 +125,15 @@ function Preview({ draft, feed }: { draft: AppDraft; feed: AppDetail['feed'] }) 
         )}
       </div>
       {app && (
-        <div className="screen strip">
+        <div className={isMenu ? 'screen portrait' : 'screen strip'}>
           <AppView app={app} feed={feed} empty="" />
         </div>
       )}
-      <small>Op een heel scherm, en in een smalle zone van een schermindeling.</small>
+      <small>
+        {isMenu
+          ? 'Op een liggend en op een staand scherm. Zijn de letters te klein, verdeel de kaart dan over meer apps.'
+          : 'Op een heel scherm, en in een smalle zone van een schermindeling.'}
+      </small>
       {feed?.problem && (
         <p role="alert">
           {FEED_PROBLEM_TEXTS[feed.problem]}
@@ -260,10 +266,12 @@ function Settings({ app, set, draft, change }: SettingsProps) {
           onUrl={(url) => change({ url })}
         />
       );
+    case 'menu':
+      return <MenuSettings settings={app.settings} set={set} />;
   }
 }
 
-interface Of<T extends AppType> {
+export interface Of<T extends AppType> {
   settings: SettingsOf<T>;
   set: (changes: object) => void;
 }
@@ -476,7 +484,15 @@ interface FieldProps<T> {
   onChange: (value: T) => void;
 }
 
-function Title({ value, set, hint }: { value: string; set: Of<'text'>['set']; hint?: string }) {
+export function Title({
+  value,
+  set,
+  hint,
+}: {
+  value: string;
+  set: Of<'text'>['set'];
+  hint?: string;
+}) {
   return (
     <label>
       Titel op het scherm
@@ -507,7 +523,7 @@ function Lines({
   );
 }
 
-function Choice<T extends string>({
+export function Choice<T extends string>({
   label,
   value,
   options,
@@ -527,7 +543,7 @@ function Choice<T extends string>({
   );
 }
 
-function Check({ label, value, onChange }: FieldProps<boolean>) {
+export function Check({ label, value, onChange }: FieldProps<boolean>) {
   return (
     <label className="check">
       <input type="checkbox" checked={value} onChange={({ target }) => onChange(target.checked)} />

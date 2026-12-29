@@ -147,7 +147,7 @@ function drawMedia(
 function drawText(
   context: CanvasRenderingContext2D,
   text: Text,
-  { fontWeight, fontSize, fontFamily, color }: CSSStyleDeclaration,
+  { fontWeight, fontSize, fontFamily, color, textDecorationLine }: CSSStyleDeclaration,
   boxOf: Measure,
 ): void {
   context.font = `${fontWeight} ${fontSize} ${fontFamily}`;
@@ -164,6 +164,10 @@ function drawText(
     }
     const box = boxOf(range);
     context.fillText(text.data.slice(start, end), box.x, box.y + box.height / 2, box.width + 1);
+    if (textDecorationLine === 'line-through') {
+      const thickness = Math.max(1, parseFloat(fontSize) / 14);
+      context.fillRect(box.x, box.y + (box.height - thickness) / 2, box.width, thickness);
+    }
   };
   for (const { index, 0: word } of text.data.matchAll(/\S+/g)) draw(index, index + word.length);
 }

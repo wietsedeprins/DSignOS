@@ -68,6 +68,31 @@ describe('data for apps', () => {
     expect(device.feeds.apps).toEqual({ [appId]: weather(12) });
   });
 
+  it('is asked for in every round with a menu, and skips what is too new', async () => {
+    const device = await Device.paired();
+    devices.push(device);
+    device.fake.publish([file('a')], { apps: { [appId]: { type: 'menu', settings: {} } } });
+    const menu = (soldOut: boolean, issuedAt: string) => {
+      const product = { name: 'Pils', description: '', prices: [], allergens: null, soldOut };
+      const products = [{ ...product, promotions: [] }];
+      const data = { type: 'menu', promotions: [], categories: [{ name: 'Bier', products }] };
+      const more = { [appId]: data, [randomUUID()]: { type: 'hologram' } };
+      device.fake.appData = { apps: {}, more, issuedAt };
+      return { [appId]: data };
+    };
+    const first = menu(false, '2026-12-29T10:00:00.000Z');
+    await device.round();
+    await device.round();
+    expect(device.feeds.apps).toEqual(first);
+    const second = menu(true, '2026-12-29T10:00:30.000Z');
+    await device.round();
+    expect(device.feeds.apps).toEqual(second);
+    await device.fake.stop();
+    await device.restart();
+    expect(device.feeds.apps).toEqual(second);
+    await device.fake.start();
+  });
+
   it('is refused when somebody changed it, or when it is older', async () => {
     const device = await withWeather();
     issue(device, 12, '2026-12-29T11:00:00.000Z');

@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { AppData, PlaybackEvent } from '@dsignos/contracts';
-import { canonicalJson, type Manifest, ManifestSigner } from '@dsignos/player-protocol';
+import { canonicalJson, type Json, type Manifest, ManifestSigner } from '@dsignos/player-protocol';
 
 export interface File {
   mediaId: string;
@@ -35,7 +35,11 @@ export class FakeCloud {
   acknowledged: { id: string; result: string }[] = [];
   heartbeats: { sentAt: string; state: string; manifestVersion?: number | null }[] = [];
   /** What was fetched for apps, and when. */
-  appData: { apps: Record<string, AppData>; issuedAt: string } | null = null;
+  appData: {
+    apps: Record<string, AppData>;
+    more?: Record<string, { [key: string]: Json }>;
+    issuedAt: string;
+  } | null = null;
   appDataQuestions: (string | null)[] = [];
   downloads: { sha256: string; range: string | undefined }[] = [];
   rotate = false;
@@ -168,10 +172,10 @@ export class FakeCloud {
     if (path === '/app-data') {
       const have = url.searchParams.get('have');
       this.appDataQuestions.push(have);
-      const { apps, issuedAt } = this.appData ?? { apps: {}, issuedAt: CREATED };
-      const digest = createHash('sha256').update(canonicalJson(apps)).digest('hex');
+      const { issuedAt, ...data } = this.appData ?? { apps: {}, issuedAt: CREATED };
+      const digest = createHash('sha256').update(canonicalJson(data)).digest('hex');
       if (have === digest) return send(200, { feeds: null });
-      const feeds = { playerId: this.playerId, issuedAt, digest, apps };
+      const feeds = { playerId: this.playerId, issuedAt, digest, ...data };
       const { payload, signature } = this.signer.signFeeds(canonicalJson(feeds));
       return send(200, { feeds: { payload: this.tamperFeeds(payload), signature } });
     }
