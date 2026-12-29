@@ -87,7 +87,7 @@ The schema is in `packages/player-protocol/src/manifest.ts`, the reasons in ADR-
   "ads": []
 }
 ```
-It travels as text with an Ed25519 signature over exactly that text, and separately a short-lived signed address per file. `ads` holds the bookings for the places (`adSlots`) in the playlists, and is left out when there are none (ADR-044). `apps` holds the apps in the playlists and layouts; what the server fetches for them, such as the weather, travels apart (ADR-056), and so do the products of a menu (ADR-060). `more` in a playlist and `limitedZones` in a layout hold what players before 0.11 do not know (ADR-062, ADR-063). The player never trusts a manifest merely because it arrived over HTTPS.
+It travels as text with an Ed25519 signature over exactly that text, and separately a short-lived signed address per file. `ads` holds the bookings for the places (`adSlots`) in the playlists, and is left out when there are none (ADR-044). `apps` holds the apps in the playlists and layouts; what the server fetches for them, such as the weather, travels apart (ADR-056), and so do the products of a menu (ADR-060). `music` holds the sound files of the apps with own music (ADR-077). `more` in a playlist and `limitedZones` in a layout hold what players before 0.11 do not know (ADR-062, ADR-063). The player never trusts a manifest merely because it arrived over HTTPS.
 
 ## 8. Scheduling precedence
 1. Emergency takeover (authorized tenant/platform role).

@@ -28,6 +28,8 @@ test('an editor makes apps and puts one in a playlist', async ({ page }) => {
   await expect(preview.getByText('Vul de velden in')).toBeVisible();
   await page.getByLabel('Wachtwoord', { exact: true }).fill('koffie123');
   await expect(preview.locator('svg').first()).toBeVisible();
+  const box = await preview.locator('.screen').first().boundingBox();
+  expect((box?.width ?? 0) / (box?.height ?? 1)).toBeCloseTo(16 / 9, 1);
   await save.click();
   await expect(page.getByRole('heading', { name: `Wifi ${id}` })).toBeVisible();
 

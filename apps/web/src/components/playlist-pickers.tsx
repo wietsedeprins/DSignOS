@@ -5,6 +5,7 @@ import {
   type App,
   appSchema,
   type ContentRef,
+  isMusic,
   mediaTagsSchema,
   pageSchema,
 } from '@dsignos/contracts';
@@ -128,16 +129,19 @@ export function AppPicker({ onPick }: { onPick: (app: App) => void }) {
     <>
       <h2>App toevoegen</h2>
       <p>
-        Een klok, het weer, je agenda en meer.{' '}
+        Een klok, het weer, een webpagina, live beeld en meer.{' '}
         <Link href={`/klanten/${tenant.id}/apps`}>Beheer de apps</Link>
       </p>
       <Loaded resource={apps}>
         {(all) =>
-          all.length === 0 ? (
+          !all.some(({ app }) => !isMusic(app)) ? (
             <p>Er zijn nog geen apps.</p>
           ) : (
             <div className="actions">
-              {byName(all, ({ name }) => name).map((app) => (
+              {byName(
+                all.filter(({ app }) => !isMusic(app)),
+                ({ name }) => name,
+              ).map((app) => (
                 <button
                   key={app.id}
                   type="button"

@@ -11,6 +11,7 @@ const PATHS: Record<Usage['type'], string> = {
   player: 'players',
   campaign: 'reclame',
   brand: 'huisstijl',
+  app: 'apps',
 };
 /** Pages without a page for each item. */
 const SINGLE: Usage['type'][] = ['default', 'brand'];

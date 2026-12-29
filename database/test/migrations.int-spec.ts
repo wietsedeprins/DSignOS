@@ -462,3 +462,56 @@ describe('the migration to designs', () => {
     }
   });
 });
+
+describe('the migration to live pictures and music', () => {
+  it('keeps what there is, and refuses what cannot be', async () => {
+    const old = await createTemporaryDatabase();
+    const client = new pg.Client({ connectionString: old.url });
+    await client.connect();
+    try {
+      const directory = new URL('../migrations/', import.meta.url);
+      const names = (await readdir(directory)).filter((name) => /^\d/.test(name)).sort();
+      const run = async (name: string) =>
+        client.query(await readFile(new URL(`${name}/migration.sql`, directory), 'utf8'));
+      const last = names.findIndex((name) => name.endsWith('_live_and_music'));
+      for (const name of names.slice(0, last)) await run(name);
+      await client.query(`
+        INSERT INTO tenants (name, slug) VALUES ('A', 'a'), ('B', 'b');
+        INSERT INTO apps (tenant_id, name, type, settings) SELECT id, 'Klok', 'clock', '{}' FROM tenants;
+        INSERT INTO playlists (tenant_id, name) SELECT id, 'L' FROM tenants;
+        INSERT INTO layouts (tenant_id, name, width, height) SELECT id, 'I', 1920, 1080 FROM tenants;
+        INSERT INTO media_assets
+            (id, tenant_id, name, mime_type, size_bytes, status, sha256, width, height)
+          SELECT gen_random_uuid(), id, 'M', 'image/png', 1, 'ready', 'x', 1, 1 FROM tenants`);
+      for (const name of names.slice(last)) await run(name);
+
+      const { rows } = await client.query(
+        `SELECT p.music_app_id AS playlist, l.music_app_id AS layout, a.type, m.status
+         FROM playlists p JOIN layouts l USING (tenant_id) JOIN apps a USING (tenant_id)
+           JOIN media_assets m USING (tenant_id)`,
+      );
+      const same = { playlist: null, layout: null, type: 'clock', status: 'ready' };
+      expect(rows).toEqual([same, same]);
+      const change = async (sql: string, problem: string) =>
+        expect(client.query(sql)).rejects.toThrow(problem);
+      await change(`UPDATE apps SET type = 'html'`, 'apps_type_check');
+      await change(`UPDATE media_assets SET mime_type = 'audio/mpeg'`, 'ready_type_check');
+      await change(`UPDATE media_assets SET mime_type = 'audio/mp4'`, 'sound_length_check');
+      // Music of another customer.
+      await change(
+        `UPDATE playlists p SET music_app_id = a.id FROM apps a WHERE a.tenant_id <> p.tenant_id`,
+        'playlists_tenant_id_music_app_id_fkey',
+      );
+      await client.query(`
+        UPDATE apps SET type = 'radio';
+        UPDATE playlists p SET music_app_id = a.id FROM apps a WHERE a.tenant_id = p.tenant_id;
+        UPDATE layouts l SET music_app_id = a.id FROM apps a WHERE a.tenant_id = l.tenant_id`);
+      await change('DELETE FROM apps', 'music_app_id_fkey');
+      await client.query('DELETE FROM tenants');
+      expect((await client.query('SELECT 1 FROM apps')).rowCount).toBe(0);
+    } finally {
+      await client.end();
+      await old.drop();
+    }
+  });
+});

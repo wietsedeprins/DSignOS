@@ -11,13 +11,14 @@ const isUrgent = ({ level, priority }: Program[number]) =>
 /** The same contents with only this program, and only what it refers to. */
 function pick(content: ManifestContent, program: Program): ManifestContent {
   const { playlists, layouts } = reachable(content, program);
-  const { apps, ...rest } = content;
+  const { apps = {}, music = {}, ...rest } = content;
   const picked = {
     ...{ ...rest, program },
     playlists: subset(content.playlists, playlists),
     layouts: subset(content.layouts, layouts),
   };
-  return apps ? { ...picked, ...appsPart(subset(apps, appIdsIn(picked))) } : picked;
+  const wanted = appIdsIn(picked);
+  return { ...picked, ...appsPart(subset(apps, wanted), subset(music, wanted)) };
 }
 
 /** The ids of everything that this program shows, also through other playlists and layouts. */
@@ -46,7 +47,7 @@ export function refsIn(snapshot: PlaylistSnapshot | LayoutSnapshot): ContentRef[
   });
 }
 
-/** The apps that these playlists and layouts show. */
+/** The apps that these playlists and layouts show, and their music. */
 export function appIdsIn({
   playlists,
   layouts,
@@ -58,12 +59,20 @@ export function appIdsIn({
     ]),
     ...Object.values(layouts).flatMap(({ appZones = [] }) => appZones),
   ];
-  return [...new Set(slots.map(({ appId }) => appId))];
+  const music = [...Object.values(playlists), ...Object.values(layouts)].flatMap(
+    ({ musicAppId }) => musicAppId ?? [],
+  );
+  return [...new Set([...slots.map(({ appId }) => appId), ...music])];
 }
 
 /** Left out when there are none, so that players without apps do not get a new manifest. */
-export const appsPart = (apps: NonNullable<ManifestContent['apps']>) =>
-  Object.keys(apps).length > 0 ? { apps } : {};
+export const appsPart = (
+  apps: NonNullable<ManifestContent['apps']>,
+  music: NonNullable<ManifestContent['music']>,
+) => ({
+  ...(Object.keys(apps).length > 0 && { apps }),
+  ...(Object.keys(music).length > 0 && { music }),
+});
 
 function subset<T>(all: Record<string, T>, ids: string[]): Record<string, T> {
   const wanted = new Set(ids);
@@ -96,12 +105,13 @@ export function withHold(planned: ManifestContent, held: ManifestContent, now: D
   );
   const rest = { ...planned };
   delete rest.apps;
+  delete rest.music;
   return {
     ...rest,
     program: [...urgent.program, ...kept.program].sort((a, b) => (a.id < b.id ? -1 : 1)),
     playlists: { ...kept.playlists, ...urgent.playlists },
     layouts: { ...kept.layouts, ...urgent.layouts },
-    ...appsPart({ ...kept.apps, ...urgent.apps }),
+    ...appsPart({ ...kept.apps, ...urgent.apps }, { ...kept.music, ...urgent.music }),
   } satisfies ManifestContent;
 }
 

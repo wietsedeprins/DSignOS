@@ -72,6 +72,12 @@ const changeableBy = ({ permissions }: TenantContext) =>
 /** Types that start with something else than the kind that they are. */
 const startOf = (kind: MediaKind) => (kind === 'document' ? 'application/' : `${kind}/`);
 
+function ofKind(kind: MediaQuery['kind']): Prisma.MediaAssetWhereInput {
+  if (kind === undefined) return NO_FONTS;
+  const kinds: MediaKind[] = kind === 'shown' ? ['image', 'video'] : [kind];
+  return { OR: kinds.map((it) => ({ mimeType: { startsWith: startOf(it) } })) };
+}
+
 /** What the database needs to know about a file before it arrives. */
 type NewMedia = Pick<CreateMedia, 'name' | 'mimeType' | 'sizeBytes' | 'folderId'> & {
   credit?: Credit;
@@ -101,7 +107,7 @@ export class MediaService {
         ...(search && { name: { contains: escapeLike(search), mode: 'insensitive' } }),
         ...(tag && { tags: { has: tag } }),
         ...(folder && { folderId: folder === 'none' ? null : folder }),
-        ...(kind ? { mimeType: { startsWith: startOf(kind) } } : NO_FONTS),
+        ...ofKind(kind),
       },
       include: MEDIA_FILES,
       orderBy: { id: 'desc' },

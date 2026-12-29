@@ -182,6 +182,38 @@ describe('program', () => {
     expect(zones[0]).toMatchObject({ x: 5, muted: true });
   });
 
+  it('plays music behind what is planned, and makes everything else silent', () => {
+    const [music, radio, page] = [randomUUID(), randomUUID(), randomUUID()];
+    const song = (letter: string) => ({ ...media(letter), mimeType: 'audio/mp4' as const });
+    const url = 'https://www.example.be/';
+    const apps: Manifest['apps'] = {
+      [music]: { type: 'music', settings: { mediaIds: [randomUUID()], shuffle: true } },
+      [radio]: { type: 'radio', settings: { url } },
+      [page]: { type: 'webpage', settings: { url, zoom: 100, top: 0, refreshMinutes: 0 } },
+    };
+    const at = (musicAppId: string, files = [song('d'), song('e')]) => {
+      const list = manifest.playlists[playlistId]!;
+      const items = [music, page].map((appId, at) => ({ at, appId, durationMs: 5_000 }));
+      const program = new Program({
+        ...{ ...manifest, apps, music: { [music]: files } },
+        playlists: { [playlistId]: { ...list, apps: items, musicAppId } },
+      });
+      return program.at(Date.parse('2026-01-06T11:00:00Z'));
+    };
+    const urls = [`/media/${'d'.repeat(64)}`, `/media/${'e'.repeat(64)}`];
+    expect(at(music)?.music).toEqual({ kind: 'tracks', urls, shuffle: true });
+    expect(at(music)?.content.zones[0]).toMatchObject({
+      muted: true,
+      // Music itself is nothing to look at.
+      items: [{ kind: 'app', appId: page }, { kind: 'video' }],
+    });
+    expect(at(radio)?.music).toEqual({ kind: 'radio', url });
+    // Without anything to play, or with an app that it does not know, the videos keep their sound.
+    for (const silent of [at(music, []), at(randomUUID())]) {
+      expect(silent).toMatchObject({ music: null, content: { zones: [{ muted: false }] } });
+    }
+  });
+
   it('keeps playlists and layouts within a playlist, with their limits, and never goes round', () => {
     const [inner, inside] = [randomUUID(), randomUUID()];
     const evening = {
@@ -286,6 +318,14 @@ describe('local server', () => {
     for (const other of ['/secret.db', '/..%2fsecret.db', '/none.js', '/media/x', '/api/none']) {
       expect((await fetch(address + other)).status).toBe(404);
     }
+  });
+
+  it('answers its own page, and never a web page that is shown inside it', async () => {
+    const status = async (site: string) =>
+      (await fetch(`${address}/api/health`, { headers: { 'Sec-Fetch-Site': site } })).status;
+    expect(await status('same-origin')).toBe(200);
+    expect(await status('cross-site')).toBe(403);
+    expect(await status('same-site')).toBe(403);
   });
 
   it('sends parts of a video', async () => {

@@ -50,10 +50,30 @@ body {
   container-type: size;
 }
 
-.zone > :is(img, video, .app-item, .element-item, .layout-item) {
+.zone > :is(img, video, .app-item, .element-item, .layout-item, .live-item) {
   position: absolute;
   width: 100%;
   height: 100%;
+}
+
+.live-item {
+  overflow: hidden;
+}
+
+.live-item > video {
+  width: 100%;
+  height: 100%;
+}
+
+/* Larger than its box, and then made smaller, so that a page thinks that it has a larger screen. */
+.live-item > iframe {
+  position: absolute;
+  inset: 0 auto auto 0;
+  border: 0;
+  /* What a page does not paint is white in every browser. */
+  background: #fff;
+  transform-origin: 0 0;
+  pointer-events: none;
 }
 
 /* A layout in a playlist measures itself by the zone that it is in. */

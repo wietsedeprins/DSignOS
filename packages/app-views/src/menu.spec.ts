@@ -1,4 +1,4 @@
-import type { MenuData, PromotionOnScreen, ScreenApp } from '@dsignos/contracts';
+import type { MenuData, PromotionOnScreen, DrawnApp } from '@dsignos/contracts';
 import { describe, expect, it } from 'vitest';
 import { describeApp } from './describe.js';
 import { pricesNow } from './menu.js';
@@ -74,7 +74,7 @@ describe('the menu', () => {
     ],
   };
   const show = (now: string, changes: object = {}, shown: MenuData | null = data) => {
-    const app = { type: 'menu', settings: { ...settings, ...changes } } as ScreenApp;
+    const app = { type: 'menu', settings: { ...settings, ...changes } } as DrawnApp;
     const moment = { now: Date.parse(now), timezone: 'Europe/Brussels', data: shown };
     const node = describeApp(app, moment);
     return node && textOf(node).replaceAll('\u00a0', ' ');

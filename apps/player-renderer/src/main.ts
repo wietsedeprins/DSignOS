@@ -3,6 +3,7 @@ import type { AdOffer, AdRequest, Pulse, ScreenState } from '@dsignos/player-pro
 import '@dsignos/app-views/fonts.css';
 import '@dsignos/app-views/style.css';
 import { countFrames, setVolume } from './media';
+import { MusicPlayer } from './music';
 import { takeScreenshot } from './screenshot';
 import { Stage } from './stage';
 import './style.css';
@@ -81,6 +82,7 @@ const stage = new Stage(byId('stage'), {
   isCurrent: ({ manifestVersion, startBefore }) =>
     manifestVersion === state?.playing?.manifestVersion && now() < startBefore,
 });
+const music = new MusicPlayer();
 /** Of what is on the screen. The end of the last item is reported after the state has changed. */
 let lastVersion = 0;
 
@@ -97,6 +99,7 @@ function apply(next: ScreenState): void {
 
   setVolume(next.volume / 100);
   stage.show(next.playing);
+  music.play(next.playing?.music ?? null);
   if (next.playing) lastVersion = next.playing.manifestVersion;
 
   // Nothing about the state of the system over content that a customer has chosen.

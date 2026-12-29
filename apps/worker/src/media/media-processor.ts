@@ -6,6 +6,7 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { lockTenant, monthAt, storageLimit, usedStorage } from '@dsignos/billing';
 import {
+  type AudioMimeType,
   type FontMimeType,
   fontMimeTypeSchema,
   MAX_FOLDER_DEPTH,
@@ -19,6 +20,7 @@ import { type Database, Prisma, type PrismaClient } from '@dsignos/database';
 import { mediaKey, MediaQueue, type MediaRef, MediaStorage, uploadKey } from '@dsignos/server-kit';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { DATABASE } from '../database.js';
+import { convertAudio, secondsOf } from './audio.js';
 import { DOCUMENT_CONVERTER, type DocumentConverter, drawPages } from './document.js';
 import { inspectFont } from './font.js';
 import {
@@ -37,7 +39,7 @@ import { convertVideo, inspectVideo, probeVideo, repackVideo } from './video.js'
 /** Something that a player can use, which can be the upload itself. */
 interface Result {
   file: string;
-  mimeType: MediaMimeType | FontMimeType;
+  mimeType: MediaMimeType | FontMimeType | AudioMimeType;
   inspection: Inspection;
 }
 
@@ -59,7 +61,10 @@ type Asset = Pick<
   'name' | 'mimeType' | 'folderId' | 'uploadedById' | 'sizeBytes'
 >;
 
-/** A video that has to be converted waits for its own queue. */
+/** Longer than a song. */
+const LONG_SOUND = 10 * 60;
+
+/** A video or a long mix that has to be converted waits for its own queue. */
 export type Lane = 'check' | 'convert';
 
 /**
@@ -165,8 +170,8 @@ export class MediaProcessor {
     const type = sniffMimeType(await readHead(file), claimed);
     if (!type) throw new MediaRejection('unsupported_type');
     // The limits and the permission were checked against the claimed type, and a file can pose.
-    const isFont = (it: string) => fontMimeTypeSchema.safeParse(it).success;
-    if (isFont(type) !== isFont(claimed)) throw new MediaRejection('unsupported_type');
+    const apart = (it: string) => ['font', 'audio'].find((kind) => it.startsWith(`${kind}/`));
+    if (apart(type) !== apart(claimed)) throw new MediaRejection('unsupported_type');
     const { size } = await stat(file);
     if (size > MAX_MEDIA_BYTES[mediaKindOf(type)]) throw new MediaRejection('too_large');
     return { type, scanResult };
@@ -195,6 +200,16 @@ export class MediaProcessor {
       }
       const pages = await drawPages(pdf, directory, (page) => pageOf(ref, page - 1).assetId);
       return Promise.all(pages.map(async (page) => imageResult(page, 'image/webp')));
+    }
+    if (kind === 'audio') {
+      const seconds = await secondsOf(file, type);
+      if (seconds > LONG_SOUND && lane === 'check') return null;
+      const out = path.join(directory, 'converted.m4a');
+      await convertAudio(file, type, seconds, out);
+      const mimeType = 'audio/mp4';
+      const durationMs = Math.round((await secondsOf(out, mimeType)) * 1000);
+      const inspection = { width: 0, height: 0, durationMs, thumbnail: null };
+      return [{ file: out, mimeType, inspection }];
     }
     if (kind === 'video' || (type === 'image/gif' && (await isAnimated(file)))) {
       const video = await this.toVideo(file, type, directory, lane);

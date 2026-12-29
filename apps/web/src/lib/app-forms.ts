@@ -2,6 +2,7 @@ import {
   type AppDetail,
   type AppOf,
   type AppType,
+  isYouTube,
   type SaveApp,
   saveAppSchema,
   type ScreenApp,
@@ -60,7 +61,25 @@ function defaults(type: AppType, timezone: string): ScreenApp {
         },
       };
     }
+    case 'webpage':
+      return { type, settings: { url: '', zoom: 100, top: 0, refreshMinutes: 60 } };
+    case 'stream':
+      return { type, settings: { url: '', fit: 'contain', sound: false } };
+    case 'camera':
+      return { type, settings: { device: '', fit: 'contain', sound: false } };
+    case 'radio':
+      return { type, settings: { url: '' } };
+    case 'music':
+      return { type, settings: { mediaIds: [], shuffle: true } };
   }
+}
+
+/** The address in the code to embed something, as websites offer it, or the text itself. */
+export function addressIn(text: string): string {
+  const [, found] = /<iframe[^>]*?\ssrc=["']([^"']+)["']/i.exec(text) ?? [];
+  if (!found) return text;
+  const address = found.replaceAll('&amp;', '&');
+  return address.startsWith('//') ? `https:${address}` : address;
 }
 
 export const newDraft = (type: AppType, name: string, timezone: string): AppDraft => ({
@@ -90,10 +109,19 @@ export function toSaveApp({ name, app, place, url }: AppDraft): SaveApp | string
   const source =
     app.type === 'weather' ? { source: place } : app.type === 'agenda' ? { source: { url } } : {};
   const { data, error } = saveAppSchema.safeParse({ name, ...cleaned(app), ...source });
-  return data ?? problemOf(app.type, String(error.issues[0]?.path.at(-1) ?? ''));
+  if (data) return data;
+  if ('url' in app.settings && isYouTube(app.settings.url)) return YOUTUBE_TEXT;
+  return problemOf(app.type, String(error.issues[0]?.path.at(-1) ?? ''));
 }
 
+const YOUTUBE_TEXT =
+  'YouTube laat niet toe dat je zijn video’s in het openbaar toont. Upload je eigen video bij Media.';
+
 function problemOf(type: AppType, field: string): string {
+  if (field === 'url' && type !== 'agenda') {
+    return 'Vul een openbaar adres in dat begint met https://, zonder gebruikersnaam of wachtwoord.';
+  }
+  if (type === 'music') return 'Kies minstens één muziekbestand.';
   if (type === 'text') return 'Vul een titel of een tekst in.';
   if (field === 'password') return 'Een wifi-wachtwoord heeft minstens 8 tekens.';
   if (field === 'url') return 'Vul een adres in dat begint met https:// of webcal://.';

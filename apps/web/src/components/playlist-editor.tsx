@@ -22,6 +22,7 @@ import { AppView } from './app-view';
 import { ALWAYS, HoursFields, hoursProblem } from './hours-fields';
 import { MediaPicker } from './media-picker';
 import { MediaThumbnail } from './media-thumbnail';
+import { MusicChoice } from './music-choice';
 import { AdPlacePicker, AppPicker, ContentPicker, TagPicker } from './playlist-pickers';
 import { PublishBar } from './publish-bar';
 import { useTenant } from './tenant';
@@ -49,6 +50,7 @@ export const draftKey = ({
   items,
   shuffle,
   transition,
+  musicAppId,
   published,
   hasChanges,
 }: PlaylistDetail): string =>
@@ -57,7 +59,7 @@ export const draftKey = ({
       const [content] = contentOf(it);
       return [content && toSave(content), it.durationMs, it.when, it.screenTags];
     }),
-    ...[shuffle, transition, published, hasChanges],
+    ...[shuffle, transition, musicAppId, published, hasChanges],
   ]);
 
 function contentOf({ media, app, placement, playlist, layout, tag }: PlaylistItem): Content[] {
@@ -146,6 +148,7 @@ export function PlaylistEditor({ playlist, path, screenTags, onChange }: Props) 
   );
   const [shuffle, setShuffle] = useState(playlist.shuffle);
   const [transition, setTransition] = useState(playlist.transition);
+  const [musicAppId, setMusicAppId] = useState(playlist.musicAppId);
   const [dirty, setDirty] = useState(false);
   const [dragged, setDragged] = useState<number>();
   /** The key of the item of which the limits are open. */
@@ -188,7 +191,7 @@ export function PlaylistEditor({ playlist, path, screenTags, onChange }: Props) 
           }}
           onSave={async () => {
             const body = {
-              ...{ shuffle, transition },
+              ...{ shuffle, transition, musicAppId },
               items: items.map(({ content, durationMs, when, screenTags }) => ({
                 ...toSave(content),
                 ...(usualLength(content) !== null && { durationMs }),
@@ -331,6 +334,13 @@ export function PlaylistEditor({ playlist, path, screenTags, onChange }: Props) 
                 ))}
               </select>
             </label>
+            <MusicChoice
+              value={musicAppId}
+              onChange={(appId) => {
+                setMusicAppId(appId);
+                setDirty(true);
+              }}
+            />
           </div>
         ) : (
           <p>

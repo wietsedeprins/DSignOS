@@ -12,6 +12,10 @@ export type MediaMimeType = z.infer<typeof mediaMimeTypeSchema>;
 export const fontMimeTypeSchema = z.enum(['font/woff2', 'font/woff', 'font/ttf', 'font/otf']);
 export type FontMimeType = z.infer<typeof fontMimeTypeSchema>;
 
+/** Every sound is converted to this. Players only hear it as background music. */
+export const audioMimeTypeSchema = z.enum(['audio/mp4']);
+export type AudioMimeType = z.infer<typeof audioMimeTypeSchema>;
+
 /** Every accepted file, by kind, with its usual extensions. The worker checks the contents. */
 const UPLOADS = {
   image: {
@@ -31,6 +35,14 @@ const UPLOADS = {
     'video/x-msvideo': ['avi'],
     'video/x-ms-wmv': ['wmv'],
     'video/mpeg': ['mpg', 'mpeg'],
+  },
+  audio: {
+    'audio/mpeg': ['mp3'],
+    'audio/mp4': ['m4a'],
+    'audio/aac': ['aac'],
+    'audio/wav': ['wav'],
+    'audio/flac': ['flac'],
+    'audio/ogg': ['ogg', 'oga', 'opus'],
   },
   document: {
     'application/pdf': ['pdf'],
@@ -54,7 +66,7 @@ const UPLOADS = {
 } as const satisfies Record<string, Record<string, readonly string[]>>;
 
 /** A document exists only until it was converted: then every page is an image. */
-export const mediaKindSchema = z.enum(['image', 'video', 'document', 'font']);
+export const mediaKindSchema = z.enum(['image', 'video', 'audio', 'document', 'font']);
 export type MediaKind = z.infer<typeof mediaKindSchema>;
 
 type TypesOf<Kind extends MediaKind> = keyof (typeof UPLOADS)[Kind];
@@ -66,6 +78,7 @@ const typesOf = <Kind extends MediaKind>(kind: Kind) =>
 export const uploadMimeTypeSchema = z.enum([
   ...typesOf('image'),
   ...typesOf('video'),
+  ...typesOf('audio'),
   ...typesOf('document'),
   ...typesOf('font'),
 ]);
@@ -102,12 +115,15 @@ export const acceptOf = (kinds: readonly MediaKind[]): string =>
 export const MAX_MEDIA_BYTES: Readonly<Record<MediaKind, number>> = {
   image: 25 * MB,
   video: 1024 * MB,
+  audio: 200 * MB,
   document: 50 * MB,
   font: 5 * MB,
 };
 /** Each page becomes an image of its own. */
 export const MAX_DOCUMENT_PAGES = 50;
 export const MAX_FONTS = 20;
+/** Enough for a mix of a whole evening. */
+export const MAX_AUDIO_SECONDS = 4 * 3600;
 export const MAX_IMAGE_SIDE = 8192;
 export const MAX_IMAGE_PIXELS = 50_000_000;
 /** What a Raspberry Pi 5 plays reliably. Other videos are converted to this. Standing video may be 1080 x 1920. */
@@ -138,6 +154,7 @@ export const rejectionReasonSchema = z.enum([
   'video_dimensions',
   'video_frame_rate',
   'video_too_long',
+  'audio_too_long',
   'malware',
   'duplicate',
   /** Too large for the storage of the customer, once it was converted. */
@@ -176,7 +193,7 @@ export const mediaSchema = z.object({
   kind: mediaKindSchema,
   mimeType: uploadMimeTypeSchema,
   sizeBytes: z.number().int(),
-  /** 0 for a font. */
+  /** 0 for a font and for sound. */
   width: z.number().int().nullable(),
   height: z.number().int().nullable(),
   /** Null for an image. */
@@ -252,8 +269,8 @@ export const mediaQuerySchema = pageQuerySchema.extend({
   /** Part of the name. */
   search: z.string().trim().max(120).optional(),
   tag: tagSchema.optional(),
-  /** Without this, everything except fonts. */
-  kind: mediaKindSchema.optional(),
+  /** `shown` for what a screen can show: images and videos. Without this, everything except fonts. */
+  kind: z.union([mediaKindSchema, z.literal('shown')]).optional(),
   /** `none` for what is in no folder. Leave it out to look in all of them. */
   folder: z.union([idSchema, z.literal('none')]).optional(),
   /** Archived media is listed separately. */

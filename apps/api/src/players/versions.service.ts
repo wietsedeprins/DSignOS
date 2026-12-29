@@ -67,7 +67,7 @@ export class VersionsService {
       const mediaIds = [...new Set(assetsOf(content).map(({ mediaId }) => mediaId))];
       await requireMedia(tx, tenantId, mediaIds, 'any');
       const appIds = Object.keys(content.apps ?? {});
-      await requireApps(tx, tenantId, appIds);
+      await requireApps(tx, tenantId, appIds, 'any');
       const hold = { fromVersion: version, content, mediaIds, appIds, createdAt: new Date() };
       await tx.playerHold.upsert({
         where: { tenantId_playerId: { tenantId, playerId } },

@@ -11,7 +11,8 @@ import {
 } from '@dsignos/server-kit';
 import { type DynamicModule, Module } from '@nestjs/common';
 import type pg from 'pg';
-import { AppFeeds, CALENDAR_FETCH } from './apps/app-feeds.js';
+import { checkRadio, checkStream, checkWebPage } from './apps/address-check.js';
+import { ADDRESS_CHECKS, AppFeeds, CALENDAR_FETCH } from './apps/app-feeds.js';
 import { fetchText } from './apps/safe-fetch.js';
 import { MetNorway, NoWeather, WEATHER_PROVIDER } from './apps/weather.js';
 import { BillingJobs } from './billing/billing-jobs.js';
@@ -63,6 +64,10 @@ export class WorkerModule {
           useValue: env.WEATHER_CONTACT ? new MetNorway(env.WEATHER_CONTACT) : new NoWeather(),
         },
         { provide: CALENDAR_FETCH, useValue: fetchText },
+        {
+          provide: ADDRESS_CHECKS,
+          useValue: { webpage: checkWebPage, stream: checkStream, radio: checkRadio },
+        },
         AppFeeds,
         PlatformMetrics,
         OutageMonitor,

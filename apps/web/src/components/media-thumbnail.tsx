@@ -10,6 +10,11 @@ export function MediaThumbnail({ media }: { media: Media }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={media.thumbnailUrl} alt="" loading="lazy" />
       )}
+      {media.kind === 'audio' && (
+        <span className="note" aria-hidden="true">
+          ♪
+        </span>
+      )}
       {media.durationMs !== null && <span className="time">{playingTime(media.durationMs)}</span>}
     </span>
   );

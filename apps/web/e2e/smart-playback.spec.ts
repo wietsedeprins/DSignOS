@@ -136,16 +136,17 @@ test('a screen plays lists in lists, tags, layouts and limits, and is taken over
     // A second time around, so that the first was not luck.
     expect([...(await watch(screen, [201, 203, 204]))]).not.toContain(205);
 
-    // Another file with the tag joins without publishing, and hours of a file count at once.
-    await page.goto(`${base}/media/${terrace}`);
-    await page.getByLabel(/^Tags/).fill(`zomer-${id}`);
-    await page.getByRole('button', { name: 'Wijzigingen opslaan' }).click();
-    await expect(page.getByText('Opgeslagen.')).toBeVisible();
+    // Hours of a file count at once, and another file with the tag joins without publishing. The
+    // screen gets these as separate versions, so the one with the new file is the last.
     await page.goto(`${base}/media/${summer}`);
     await page.getByLabel('Alleen op bepaalde dagen en uren').check();
     await page.getByLabel('Laatste dag (mag leeg blijven)').fill('2026-01-31');
     await page.getByRole('button', { name: 'Dagen en uren opslaan' }).click();
     await expect(page.getByText('elke dag de hele dag, tot en met 31/01/2026')).toBeVisible();
+    await page.goto(`${base}/media/${terrace}`);
+    await page.getByLabel(/^Tags/).fill(`zomer-${id}`);
+    await page.getByRole('button', { name: 'Wijzigingen opslaan' }).click();
+    await expect(page.getByText('Opgeslagen.')).toBeVisible();
     await watch(screen, [202]);
     expect([...(await watch(screen, [202, 203, 204]))]).not.toContain(201);
 

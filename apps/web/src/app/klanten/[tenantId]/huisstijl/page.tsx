@@ -159,7 +159,7 @@ function Style({ brand, saved, onChange, onSaved }: StyleProps) {
           )}
           {picking && (
             <MediaPicker
-              imagesOnly
+              kind="image"
               onPick={(media) => {
                 setLogo(media);
                 setPicking(false);

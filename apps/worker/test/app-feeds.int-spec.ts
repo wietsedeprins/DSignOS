@@ -5,7 +5,7 @@ import { parseEnv } from '@dsignos/server-kit';
 import { type INestApplication, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppFeeds, CALENDAR_FETCH } from '../src/apps/app-feeds.js';
+import { ADDRESS_CHECKS, AppFeeds, CALENDAR_FETCH } from '../src/apps/app-feeds.js';
 import { FeedError } from '../src/apps/feed-error.js';
 import { WEATHER_PROVIDER } from '../src/apps/weather.js';
 import { DATABASE } from '../src/database.js';
@@ -23,6 +23,7 @@ let db: PrismaClient;
 let feeds: AppFeeds;
 const logged: unknown[] = [];
 const fetchCalendar = vi.fn<(url: string) => Promise<string>>();
+const checkAddress = vi.fn<(url: string) => Promise<void>>();
 const forecast = vi.fn((place: WeatherSource) =>
   Promise.resolve({
     data: {
@@ -46,6 +47,8 @@ beforeAll(async () => {
     .useValue(fetchCalendar)
     .overrideProvider(WEATHER_PROVIDER)
     .useValue({ forecast })
+    .overrideProvider(ADDRESS_CHECKS)
+    .useValue({ webpage: checkAddress, stream: checkAddress, radio: checkAddress })
     .compile();
   app = module.createNestApplication();
   await app.init();
@@ -66,6 +69,7 @@ beforeEach(async () => {
   await db.appFeed.updateMany({ data: { nextFetchAt: new Date('2099-01-01') } });
   fetchCalendar.mockReset().mockResolvedValue(calendar('Quiz'));
   forecast.mockClear();
+  checkAddress.mockReset().mockResolvedValue(undefined);
 });
 
 async function newApp(type: 'agenda' | 'weather' = 'agenda', status = 'active') {
@@ -131,6 +135,28 @@ describe('app data', () => {
     await newApp('agenda', 'suspended');
     await feeds.run(NOW);
     expect(fetchCalendar).not.toHaveBeenCalled();
+  });
+
+  it.each(['webpage', 'stream', 'radio'])('is only a check for a %s', async (type) => {
+    const tenant = await db.tenant.create({ data: { name: 'Test', slug: randomUUID() } });
+    const settings = { url: 'https://www.example.be/' };
+    const { id: appId } = await db.app.create({
+      data: {
+        ...{ tenantId: tenant.id, name: 'Site', type, settings },
+        feed: { create: { nextFetchAt: NOW } },
+      },
+    });
+    const where = { tenantId_appId: { tenantId: tenant.id, appId } };
+    await feeds.run(NOW);
+    expect(checkAddress).toHaveBeenCalledWith(settings.url);
+    const found = await db.appFeed.findUniqueOrThrow({ where });
+    expect(found).toMatchObject({ data: null, fetchedAt: NOW, problem: null });
+
+    checkAddress.mockRejectedValue(new FeedError('no_embedding'));
+    await feeds.run(later(7 * 60));
+    expect(await db.appFeed.findUniqueOrThrow({ where })).toMatchObject({
+      problem: 'no_embedding',
+    });
   });
 
   it('is fetched once when two workers look at the same time', async () => {

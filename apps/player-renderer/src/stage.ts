@@ -1,5 +1,12 @@
 import { type AppMoment, describeApp } from '@dsignos/app-views';
-import type { AppData, PlaybackEvent, Transition, When } from '@dsignos/contracts';
+import {
+  type AppData,
+  isDrawn,
+  isLive,
+  type PlaybackEvent,
+  type Transition,
+  type When,
+} from '@dsignos/contracts';
 import type {
   AdOffer,
   AdRequest,
@@ -12,6 +19,7 @@ import type {
   ScreenZone,
 } from '@dsignos/player-protocol';
 import { isRunning, toLocal } from '@dsignos/scheduling';
+import { prepareLive } from './live';
 import { type Medium, prepare, prepareApp, prepareElement, type Problem, sleep } from './media';
 import { Sequence, type Slot } from './sequence';
 
@@ -218,7 +226,9 @@ class ZonePlayer {
     };
     while (!stop.aborted) {
       let loaded = await next;
-      if (loaded && !this.mayStart(loaded)) {
+      // It can also have broken down after it was chosen to stay.
+      const isGone = loaded === shown && loaded?.medium.isBroken?.() === true;
+      if (loaded && (isGone || !this.mayStart(loaded))) {
         // Its hours are over, or it was withdrawn while the previous item played.
         if (loaded !== shown) loaded.medium.dispose();
         loaded = await this.load(shown);
@@ -308,7 +318,8 @@ class ZonePlayer {
       if (stop.aborted) return null;
       const item = entry.kind === 'ad' ? offer?.item : entry;
       if (!item || !this.isAvailable({ slot, item })) continue;
-      if (shown?.slot.item === entry && !offer && item.kind !== 'video') return shown;
+      const mayStay = item.kind !== 'video' && !offer && shown?.medium.isBroken?.() !== true;
+      if (shown?.slot.item === entry && mayStay) return shown;
       const medium = this.prepare(item);
       medium.element.classList.add('waiting');
       box.append(medium.element);
@@ -318,7 +329,13 @@ class ZonePlayer {
   }
 
   private prepare(item: Loaded['item']): Medium {
-    if (item.kind === 'app') return prepareApp(item, () => this.momentOf(item));
+    if (item.kind === 'app') {
+      const { app, durationMs } = item;
+      if (isDrawn(app)) return prepareApp({ app, durationMs }, () => this.momentOf(item));
+      // The agent leaves out music here.
+      if (!isLive(app)) throw new Error('There is nothing to show');
+      return prepareLive(app, durationMs, this.setting.playing.music !== null);
+    }
     if (item.kind === 'element') return prepareElement(item);
     if (item.kind === 'layout') return this.prepareLayout(item);
     return prepare(item, this.zone.fit, this.zone.muted);
@@ -387,7 +404,9 @@ class ZonePlayer {
   /** It can have hours, the weather can be too old, and a countdown can be over. */
   private isAvailable({ slot, item }: Pick<Loaded, 'slot' | 'item'>): boolean {
     if (!this.isOpen(slot.when)) return false;
-    if (item.kind === 'app') return describeApp(item.app, this.momentOf(item)) !== null;
+    if (item.kind === 'app' && isDrawn(item.app)) {
+      return describeApp(item.app, this.momentOf(item)) !== null;
+    }
     return item.kind !== 'layout' || this.setting.layouts;
   }
 

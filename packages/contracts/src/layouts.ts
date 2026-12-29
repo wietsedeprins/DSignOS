@@ -163,6 +163,8 @@ export const layoutDetailSchema = layoutSchema.extend({
   background: z.string(),
   /** The draft, from the back to the front. */
   zones: z.array(zoneSchema),
+  /** The app with the music behind it. */
+  musicAppId: idSchema.nullable(),
   usedIn: z.array(usageSchema),
 });
 export type LayoutDetail = z.infer<typeof layoutDetailSchema>;
@@ -190,6 +192,7 @@ export const updateLayoutSchema = z
     background: colorSchema,
     /** This replaces the previous zones. */
     zones: saveZonesSchema,
+    musicAppId: idSchema.nullable(),
   })
   .partial();
 export type UpdateLayout = z.infer<typeof updateLayoutSchema>;
@@ -247,6 +250,8 @@ export const layoutSnapshotSchema = z.object({
     .optional(),
   /** The uploaded fonts that the texts use. */
   fonts: z.array(fontSnapshotSchema).min(1).optional(),
+  /** A reference, like the other apps. Players before 0.13 stay silent. */
+  musicAppId: idSchema.optional(),
 });
 export type LayoutSnapshot = z.infer<typeof layoutSnapshotSchema>;
 

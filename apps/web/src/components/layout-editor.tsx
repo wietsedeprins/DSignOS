@@ -6,6 +6,7 @@ import {
   type Brand,
   type Element,
   isElement,
+  isMusic,
   type LayoutDetail,
   type Lock,
   lockSchema,
@@ -28,6 +29,7 @@ import { orientationOf, readableOn, type Size, toSaveZones } from '../lib/layout
 import { ShapeFields, TextFields } from './element-fields';
 import { frameOf, LayoutPreview, placeOf, ZoneView } from './layout-canvas';
 import { MediaPicker } from './media-picker';
+import { MusicChoice } from './music-choice';
 import { NumberInput } from './number-input';
 import { PublishBar } from './publish-bar';
 import { Loaded, useResource } from './resource';
@@ -63,8 +65,9 @@ const kindOf = ({ content }: Zone): string => {
 };
 
 /** Changes when the draft does. A new name or a renewed address of a picture makes no difference. */
-export function draftKey({ zones, background, published, hasChanges }: LayoutDetail): string {
-  return JSON.stringify([toSaveZones(zones), background, published, hasChanges]);
+export function draftKey(layout: LayoutDetail): string {
+  const { zones, background, musicAppId, published, hasChanges } = layout;
+  return JSON.stringify([toSaveZones(zones), background, musicAppId, published, hasChanges]);
 }
 
 interface Props {
@@ -81,6 +84,7 @@ export function LayoutEditor({ layout, brand, path, onChange }: Props) {
   const orientation = orientationOf(size);
   const [zones, setZones] = useState(layout.zones);
   const [background, setBackground] = useState(layout.background);
+  const [musicAppId, setMusicAppId] = useState(layout.musicAppId);
   const [selected, setSelected] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [screen, setScreen] = useState<Orientation>(orientation);
@@ -143,7 +147,8 @@ export function LayoutEditor({ layout, brand, path, onChange }: Props) {
           409: 'Elke zone moet inhoud hebben, en een afspeellijst in een zone moet zelf al gepubliceerd zijn. Je concept is wel opgeslagen.',
         }}
         onSave={async () => {
-          await callApi(path, 'PATCH', { background, zones: toSaveZones(zones) }, tenant.id);
+          const body = { background, musicAppId, zones: toSaveZones(zones) };
+          await callApi(path, 'PATCH', body, tenant.id);
           setDirty(false);
         }}
         onPublish={async () => {
@@ -199,6 +204,13 @@ export function LayoutEditor({ layout, brand, path, onChange }: Props) {
             disabled={hasLocks && !mayDesign}
             onChange={(color) => {
               setBackground(color);
+              setDirty(true);
+            }}
+          />
+          <MusicChoice
+            value={musicAppId}
+            onChange={(appId) => {
+              setMusicAppId(appId);
               setDirty(true);
             }}
           />
@@ -550,7 +562,7 @@ function ContentFields({ zone, lock, onChange }: Pick<FieldsProps, 'zone' | 'loc
         <Loaded resource={apps}>
           {(all) => (
             <AppChoice
-              apps={all}
+              apps={all.filter(({ app }) => !isMusic(app))}
               value={content?.type === 'app' ? content.app.id : ''}
               onChange={(app) => onChange({ content: app && { type: 'app', app } })}
             />

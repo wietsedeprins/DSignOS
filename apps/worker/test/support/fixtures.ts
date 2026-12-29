@@ -48,6 +48,18 @@ export async function video({
   ]);
 }
 
+/** A tone of two seconds, with a title. */
+export const sound = (extension: 'mp3' | 'm4a' | 'aac' | 'wav' | 'flac' | 'ogg'): Promise<Buffer> =>
+  ffmpeg(extension, [
+    ...[
+      '-f',
+      'lavfi',
+      '-i',
+      `sine=frequency=${300 + Math.floor(Math.random() * 3_000)}:duration=2`,
+    ],
+    ...['-metadata', `title=Geheime titel ${Math.random()}`],
+  ]);
+
 /** Like a phone that was held upright: the pixels lie on their side, with a note to turn them. */
 export async function rotatedVideo(codec = H264): Promise<Buffer> {
   const directory = await mkdtemp(path.join(tmpdir(), 'fixture-'));

@@ -100,7 +100,8 @@ export class LayoutsService {
       Promise.all(row.zones.map((zone) => this.toZone(zone))),
       contentUsage(this.db, tenantId, { type: 'layout', id }),
     ]);
-    return { ...toLayout(row), background: row.background, zones, usedIn };
+    const { background, musicAppId } = row;
+    return { ...toLayout(row), background, zones, musicAppId, usedIn };
   }
 
   async create(context: TenantContext, input: CreateLayout): Promise<Layout> {
@@ -136,12 +137,12 @@ export class LayoutsService {
     if (isTemplate) requireDesigner(context);
     return this.db.$transaction(async (tx) => {
       if (!(await lockLayout(tx, tenantId, id))) throw notFound();
-      const { width, height, background, zones } = await tx.layout.findUniqueOrThrow({
+      const { width, height, background, musicAppId, zones } = await tx.layout.findUniqueOrThrow({
         where: { tenantId_id: { tenantId, id } },
         include: { zones: true },
       });
       const { id: copyId } = await tx.layout.create({
-        data: { tenantId, name, isTemplate, width, height, background },
+        data: { tenantId, name, isTemplate, width, height, background, musicAppId },
       });
       await tx.layoutZone.createMany({
         data: zones.map(({ id: _, element, ...zone }) => ({
@@ -176,10 +177,11 @@ export class LayoutsService {
       if (nests) await lockNesting(tx, tenantId);
       if (!(await lockLayout(tx, tenantId, id))) throw notFound();
       if (!isDesigner(context)) await requireUnlocked(tx, tenantId, id, { zones, ...changes });
+      if (changes.musicAppId) await requireApps(tx, tenantId, [changes.musicAppId], 'music');
       const layout = await tx.layout.update({ where: key, data: changes });
       if (zones) await replaceZones(tx, tenantId, layout, zones);
       if (nests) await requireSoundNesting(tx, tenantId);
-      if (zones || changes.background !== undefined) {
+      if (zones || changes.background !== undefined || changes.musicAppId !== undefined) {
         const hasChanges = await differsFromPublished(tx, tenantId, id);
         await tx.layout.update({ where: key, data: { hasChanges } });
       }
@@ -228,7 +230,10 @@ export class LayoutsService {
           playlistIds: unique(
             contents.map((it) => (it.type === 'playlist' ? it.playlistId : null)),
           ),
-          appIds: unique((snapshot.appZones ?? []).map(({ appId }) => appId)),
+          appIds: unique([
+            ...(snapshot.appZones ?? []).map(({ appId }) => appId),
+            snapshot.musicAppId ?? null,
+          ]),
         },
       });
       await tx.layout.update({ where: key, data: { publishedId, hasChanges: false } });
@@ -363,7 +368,7 @@ async function takeSnapshot(
   tenantId: string,
   id: string,
 ): Promise<LayoutSnapshot | null> {
-  const { width, height, background, zones } = await tx.layout.findUniqueOrThrow({
+  const { width, height, background, musicAppId, zones } = await tx.layout.findUniqueOrThrow({
     where: { tenantId_id: { tenantId, id } },
     include: { zones: { include: { media: { select: SNAPSHOT_MEDIA } }, ...BACK_TO_FRONT } },
   });
@@ -390,6 +395,7 @@ async function takeSnapshot(
     ...{ schemaVersion: 1, width, height, background },
     ...zoneListsOf(entries),
     ...(fonts.length > 0 && { fonts: fonts.map(toFontSnapshot) }),
+    ...(musicAppId !== null && { musicAppId }),
   };
 }
 

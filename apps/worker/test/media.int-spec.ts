@@ -29,7 +29,7 @@ import { MALWARE_SCANNER, type MalwareScanner } from '../src/media/malware-scann
 import { MediaMaintenance } from '../src/media/media-maintenance.js';
 import { MediaProcessor } from '../src/media/media-processor.js';
 import { WorkerModule } from '../src/worker.module.js';
-import { lockedPdf, padded, pdf, picture, rotatedVideo, video } from './support/fixtures.js';
+import { lockedPdf, padded, pdf, picture, rotatedVideo, sound, video } from './support/fixtures.js';
 
 const OFF = { CLAMD_URL: '', DOCUMENT_CONVERTER_URL: '' };
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -216,6 +216,14 @@ describe('bad files', () => {
       () => pdf(Array<string>(MAX_DOCUMENT_PAGES + 1).fill('X')),
       'application/pdf',
     ],
+    ['a song that poses as a picture', 'unsupported_type', () => sound('mp3'), 'image/png'],
+    [
+      'a picture that poses as a song',
+      'unsupported_type',
+      () => picture().png().toBuffer(),
+      'audio/mpeg',
+    ],
+    ['a song with nothing in it', 'damaged', () => Buffer.from('ID3\x04\0'), 'audio/mpeg'],
     ['Word without a converter', 'documents_off', () => Buffer.from('PK\x03\x04'), DOCX],
     [
       'a web page behind the signature of a PNG',
@@ -407,6 +415,31 @@ describe('converting', () => {
     expect(asset).toMatchObject({ status: 'rejected', rejectionReason: 'storage_full' });
     expect(await db.mediaAsset.count({ where: { tenantId: owner } })).toBe(2);
     expect(await stored(ref)).toEqual([false, false, false]);
+  });
+});
+
+describe('music', () => {
+  it.each([
+    ['mp3', 'audio/mpeg'],
+    ['m4a', 'audio/mp4'],
+    ['aac', 'audio/aac'],
+    ['wav', 'audio/wav'],
+    ['flac', 'audio/flac'],
+    ['ogg', 'audio/ogg'],
+  ] as const)('of type %s becomes one kind of file, without a picture', async (extension, type) => {
+    const { ref, asset } = await processed(await sound(extension), type);
+    expect(asset).toMatchObject({
+      ...{ status: 'ready', mimeType: 'audio/mp4', convertedFrom: type },
+      ...{ width: 0, height: 0 },
+    });
+    expect(asset?.durationMs).toBeGreaterThan(1_900);
+    expect(asset?.durationMs).toBeLessThan(2_200);
+    expect(asset?.files.map(({ kind }) => kind)).not.toContain('thumbnail');
+    const bytes = await (
+      await fetch(await storage.signDownload(mediaKey(ref, 'original')))
+    ).arrayBuffer();
+    // The title of the song was in the upload.
+    expect(Buffer.from(bytes).includes('Geheime titel')).toBe(false);
   });
 });
 
