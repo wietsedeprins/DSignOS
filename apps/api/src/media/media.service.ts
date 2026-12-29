@@ -208,7 +208,7 @@ export class MediaService {
       if (count === 0) throw notFound();
       // Only now: the change above waits for a playlist that is being saved with this media.
       if ((await mediaUsage(tx, tenantId, id)).length > 0) {
-        throw new ConflictException('This media is used in a playlist or layout.');
+        throw new ConflictException('This media is used in a playlist or layout, or on a screen.');
       }
       await this.audit.record(tx, context, {
         action: 'media.deleted',

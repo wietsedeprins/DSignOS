@@ -2,16 +2,21 @@ import { createTenantSchema, timezoneSchema } from '@dsignos/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   byName,
+  commandError,
   countryName,
   countryOptions,
   duration,
   fileSize,
   gigabytes,
+  groupCommandText,
+  overviewText,
   playingTime,
+  problemText,
   publicationText,
   scheduleText,
   timezoneOptions,
   toSlug,
+  updateText,
   warningText,
 } from './labels';
 
@@ -115,5 +120,37 @@ describe('planning', () => {
     expect(publicationText({ published: null, hasChanges: true })).toBe('nog niet gepubliceerd');
     expect(publicationText({ published, hasChanges: true })).toBe('versie 2, met wijzigingen');
     expect(publicationText({ published, hasChanges: false })).toBe('versie 2');
+  });
+});
+
+describe('players', () => {
+  it('counts what needs attention', () => {
+    const player = (status: 'online' | 'offline', problem: string | null = null) => ({
+      ...{ status, problem },
+    });
+    expect(overviewText([player('online'), player('online', 'disk_full'), player('offline')])).toBe(
+      '2 online, 1 offline, 1 met een probleem',
+    );
+  });
+
+  it('explains problems, also ones from a newer player', () => {
+    expect(problemText('disk_full')).toBe('de opslag is vol');
+    expect(problemText('on_fire')).toBe('de player meldt een fout');
+    expect(commandError('The screen does not respond.')).toBe('Het scherm reageert niet.');
+    expect(commandError('Something else')).toBe('Something else');
+  });
+
+  it('says whether the newest content is on the screen', () => {
+    const manifest = { active: 3, latest: 4 };
+    expect(updateText({ heldVersion: null, manifest })).toBe('nieuwe inhoud nog niet actief');
+    expect(updateText({ heldVersion: 2, manifest: { active: 4, latest: 4 } })).toBe(
+      'teruggezet naar versie 2, bijgewerkt',
+    );
+    expect(updateText({ heldVersion: null, manifest: { active: null, latest: null } })).toBeNull();
+  });
+
+  it('tells what became of a command for a group', () => {
+    expect(groupCommandText({ queued: 1, skipped: 0 })).toBe('Klaargezet voor 1 player.');
+    expect(groupCommandText({ queued: 2, skipped: 1 })).toMatch(/2 players\. 1 overgeslagen/);
   });
 });

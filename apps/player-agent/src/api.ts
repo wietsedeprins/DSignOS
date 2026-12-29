@@ -6,6 +6,7 @@ import {
   heartbeatReplySchema,
   pairingOfferSchema,
   type PlaybackEvent,
+  volumeSchema,
 } from '@dsignos/contracts';
 import { manifestReplySchema } from '@dsignos/player-protocol';
 import { z } from 'zod';
@@ -25,9 +26,10 @@ export class ApiError extends Error {
 
 /** A newer server may know commands that this player does not. It answers those with "failed". */
 const replySchema = heartbeatReplySchema.extend({
-  commands: z.array(z.object({ id: z.uuid(), type: z.string() })),
+  commands: z.array(z.object({ id: z.uuid(), type: z.string(), volume: volumeSchema.optional() })),
 });
 export type Reply = z.infer<typeof replySchema>;
+export type Command = Reply['commands'][number];
 
 /** The part of the DSignOS API that is for players. See docs/PLAYER.md. */
 export class Api {
@@ -52,6 +54,10 @@ export class Api {
     await this.call(z.null(), 'POST', `/commands/${id}/ack`, { credential, body });
   }
 
+  async sendScreenshot(credential: string, id: string, picture: Buffer): Promise<void> {
+    await this.call(z.null(), 'PUT', `/commands/${id}/screenshot`, { credential, picture });
+  }
+
   manifest(credential: string, have: number | null) {
     const query = have === null ? '' : `?have=${have}`;
     return this.call(manifestReplySchema, 'GET', `/manifest${query}`, { credential });
@@ -69,17 +75,24 @@ export class Api {
     schema: T,
     method: string,
     path: string,
-    options: { credential?: string; body?: object; headers?: Record<string, string> } = {},
+    options: {
+      credential?: string;
+      body?: object;
+      picture?: Buffer;
+      headers?: Record<string, string>;
+    } = {},
   ): Promise<z.infer<T>> {
-    const { credential, body, headers } = options;
+    const { credential, body, picture, headers } = options;
     const response = await fetch(`${this.server}/api/v1/players${path}`, {
       method,
       headers: {
         ...headers,
         ...(body && { 'Content-Type': 'application/json' }),
+        ...(picture && { 'Content-Type': 'image/jpeg' }),
         ...(credential !== undefined && { Authorization: `Bearer ${credential}` }),
       },
       ...(body && { body: JSON.stringify(body) }),
+      ...(picture && { body: new Uint8Array(picture) }),
       redirect: 'error',
       signal: AbortSignal.timeout(TIMEOUT),
     });

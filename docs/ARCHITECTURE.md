@@ -105,6 +105,11 @@ Tie-break by explicit priority, then the newest, then the id. Schedules store UT
 - GET `/api/v1/players/manifest` (device)
 - POST `/api/v1/players/events/playback` (device)
 - POST `/api/v1/players/commands/:id/ack`
+- PUT `/api/v1/players/commands/:id/screenshot` (device)
+- POST `/api/v1/players/:id/commands` and `/api/v1/screen-groups/:id/commands` (dashboard)
+- GET `/api/v1/players/:id/versions`, POST/DELETE `/api/v1/players/:id/rollback`
+- GET `/api/v1/players/:id/measurements`
+- GET/PUT `/api/v1/outage-settings`
 - CRUD `/api/v1/media`, with POST `/api/v1/media/:id/complete` after an upload
 - CRUD `/api/v1/playlists`, with POST `/api/v1/playlists/:id/publish`
 - CRUD `/api/v1/layouts`, with POST `/api/v1/layouts/:id/publish`

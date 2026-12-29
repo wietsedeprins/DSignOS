@@ -20,6 +20,13 @@ export interface Medium {
 
 const frames = { total: 0, dropped: 0 };
 const videos = new Set<HTMLVideoElement>();
+let volume = 1;
+
+/** From 0 to 1, for what plays now and for what comes next. */
+export function setVolume(next: number): void {
+  volume = next;
+  for (const video of videos) video.volume = volume;
+}
 
 /** Of all videos since the page was loaded. */
 export function countFrames(): { total: number; dropped: number } {
@@ -83,6 +90,7 @@ function prepareVideo({ url, durationMs }: ScreenItem, fit: string, muted: boole
   const element = document.createElement('video');
   element.style.objectFit = fit;
   element.muted = muted;
+  element.volume = volume;
   element.preload = 'auto';
   element.playsInline = true;
   element.disablePictureInPicture = true;

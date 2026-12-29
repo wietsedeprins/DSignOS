@@ -5,19 +5,26 @@ import type {
   CommandType,
   DeviceCredential,
   ErrorEnvelope,
-  Heartbeat,
   HeartbeatReply,
   Location,
   Page,
-  PairingOffer,
   Player,
   PlayerCommand,
-  PlayerDetail,
   ScreenGroup,
 } from '@dsignos/contracts';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { hashToken } from '../src/identity/tokens.js';
+import {
+  createOwner,
+  detail,
+  Device,
+  enter,
+  newPlayer,
+  offerFor,
+  pairDevice,
+  pairedPlayer,
+} from './support/device.js';
 import { bodyOf, type Client, Harness } from './support/harness.js';
 
 let harness: Harness;
@@ -26,65 +33,10 @@ beforeAll(async () => {
 });
 afterAll(() => harness.stop());
 
-/** A player as the API sees it: no cookies and no Origin, only its credential. */
-class Device {
-  private clock = Date.now();
-
-  constructor(public credential: string) {}
-
-  post(path: string, body?: object, credential = this.credential) {
-    const call = request(harness.app.getHttpServer())
-      .post(`/api/v1/players${path}`)
-      .set('Authorization', `Bearer ${credential}`);
-    return body ? call.send(body) : call;
-  }
-
-  /** Each heartbeat is a millisecond newer, also when two follow within the same one. */
-  beat(changes: Partial<Heartbeat> = {}) {
-    this.clock = Math.max(this.clock + 1, Date.now());
-    return this.post('/heartbeat', {
-      sentAt: new Date(this.clock).toISOString(),
-      state: 'playing',
-      softwareVersion: '1.0.0',
-      uptimeSeconds: 60,
-      diskFreeBytes: 10,
-      diskTotalBytes: 20,
-      temperatureC: 50,
-      network: { type: 'wifi', signalPercent: 80, localIp: '192.168.1.20' },
-      ...changes,
-    });
-  }
-}
-
-const newOffer = (client = harness.client()) =>
-  bodyOf<PairingOffer>(client.post('/players/pairing-codes').expect(201));
-
-const enter = (client: Client, id: string, code: string) =>
-  client.post(`/players/${id}/pair`, { code });
-
-async function newOwner() {
-  const tenantId = await harness.createTenant();
-  return { tenantId, owner: await harness.member(tenantId, 'owner') };
-}
-
-async function newPlayer(client: Client, input: object = {}): Promise<Player> {
-  return bodyOf(client.post('/players', { name: 'Toog', ...input }).expect(201));
-}
-
-async function pair(client: Client, id: string): Promise<Device> {
-  const { code, credential } = await newOffer();
-  await enter(client, id, code).expect(200);
-  return new Device(credential);
-}
-
-async function paired() {
-  const { owner, tenantId } = await newOwner();
-  const { id } = await newPlayer(owner);
-  return { owner, tenantId, id, device: await pair(owner, id) };
-}
-
-const detail = (client: Client, id: string) =>
-  bodyOf<PlayerDetail>(client.get(`/players/${id}`).expect(200));
+const newOffer = (client?: Client) => offerFor(harness, client);
+const newOwner = () => createOwner(harness);
+const pair = (client: Client, id: string) => pairDevice(harness, client, id);
+const paired = () => pairedPlayer(harness);
 
 describe('pairing', () => {
   it('works with the test player', async () => {
@@ -121,7 +73,7 @@ describe('pairing', () => {
     const { id } = await newPlayer(owner);
     const { code, credential, expiresInSeconds } = await newOffer();
     expect(expiresInSeconds).toBe(900);
-    const device = new Device(credential);
+    const device = new Device(harness, credential);
     await device.beat().expect(401);
     await device.post('/credential').expect(401);
     const waiting = JSON.stringify(await harness.db.pairingRequest.findMany());
@@ -162,8 +114,8 @@ describe('pairing', () => {
     expect(answers.size).toBe(1);
     await enter(owner, id, 'short').expect(400);
     // A wrong code does not disturb the device that is paired.
-    await new Device(used.credential).beat().expect(200);
-    await new Device(expired.credential).beat().expect(401);
+    await new Device(harness, used.credential).beat().expect(200);
+    await new Device(harness, expired.credential).beat().expect(401);
   });
 
   it('gives a device to one of two customers who enter its code at once', async () => {
@@ -473,6 +425,11 @@ describe('access', () => {
       enter(client, id, waiting.code),
       client.delete(`/players/${id}/credential`),
       client.post(`/players/${id}/commands`, { type: 'reboot' }),
+      client.get(`/players/${id}/measurements`),
+      client.get(`/players/${id}/versions`),
+      client.post(`/players/${id}/rollback`, { version: 1 }),
+      client.delete(`/players/${id}/rollback`),
+      client.post(`/screen-groups/${group.id}/commands`, { type: 'reboot' }),
       client.patch(`/screen-groups/${group.id}`, { name: 'Taken' }),
       client.delete(`/screen-groups/${group.id}`),
     ];
@@ -482,6 +439,10 @@ describe('access', () => {
     await intruder.get('/players').expect(403);
     await intruder.post('/players', { name: 'X' }).expect(403);
     await intruder.get('/screen-groups').expect(403);
+    await intruder.get('/outage-settings').expect(403);
+    await intruder
+      .put('/outage-settings', { offlineAfterMinutes: 5, recipientIds: [] })
+      .expect(403);
     await intruder.post('/screen-groups', { name: 'X' }).expect(403);
 
     // Nor can a player be put in a location or group of another tenant.
@@ -505,11 +466,11 @@ describe('access', () => {
   });
 
   it.each([
-    ['owner', [200, 200, 200, 201]],
-    ['admin', [200, 200, 200, 201]],
-    ['editor', [200, 200, 403, 403]],
-    ['viewer', [200, 200, 403, 403]],
-    ['advertiser', [403, 403, 403, 403]],
+    ['owner', [200, 200, 200, 201, 200, 200, 404, 204, 200]],
+    ['admin', [200, 200, 200, 201, 200, 200, 404, 204, 200]],
+    ['editor', [200, 200, 403, 403, 200, 200, 403, 403, 403]],
+    ['viewer', [200, 200, 403, 403, 200, 200, 403, 403, 403]],
+    ['advertiser', [403, 403, 403, 403, 403, 403, 403, 403, 403]],
   ] as const)('gives %s exactly its permissions', async (role, expected) => {
     const { tenantId, id } = await paired();
     const client = await harness.member(tenantId, role);
@@ -518,6 +479,12 @@ describe('access', () => {
       await client.get(`/players/${id}`),
       await enter(client, id, (await newOffer()).code),
       await client.post(`/players/${id}/commands`, { type: 'reboot' }),
+      await client.get(`/players/${id}/measurements`),
+      await client.get(`/players/${id}/versions`),
+      // There is no such version, which only somebody who may do this gets to hear.
+      await client.post(`/players/${id}/rollback`, { version: 9 }),
+      await client.delete(`/players/${id}/rollback`),
+      await client.get('/outage-settings'),
     ];
     expect(answers.map(({ status }) => status)).toEqual(expected);
   });

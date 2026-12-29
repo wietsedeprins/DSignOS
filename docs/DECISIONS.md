@@ -116,3 +116,20 @@ Decision: Chromium runs in `cage` as `dsignos-screen`, the agent as `dsignos-age
 
 ## ADR-036 — Playing on is more important than being up to date
 Decision: without a connection, without access, or with a manifest that cannot be used, the last good content keeps playing. After losing access, a new code appears in the corner instead of over the content. The consequence is that a stolen or revoked player keeps showing what it already has. When the device is paired as another player, the old content is removed.
+
+## ADR-037 — Going back means freezing old contents under a new number
+Decision: a rollback copies the contents of one of the last 20 manifests of a player into `player_holds`. The player gets them as a new, higher version, because it refuses lower ones: a recorded old manifest must never work again. It stays until somebody ends it; publications and changes to the planning wait. Emergencies always come from the current planning, and one from the old version never returns. Media of a held version cannot be deleted. A rollback is per player, not per playlist: publishing an earlier version of one playlist again is something else, and does not exist yet.
+
+## ADR-038 — The page draws its own screenshot
+Decision: the renderer draws its media, zones, clock and messages on a canvas and the agent uploads the JPEG. It needs no extra package or access to the compositor, and works in `pnpm player:dev` too. The price: it shows what the page should look like, not what the television receives, and new kinds of content must be added to `screenshot.ts`. The API only accepts a picture as the answer to a waiting command, of at most 2 MB, and keeps one per player.
+
+## ADR-039 — Volume belongs to the player
+Decision: `set_volume` sets the volume of the videos in the page, and the device remembers it. HDMI on a Pi has no volume of its own, and controlling a television needs HDMI-CEC, which differs per brand. A new choice replaces one that is still waiting.
+
+## ADR-040 — Outages: one long one instead of many short ones
+Decision: the worker looks every minute, without the job queue, because outages matter just as much when Redis is away. An outage starts when a player is silent for longer than the customer chose (10 minutes unless changed), and ends only after 5 minutes online without a break. A customer gets at most one mail per 15 minutes, with everything that changed. What is over before it was mailed is not mailed. All claims are in the database, so several workers do no harm; when a worker stops between claiming and sending, that one mail is lost.
+The API writes every 20 seconds that it is there (`service_uptime`). Silence only counts while the API was up, or maintenance would look like an outage of every screen. This also means that nobody gets a mail when DSignOS itself is down: that needs monitoring from outside.
+Owners get the mails unless changed. Settings are per customer, with a switch per player.
+
+## ADR-041 — One measurement per five minutes
+Decision: of the heartbeats, the first in every five minutes is stored in `player_measurements` for 30 days: about 8,600 small rows per player. Longer periods are combined when they are read, with the highest temperature and the lowest signal, so that a peak does not disappear. The graphs are our own SVG component. Sprint 6 added no external dependencies; `nodemailer` moved from the API to `packages/server-kit`, because the worker sends mail too.

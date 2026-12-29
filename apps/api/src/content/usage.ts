@@ -4,7 +4,7 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 
 const NAME = { id: true, name: true } as const;
 
-/** Where media is shown: in a draft, or in the version that screens show now. */
+/** Where media is shown: in a draft, in the version that screens show now, or on a held screen. */
 export async function mediaUsage(db: Database, tenantId: string, id: string): Promise<Usage[]> {
   const published = { published: { mediaIds: { has: id } } };
   const playlists = await db.playlist.findMany({
@@ -17,9 +17,15 @@ export async function mediaUsage(db: Database, tenantId: string, id: string): Pr
     select: NAME,
     orderBy: { name: 'asc' },
   });
+  const players = await db.player.findMany({
+    where: { tenantId, hold: { mediaIds: { has: id } } },
+    select: NAME,
+    orderBy: { name: 'asc' },
+  });
   return [
     ...playlists.map((row) => ({ type: 'playlist' as const, ...row })),
     ...layouts.map((row) => ({ type: 'layout' as const, ...row })),
+    ...players.map((row) => ({ type: 'player' as const, ...row })),
   ];
 }
 

@@ -17,8 +17,11 @@ export type NamedContent = z.infer<typeof namedContentSchema>;
 
 /** Something that refers to content or media, and so keeps it from being deleted. */
 export const usageSchema = z.object({
-  /** default: it plays when nothing is planned. That has no name of its own. */
-  type: z.enum(['playlist', 'layout', 'schedule', 'default']),
+  /**
+   * default: it plays when nothing is planned. That has no name of its own. player: this screen was
+   * put back to an earlier version that shows it.
+   */
+  type: z.enum(['playlist', 'layout', 'schedule', 'default', 'player']),
   id: idSchema,
   name: z.string().nullable(),
 });

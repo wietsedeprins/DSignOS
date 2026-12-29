@@ -1,6 +1,10 @@
 import {
   type CreatePlayer,
   createPlayerSchema,
+  type MeasurementQuery,
+  measurementQuerySchema,
+  type Measurements,
+  measurementsSchema,
   type Page,
   type PageQuery,
   pageSchema,
@@ -12,8 +16,12 @@ import {
   type PlayerDetail,
   playerDetailSchema,
   playerSchema,
+  type PlayerVersion,
+  playerVersionsSchema,
   type RequestCommand,
   requestCommandSchema,
+  type Rollback,
+  rollbackSchema,
   type UpdatePlayer,
   updatePlayerSchema,
 } from '@dsignos/contracts';
@@ -36,17 +44,26 @@ import {
   ApiCreatedResponse,
   ApiNoContentResponse,
   ApiOkResponse,
+  ApiQuery,
   ApiTags,
   ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
 import { CurrentTenant, RequirePermission, type TenantContext } from '../identity/access.js';
 import { ApiPageQuery, ApiZodBody, idPipe, pagePipe, ZodPipe } from '../validation.js';
+import { CommandsService } from './commands.service.js';
+import { MeasurementsService } from './measurements.service.js';
 import { PlayersService } from './players.service.js';
+import { VersionsService } from './versions.service.js';
 
 @ApiTags('players')
 @Controller('players')
 export class PlayersController {
-  constructor(private readonly players: PlayersService) {}
+  constructor(
+    private readonly players: PlayersService,
+    private readonly commands: CommandsService,
+    private readonly versions: VersionsService,
+    private readonly measurements: MeasurementsService,
+  ) {}
 
   @Get()
   @RequirePermission('players:read')
@@ -67,6 +84,64 @@ export class PlayersController {
     @Param('id', idPipe) id: string,
   ): Promise<PlayerDetail> {
     return this.players.get(tenantId, id);
+  }
+
+  @Get(':id/measurements')
+  @RequirePermission('players:read')
+  @ApiQuery({
+    name: 'hours',
+    required: false,
+    schema: { type: 'string', enum: ['24', '168', '720'], default: '24' },
+  })
+  @ApiOkResponse({ schema: toOpenApiSchema(measurementsSchema) })
+  listMeasurements(
+    @CurrentTenant() { tenantId }: TenantContext,
+    @Param('id', idPipe) id: string,
+    @Query(new ZodPipe(measurementQuerySchema)) query: MeasurementQuery,
+  ): Promise<Measurements> {
+    return this.measurements.list(tenantId, id, query);
+  }
+
+  @Get(':id/versions')
+  @RequirePermission('players:read')
+  @ApiOkResponse({
+    description: 'What the player got before, newest first. The last 20 are kept.',
+    schema: toOpenApiSchema(playerVersionsSchema),
+  })
+  listVersions(
+    @CurrentTenant() { tenantId }: TenantContext,
+    @Param('id', idPipe) id: string,
+  ): Promise<PlayerVersion[]> {
+    return this.versions.list(tenantId, id);
+  }
+
+  @Post(':id/rollback')
+  @RequirePermission('players:manage')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiZodBody(rollbackSchema)
+  @ApiNoContentResponse({
+    description:
+      'The player shows the contents of this version until the rollback ends. Only an emergency still gets through.',
+  })
+  @ApiBadRequestResponse({ description: 'Some of its media was deleted.' })
+  @ApiConflictResponse({ description: 'This version holds nothing to show.' })
+  async rollBack(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', idPipe) id: string,
+    @Body(new ZodPipe(rollbackSchema)) { version }: Rollback,
+  ): Promise<void> {
+    await this.versions.rollBack(tenant, id, version);
+  }
+
+  @Delete(':id/rollback')
+  @RequirePermission('players:manage')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse({ description: 'The player follows what is planned again.' })
+  async endRollback(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', idPipe) id: string,
+  ): Promise<void> {
+    await this.versions.release(tenant, id);
   }
 
   @Post()
@@ -146,8 +221,8 @@ export class PlayersController {
   requestCommand(
     @CurrentTenant() tenant: TenantContext,
     @Param('id', idPipe) id: string,
-    @Body(new ZodPipe(requestCommandSchema)) { type }: RequestCommand,
+    @Body(new ZodPipe(requestCommandSchema)) body: RequestCommand,
   ): Promise<PlayerCommand> {
-    return this.players.requestCommand(tenant, id, type);
+    return this.commands.forPlayer(tenant, id, body);
   }
 }

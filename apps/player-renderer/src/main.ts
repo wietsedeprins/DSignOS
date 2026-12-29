@@ -1,6 +1,7 @@
 import type { PlaybackEvent } from '@dsignos/contracts';
 import type { Pulse, ScreenState } from '@dsignos/player-protocol';
-import { countFrames } from './media';
+import { countFrames, setVolume } from './media';
+import { takeScreenshot } from './screenshot';
 import { Stage } from './stage';
 import './style.css';
 
@@ -77,6 +78,7 @@ function apply(next: ScreenState): void {
   screen.style.setProperty('--rotation', `${next.rotation}deg`);
   screen.classList.toggle('sideways', next.rotation % 180 !== 0);
 
+  setVolume(next.volume / 100);
   stage.show(next.playing);
   if (next.playing) lastVersion = next.playing.manifestVersion;
 
@@ -107,8 +109,21 @@ function showPairing({ pairing: wanted, playing }: ScreenState): void {
 }
 
 // The browser connects again by itself when the agent restarts.
-new EventSource('/api/events').onmessage = ({ data }: MessageEvent<string>) =>
-  apply(JSON.parse(data) as ScreenState);
+const agent = new EventSource('/api/events');
+agent.onmessage = ({ data }: MessageEvent<string>) => apply(JSON.parse(data) as ScreenState);
+
+/** Without an answer the agent says that it failed, so there is nothing to report here. */
+agent.addEventListener('screenshot', ({ data: id }: MessageEvent<string>) => {
+  takeScreenshot(screen, state?.rotation ?? 0)
+    .then((picture) =>
+      fetch(`/api/screenshot/${id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'image/jpeg' },
+        body: picture,
+      }),
+    )
+    .catch((error: unknown) => console.error('Screenshot failed', error));
+});
 
 setInterval(() => void sendEvents(), RETRY_EVERY);
 setInterval(() => {

@@ -1,7 +1,7 @@
 // Pretends to be a player, to try pairing without a Raspberry Pi:
 //   pnpm player:test [address of the API] [seconds between heartbeats]
 // It shows a code to enter in the dashboard. Its measurements are made up, and it only confirms
-// commands without carrying them out. The credential stays in memory: a restart gives a new code.
+// commands without carrying them out. For a real screen, use `pnpm player:dev`. The credential stays in memory: a restart gives a new code.
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const [address = 'http://localhost:4000', interval] = process.argv.slice(2);

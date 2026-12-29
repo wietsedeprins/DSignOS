@@ -6,6 +6,7 @@ import {
   canonicalJson,
   type Manifest,
   type ManifestContent,
+  manifestContentSchema,
   type ManifestReply,
   ManifestSigner,
   manifestSchema,
@@ -19,10 +20,11 @@ import type { PlayerContext } from '../identity/access.js';
 import { type Limit, RateLimiter } from '../identity/rate-limiter.js';
 import { MINUTE } from '../identity/tokens.js';
 import { choicesFor } from '../schedules/choices.js';
+import { withHold } from './holds.js';
 import { lockPlayer } from './player-credentials.js';
 
 const MANIFEST_PER_PLAYER: Limit = { name: 'manifest', max: 60, windowMs: 5 * MINUTE };
-/** Older ones only help to see what a screen showed before. */
+/** To see what a screen showed before, and to go back to it. */
 const KEEP_VERSIONS = 20;
 
 /** Freezes what one player shows into a numbered manifest, and signs it. */
@@ -47,9 +49,19 @@ export class ManifestsService {
     const { tenantId, playerId } = player;
     await this.limiter.consume(MANIFEST_PER_PLAYER, playerId);
     // One moment for all queries, so that a manifest never mixes two states.
-    const content = await this.db.$transaction((tx) => contentFor(tx, player), {
-      isolationLevel: 'RepeatableRead',
-    });
+    const content = await this.db.$transaction(
+      async (tx) => {
+        const planned = await contentFor(tx, player);
+        const hold = await tx.playerHold.findUnique({
+          where: { tenantId_playerId: { tenantId, playerId } },
+          select: { content: true },
+        });
+        return hold
+          ? withHold(planned, manifestContentSchema.parse(hold.content), new Date())
+          : planned;
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
     const { version, payload } = await this.latest(player, content, have ?? 0);
     if (version === have) return { manifest: null };
 

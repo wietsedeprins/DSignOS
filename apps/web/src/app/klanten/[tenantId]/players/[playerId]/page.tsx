@@ -1,30 +1,33 @@
 'use client';
 
-import {
-  type CommandType,
-  type PlayerDetail,
-  playerDetailSchema,
-  type Telemetry,
-} from '@dsignos/contracts';
+import { type PlayerDetail, playerDetailSchema, type Telemetry } from '@dsignos/contracts';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useState } from 'react';
 import { ApiForm, field } from '../../../../../components/api-form';
 import { ConfirmButton } from '../../../../../components/confirm-button';
+import { isPaired, PlayerCommands } from '../../../../../components/player-commands';
 import { PlayerForm } from '../../../../../components/player-form';
+import { PlayerHistory } from '../../../../../components/player-history';
+import {
+  PlayerOutages,
+  PlayerPlayback,
+  PlayerScreenshot,
+} from '../../../../../components/player-monitoring';
 import { PlayerProgram } from '../../../../../components/player-program';
 import { PLAYER_POLL_MS, PlayerStatus } from '../../../../../components/player-status';
+import { HeldVersion, PlayerVersions } from '../../../../../components/player-versions';
 import { Loaded, useResource } from '../../../../../components/resource';
 import { useTenant } from '../../../../../components/tenant';
 import { callApi } from '../../../../../lib/api';
 import {
-  COMMAND_LABELS,
-  COMMAND_STATUS_LABELS,
   dateTime,
   duration,
   gigabytes,
   NETWORK_LABELS,
   PLAYER_STATE_LABELS,
+  problemText,
+  updateText,
 } from '../../../../../lib/labels';
 
 export default function PlayerPage() {
@@ -61,12 +64,24 @@ function PlayerScreen({ playerId }: { playerId: string }) {
                 Status verversen
               </button>
             </div>
+            <HeldVersion player={player} path={path} onChange={resource.reload} />
             <Facts player={player} />
+            <PlayerScreenshot player={player} path={path} onChange={resource.reload} />
             {can('schedules:read') && <PlayerProgram player={player} />}
+            <PlayerPlayback player={player} />
+            <PlayerOutages player={player} />
+            <PlayerHistory path={path} />
+            <PlayerVersions
+              // Another version means another list.
+              key={`${player.manifest.latest} ${player.manifest.active} ${player.heldVersion}`}
+              player={player}
+              path={path}
+              onChange={resource.reload}
+            />
             {can('players:manage') && (
               <>
                 <Pairing player={player} path={path} onChange={resource.reload} />
-                <Commands player={player} path={path} onChange={resource.reload} />
+                <PlayerCommands player={player} path={path} onChange={resource.reload} />
                 <h2>Gegevens</h2>
                 <PlayerForm
                   player={player}
@@ -105,6 +120,20 @@ function Facts({ player }: { player: PlayerDetail }) {
       <dd>
         <PlayerStatus status={player.status} />
       </dd>
+      {isPaired(player) && (
+        <>
+          {player.problem && (
+            <>
+              <dt>Probleem</dt>
+              <dd className="problem">{problemText(player.problem)}</dd>
+            </>
+          )}
+          <dt>{player.status === 'online' ? 'Speelt nu' : 'Speelde het laatst'}</dt>
+          <dd>{player.playing ? (player.playing.name ?? 'Verwijderde inhoud') : 'Niets'}</dd>
+          <dt>Inhoud</dt>
+          <dd>{updateText(player) ?? 'nog niet opgehaald'}</dd>
+        </>
+      )}
       <dt>Laatst gezien</dt>
       <dd>{player.lastSeenAt ? dateTime(player.lastSeenAt) : 'Nog niet'}</dd>
       <dt>Locatie</dt>
@@ -137,6 +166,12 @@ function Measurements(telemetry: Telemetry) {
       </dd>
       <dt>Temperatuur</dt>
       <dd>{temperatureC === null ? 'Onbekend' : `${Math.round(temperatureC)} °C`}</dd>
+      {telemetry.volume !== undefined && (
+        <>
+          <dt>Volume</dt>
+          <dd>{telemetry.volume}%</dd>
+        </>
+      )}
       <dt>Netwerk</dt>
       <dd>
         {NETWORK_LABELS[network.type]}
@@ -157,12 +192,12 @@ function Pairing({ player, path, onChange }: PartProps) {
   const { tenant } = useTenant();
   const [paired, setPaired] = useState(false);
   const [replacing, setReplacing] = useState(false);
-  const isPaired = player.status === 'online' || player.status === 'offline';
+  const hasDevice = isPaired(player);
   return (
     <section>
       <h2>Toestel koppelen</h2>
-      {isPaired && paired && <p role="status">Het toestel is gekoppeld.</p>}
-      {isPaired && !replacing ? (
+      {hasDevice && paired && <p role="status">Het toestel is gekoppeld.</p>}
+      {hasDevice && !replacing ? (
         <div className="actions">
           <button type="button" className="secondary" onClick={() => setReplacing(true)}>
             Ander toestel koppelen
@@ -180,7 +215,7 @@ function Pairing({ player, path, onChange }: PartProps) {
         </div>
       ) : (
         <>
-          {isPaired && <p>Het huidige toestel verliest meteen zijn toegang.</p>}
+          {hasDevice && <p>Het huidige toestel verliest meteen zijn toegang.</p>}
           <ApiForm
             submitLabel="Koppelen"
             errors={{
@@ -207,7 +242,7 @@ function Pairing({ player, path, onChange }: PartProps) {
               />
             </label>
           </ApiForm>
-          {isPaired && (
+          {hasDevice && (
             <p>
               <button type="button" className="secondary" onClick={() => setReplacing(false)}>
                 Annuleren
@@ -215,72 +250,6 @@ function Pairing({ player, path, onChange }: PartProps) {
             </p>
           )}
         </>
-      )}
-    </section>
-  );
-}
-
-// A screenshot can be ordered through the API, but there is nowhere to show it before sprint 6.
-const BUTTONS: [CommandType, string][] = [
-  ['refresh', 'Inhoud vernieuwen'],
-  ['reboot', 'Toestel herstarten'],
-];
-
-function Commands({ player, path, onChange }: PartProps) {
-  const { tenant } = useTenant();
-  const isPaired = player.status === 'online' || player.status === 'offline';
-  if (!isPaired && player.commands.length === 0) return null;
-  return (
-    <section>
-      <h2>Opdrachten</h2>
-      {isPaired && (
-        <>
-          <p>
-            De player haalt een opdracht op bij zijn volgende melding. Lukt dat niet binnen een
-            kwartier, dan vervalt ze.
-          </p>
-          <div className="actions">
-            {BUTTONS.map(([type, label]) => (
-              <ConfirmButton
-                key={type}
-                harmless
-                label={label}
-                question={`${label}?`}
-                confirmLabel="Ja, versturen"
-                errors={{ 409: 'Deze opdracht wacht al op de player.' }}
-                onConfirm={async () => {
-                  await callApi(`${path}/commands`, 'POST', { type }, tenant.id);
-                  onChange();
-                }}
-              />
-            ))}
-          </div>
-        </>
-      )}
-      {player.commands.length > 0 && (
-        <div className="scroll">
-          <table aria-label="Laatste opdrachten">
-            <thead>
-              <tr>
-                <th scope="col">Opdracht</th>
-                <th scope="col">Gevraagd</th>
-                <th scope="col">Resultaat</th>
-              </tr>
-            </thead>
-            <tbody>
-              {player.commands.map((command) => (
-                <tr key={command.id}>
-                  <td>{COMMAND_LABELS[command.type]}</td>
-                  <td>{dateTime(command.createdAt)}</td>
-                  <td>
-                    {COMMAND_STATUS_LABELS[command.status]}
-                    {command.error && <small>{command.error}</small>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       )}
     </section>
   );

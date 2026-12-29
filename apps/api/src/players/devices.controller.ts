@@ -31,10 +31,15 @@ import {
   Ip,
   Param,
   Post,
+  Put,
   Query,
+  Req,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import {
+  ApiBody,
   ApiConflictResponse,
+  ApiConsumes,
   ApiCreatedResponse,
   ApiHeader,
   ApiNoContentResponse,
@@ -49,6 +54,7 @@ import { ApiZodBody, idPipe, ZodPipe } from '../validation.js';
 import { DevicesService } from './devices.service.js';
 import { ManifestsService } from './manifests.service.js';
 import { PlaybackService } from './playback.service.js';
+import { ScreenshotsService } from './screenshots.service.js';
 
 const IDEMPOTENCY_HEADER = 'Idempotency-Key';
 
@@ -65,6 +71,7 @@ export class DevicesController {
     private readonly devices: DevicesService,
     private readonly manifests: ManifestsService,
     private readonly playback: PlaybackService,
+    private readonly screenshots: ScreenshotsService,
   ) {}
 
   @Post('pairing-codes')
@@ -138,6 +145,21 @@ export class DevicesController {
   })
   rotate(@CurrentPlayer() player: PlayerContext): Promise<DeviceCredential> {
     return this.devices.rotate(player);
+  }
+
+  @Put('commands/:id/screenshot')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiConsumes('image/jpeg')
+  @ApiBody({ schema: { type: 'string', format: 'binary' } })
+  @ApiNoContentResponse({ description: 'Stored. Acknowledge the command after this.' })
+  @ApiConflictResponse({ description: 'Nobody is waiting for this screenshot.' })
+  async storeScreenshot(
+    @CurrentPlayer() player: PlayerContext,
+    @Param('id', idPipe) id: string,
+    @Req() request: Request,
+  ): Promise<void> {
+    // Express leaves a picture alone, so the bytes are still to be read, after the access check.
+    await this.screenshots.store(player, id, request as AsyncIterable<Buffer>);
   }
 
   @Post('commands/:id/ack')

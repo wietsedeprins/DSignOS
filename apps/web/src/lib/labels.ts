@@ -1,5 +1,6 @@
 import type {
   CommandType,
+  GroupCommand,
   Orientation,
   ProgramLevel,
   Publication,
@@ -8,7 +9,9 @@ import type {
   Usage,
   Location,
   MediaStatus,
+  Player,
   PlayerCommand,
+  PlayerProblem,
   PlayerStatus,
   RejectionReason,
   ScanResult,
@@ -61,7 +64,70 @@ export const COMMAND_LABELS: Record<CommandType, string> = {
   refresh: 'vernieuwen',
   reboot: 'herstarten',
   screenshot: 'schermafdruk',
+  set_volume: 'volume',
 };
+
+/** What the player software says, which is in English. */
+const COMMAND_ERRORS: Record<string, string> = {
+  'The screen does not respond.': 'Het scherm reageert niet.',
+  'The server refused the screenshot.': 'De server heeft de schermafdruk geweigerd.',
+  'This device may not be restarted from a distance.':
+    'Dit toestel mag niet van op afstand herstarten.',
+  'This player software cannot do that yet.': 'Deze playersoftware kan dat nog niet. Werk ze bij.',
+};
+export const commandError = (error: string): string => COMMAND_ERRORS[error] ?? error;
+
+export function groupCommandText({ queued, skipped }: GroupCommand): string {
+  const sent = `Klaargezet voor ${queued} ${queued === 1 ? 'player' : 'players'}.`;
+  return skipped === 0
+    ? sent
+    : `${sent} ${skipped} overgeslagen: zonder toestel, of de opdracht wachtte er al.`;
+}
+
+const PROBLEM_TEXTS: Record<PlayerProblem, string> = {
+  screen_silent: 'het scherm reageert niet',
+  download_failed: 'nieuwe inhoud downloaden lukt niet',
+  disk_full: 'de opslag is vol',
+  media_failed: 'een bestand kon niet worden getoond',
+};
+/** A newer player can send a code that this dashboard does not know. */
+export const problemText = (code: string): string =>
+  (PROBLEM_TEXTS as Record<string, string>)[code] ?? 'de player meldt een fout';
+
+const PLAYBACK_ERRORS: Record<string, string> = {
+  load: 'kon niet worden geopend',
+  load_timeout: 'openen duurde te lang',
+  autoplay: 'de browser wilde niet starten',
+  decode: 'fout tijdens het afspelen',
+  stalled: 'bleef hangen',
+};
+export const playbackErrorText = (code: string | null): string =>
+  PLAYBACK_ERRORS[code ?? ''] ?? 'onbekende fout';
+
+/** Whether the screen already shows what it should. Null while the player never asked. */
+export function updateText({ heldVersion, manifest }: Pick<Player, 'heldVersion' | 'manifest'>) {
+  if (manifest.latest === null) return null;
+  const text = manifest.active === manifest.latest ? 'bijgewerkt' : 'nieuwe inhoud nog niet actief';
+  return heldVersion === null ? text : `teruggezet naar versie ${heldVersion}, ${text}`;
+}
+
+/** "3 online, 1 offline, 1 met een probleem". */
+export function overviewText(players: Pick<Player, 'status' | 'problem'>[]): string {
+  const count = (test: (player: Pick<Player, 'status' | 'problem'>) => boolean, label: string) => {
+    const found = players.filter(test).length;
+    return found === 0 ? [] : [`${found} ${label}`];
+  };
+  return [
+    ...count(({ status }) => status === 'online', 'online'),
+    ...count(({ status }) => status === 'offline', 'offline'),
+    ...count(({ status }) => status === 'unpaired', 'nog niet gekoppeld'),
+    ...count(({ status }) => status === 'revoked', 'zonder toegang'),
+    ...count(({ status, problem }) => status === 'online' && problem !== null, 'met een probleem'),
+  ].join(', ');
+}
+
+export const degrees = (value: number): string => `${Math.round(value)} °C`;
+export const percent = (value: number): string => `${Math.round(value)}%`;
 
 export const COMMAND_STATUS_LABELS: Record<PlayerCommand['status'], string> = {
   queued: 'wacht op de player',
@@ -116,6 +182,7 @@ export const USAGE_LABELS: Record<Usage['type'], string> = {
   layout: 'schermindeling',
   schedule: 'planning',
   default: 'standaardinhoud',
+  player: 'teruggezet scherm',
 };
 
 /** Monday first, like the numbers 1 to 7 of the API. */

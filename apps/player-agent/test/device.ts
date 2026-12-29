@@ -23,6 +23,8 @@ export class Device {
   freeBytes = 10 ** 12;
   reboots = 0;
   refreshes = 0;
+  /** What the page answers. Null when it does not respond. */
+  picture: Buffer | null = Buffer.from('a picture');
   store!: Store;
   cache!: Cache;
   sync!: Sync;
@@ -53,8 +55,16 @@ export class Device {
     const commands = new Commands(this.store, api, {
       refresh: () => this.refreshes++,
       reboot: () => Promise.resolve(void this.reboots++),
+      setVolume: (volume) => (this.store.volume = volume),
+      screenshot: () =>
+        this.picture
+          ? Promise.resolve(this.picture)
+          : Promise.reject(new Error('The screen does not respond.')),
     });
-    const measure = () => Promise.resolve(TELEMETRY);
+    const measure = () => {
+      const manifestVersion = this.version ?? null;
+      return Promise.resolve({ ...TELEMETRY, manifestVersion });
+    };
     this.cloud = new Cloud(this.store, api, this.clock, this.sync, commands, measure);
     await this.sync.start();
   }

@@ -12,17 +12,23 @@ import { AccessGuard } from './identity/access.guard.js';
 import { AuthController } from './identity/auth.controller.js';
 import { MediaController } from './media/media.controller.js';
 import { MediaService } from './media/media.service.js';
+import { OutagesController } from './outages/outages.controller.js';
+import { OutagesService } from './outages/outages.service.js';
 import { PlatformController } from './platform/platform.controller.js';
 import { PlatformService } from './platform/platform.service.js';
+import { CommandsService } from './players/commands.service.js';
 import { DevicesController } from './players/devices.controller.js';
 import { DevicesService } from './players/devices.service.js';
 import { ManifestsService } from './players/manifests.service.js';
+import { MeasurementsService } from './players/measurements.service.js';
 import { PlaybackService } from './players/playback.service.js';
 import { PlayerCredentials } from './players/player-credentials.js';
 import { PlayersController } from './players/players.controller.js';
 import { PlayersService } from './players/players.service.js';
 import { ScreenGroupsController } from './players/screen-groups.controller.js';
 import { ScreenGroupsService } from './players/screen-groups.service.js';
+import { ScreenshotsService } from './players/screenshots.service.js';
+import { VersionsService } from './players/versions.service.js';
 import { DefaultContentController } from './schedules/default-content.controller.js';
 import { DefaultContentService } from './schedules/default-content.service.js';
 import { ProgramController } from './schedules/program.controller.js';
@@ -35,6 +41,7 @@ import { MembersController } from './tenants/members.controller.js';
 import { MembersService } from './tenants/members.service.js';
 import { TenantsController } from './tenants/tenants.controller.js';
 import { TenantsService } from './tenants/tenants.service.js';
+import { Uptime } from './uptime.js';
 
 @Module({})
 export class AppModule {
@@ -55,6 +62,7 @@ export class AppModule {
         // Before PlayersController, which would take players/manifest for the id of a player.
         DevicesController,
         PlayersController,
+        OutagesController,
         MediaController,
         PlaylistsController,
         LayoutsController,
@@ -75,6 +83,12 @@ export class AppModule {
         DevicesService,
         ManifestsService,
         PlaybackService,
+        CommandsService,
+        VersionsService,
+        MeasurementsService,
+        ScreenshotsService,
+        OutagesService,
+        Uptime,
         MediaStorage,
         MediaQueue,
         MediaService,

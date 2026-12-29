@@ -2,7 +2,7 @@
 
 Eigen multi-tenant platform voor digitale schermen in horeca, winkels en evenementen, met offline afspelen op Raspberry Pi en geboekte advertenties met proof-of-play.
 
-De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2), de mediabibliotheek (sprint 3), afspeellijsten, schermindelingen en planning (sprint 4) en de software voor de Raspberry Pi (sprint 5). Advertenties en facturatie volgen in de sprints onder `prompts/`.
+De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2), de mediabibliotheek (sprint 3), afspeellijsten, schermindelingen en planning (sprint 4), de software voor de Raspberry Pi (sprint 5) en opvolging op afstand (sprint 6). Advertenties en facturatie volgen in de sprints onder `prompts/`.
 
 ## Wat er staat
 
@@ -10,7 +10,7 @@ De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en
 | -------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `apps/web`                 | Dashboard (Next.js). Inloggen en klanten, leden, locaties, players, media en planning beheren.        |
 | `apps/api`                 | REST API (NestJS). De OpenAPI-beschrijving staat in `openapi.json`.                                   |
-| `apps/worker`              | Achtergrondtaken (NestJS, BullMQ). Controleert uploads en maakt miniaturen.                           |
+| `apps/worker`              | Achtergrondtaken (NestJS, BullMQ). Controleert uploads en mailt over schermen die offline zijn.       |
 | `apps/player-agent`        | Programma op de Raspberry Pi: koppelen, downloaden, plannen en terugmelden.                           |
 | `apps/player-renderer`     | De pagina die het scherm vult.                                                                        |
 | `packages/player-protocol` | Het ondertekende afspeelplan (manifest) tussen API en player.                                         |
@@ -39,7 +39,7 @@ pnpm dev          # web, API en worker, met automatisch herladen
 | <http://localhost:3000>              | Dashboard                                                     |
 | <http://localhost:4000/health/ready> | Status van de API                                             |
 | <http://localhost:4100/health/ready> | Status van de worker                                          |
-| <http://localhost:8025>              | Testmailbox: alle mail die de API verstuurt                   |
+| <http://localhost:8025>              | Testmailbox: alle mail die DSignOS verstuurt                  |
 | <http://localhost:9001>              | Beheer van de mediaopslag (sleutels `S3_*` uit `deploy/.env`) |
 
 `pnpm db:seed` toont de accounts die je kunt gebruiken, zoals `owner@cafe-demo.test`. Het wachtwoord staat als `SEED_PASSWORD` in `deploy/.env`. Heb je al een `deploy/.env` van sprint 0, dan vult `pnpm env:init` de nieuwe instellingen aan.
@@ -82,6 +82,13 @@ Media komt op een scherm via een afspeellijst of een schermindeling. Een schermi
 - Voorrang: noodmelding, planning, standaardinhoud van het scherm, van de groep, van de klant. Bij gelijke voorrang telt de prioriteit en dan de nieuwste.
 - Media, afspeellijsten en schermindelingen die in gebruik zijn, kun je niet verwijderen.
 
+### Schermen opvolgen
+
+- **Players** toont per scherm de status, wat er speelt, of de nieuwste inhoud al actief is, en wat er misgaat.
+- Op de pagina van een player staan grafieken, storingen, afspeelfouten, een schermafdruk en de laatste versies. Je kunt er een vorige versie terugzetten. Dat blijft zo tot je de planning weer laat volgen; alleen een noodmelding komt erdoor.
+- Opdrachten (vernieuwen, herstarten, schermafdruk, volume) geef je aan één scherm of aan een hele groep. Ze staan in het auditlog.
+- Onder **Meldingen** kies je na hoeveel minuten stilte er een mail gaat, en naar wie. Lokaal komen die mails in de testmailbox.
+
 ### Alles in Docker
 
 ```bash
@@ -117,19 +124,20 @@ CI voert deze controles uit op elke pull request, bouwt de Docker-images en test
 
 ## Schermen
 
-| Adres                            | Wat                                                                 |
-| -------------------------------- | ------------------------------------------------------------------- |
-| `/klanten`                       | Alle klanten, voor medewerkers van het platform                     |
-| `/klanten/nieuw`                 | Klant toevoegen, voor platformbeheerders                            |
-| `/klanten/<id>`                  | Gegevens van de organisatie. Medewerkers starten hier supportmodus  |
-| `/klanten/<id>/locaties`         | Locaties bekijken, toevoegen, wijzigen en verwijderen               |
-| `/klanten/<id>/players`          | Players toevoegen, koppelen, opdrachten geven en toegang intrekken  |
-| `/klanten/<id>/players/groepen`  | Schermgroepen beheren                                               |
-| `/klanten/<id>/media`            | Media uploaden, zoeken, taggen, bekijken, archiveren en verwijderen |
-| `/klanten/<id>/afspeellijsten`   | Afspeellijsten samenstellen en publiceren                           |
-| `/klanten/<id>/schermindelingen` | Zones tekenen, voorbeeld bekijken en publiceren                     |
-| `/klanten/<id>/planning`         | Kalender per dag of week, noodmelding en standaardinhoud            |
-| `/klanten/<id>/leden`            | Leden toevoegen, hun rol wijzigen en verwijderen                    |
+| Adres                             | Wat                                                                 |
+| --------------------------------- | ------------------------------------------------------------------- |
+| `/klanten`                        | Alle klanten, voor medewerkers van het platform                     |
+| `/klanten/nieuw`                  | Klant toevoegen, voor platformbeheerders                            |
+| `/klanten/<id>`                   | Gegevens van de organisatie. Medewerkers starten hier supportmodus  |
+| `/klanten/<id>/locaties`          | Locaties bekijken, toevoegen, wijzigen en verwijderen               |
+| `/klanten/<id>/players`           | Players toevoegen, koppelen, opvolgen, bedienen en terugzetten      |
+| `/klanten/<id>/players/groepen`   | Schermgroepen beheren en opdrachten geven aan een groep             |
+| `/klanten/<id>/players/meldingen` | Kiezen wie een mail krijgt over schermen die offline zijn           |
+| `/klanten/<id>/media`             | Media uploaden, zoeken, taggen, bekijken, archiveren en verwijderen |
+| `/klanten/<id>/afspeellijsten`    | Afspeellijsten samenstellen en publiceren                           |
+| `/klanten/<id>/schermindelingen`  | Zones tekenen, voorbeeld bekijken en publiceren                     |
+| `/klanten/<id>/planning`          | Kalender per dag of week, noodmelding en standaardinhoud            |
+| `/klanten/<id>/leden`             | Leden toevoegen, hun rol wijzigen en verwijderen                    |
 
 De schermen tonen alleen wat je rol toelaat. De API controleert dat bij elk verzoek opnieuw.
 
@@ -147,7 +155,8 @@ De oorzaak van een fout staat in de log en niet in het antwoord. Caddy maakt de 
 ## Bekende beperkingen
 
 - De playersoftware is nog niet op een echte Raspberry Pi getest, alleen op een nagebootste. Voer eerst de tests uit `docs/PLAYER.md` uit.
-- Een schermafdruk maken kan de player nog niet, en het dashboard toont nog niet welke inhoud op welke player staat. Dat is sprint 6.
+- Een schermafdruk toont wat de player tekent. Of de televisie aan staat, weet DSignOS niet.
+- Ligt DSignOS zelf plat, dan stuurt niemand een mail. Dat vraagt monitoring van buitenaf.
 - Een player bijwerken gaat met de hand: het installatiescript opnieuw uitvoeren.
 - Verandert `MANIFEST_SIGNING_SECRET`, dan moet elke player opnieuw gekoppeld worden.
 - Deze stack is voor ontwikkeling. Productie vraagt nog back-ups, monitoring, geheimenbeheer en beheerde S3-opslag.

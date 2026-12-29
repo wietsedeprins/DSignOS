@@ -75,7 +75,7 @@ Zet SSH daarna uit met `sudo systemctl disable --now ssh`, of laat het alleen to
 
 ## Bijwerken
 
-Maak een nieuw pakket, kopieer het naar de Pi, pak het uit en voer `sudo ./dsignos-player/install.sh` uit. Adres, koppeling en inhoud blijven bewaard. Werk altijd eerst de server bij en dan de players.
+Maak een nieuw pakket, kopieer het naar de Pi, pak het uit en voer `sudo ./dsignos-player/install.sh` uit. Adres, koppeling en inhoud blijven bewaard. Werk altijd eerst de server bij en dan de players. Een player van vóór versie 0.6 blijft werken, maar kent geen schermafdruk en volume, en meldt niet wat er speelt.
 
 ## Als het niet werkt
 

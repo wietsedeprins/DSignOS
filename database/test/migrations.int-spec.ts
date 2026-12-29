@@ -48,6 +48,7 @@ describe('migrations on an empty database', () => {
       'pairing_requests',
       'password_reset_tokens',
       'refresh_tokens',
+      'service_uptime',
       'sessions',
       'tenants',
       'users',

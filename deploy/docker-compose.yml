@@ -13,6 +13,9 @@ x-app-env: &app-env
   S3_SECRET_KEY: ${S3_SECRET_KEY}
   QUEUE_PREFIX: ${QUEUE_PREFIX:-dsignos}
   LOG_LEVEL: ${LOG_LEVEL:-info}
+  WEB_ORIGIN: https://${SITE_ADDRESS:-localhost}
+  SMTP_URL: smtp://mailpit:1025
+  MAIL_FROM: ${MAIL_FROM:-DSignOS <no-reply@dsignos.local>}
 
 services:
   # Applies the database migrations and then exits.
@@ -140,11 +143,8 @@ services:
     restart: unless-stopped
     environment:
       <<: *app-env
-      WEB_ORIGIN: https://${SITE_ADDRESS:-localhost}
       MANIFEST_SIGNING_SECRET: ${MANIFEST_SIGNING_SECRET:?Run pnpm env:init first}
       TRUSTED_PROXIES: 1
-      SMTP_URL: smtp://mailpit:1025
-      MAIL_FROM: ${MAIL_FROM:-DSignOS <no-reply@dsignos.local>}
     depends_on:
       migrate: { condition: service_completed_successfully }
       mailpit: { condition: service_healthy }
@@ -169,6 +169,8 @@ services:
       <<: *app-env
       CLAMD_URL: ${CLAMD_URL:-}
     depends_on:
+      migrate: { condition: service_completed_successfully }
+      mailpit: { condition: service_healthy }
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
       storage-init: { condition: service_completed_successfully }

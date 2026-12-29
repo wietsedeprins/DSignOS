@@ -68,13 +68,18 @@ describe('pairing', () => {
     const device = await paired();
     device.fake.publish([file('a')]);
     await device.round();
+    await device.round();
+    expect(device.fake.heartbeats.at(-1)?.manifestVersion).toBe(1);
     device.store.addEvent(event());
     device.fake.credentials.clear();
     await device.round();
     device.fake.playerId = randomUUID();
     device.fake.manifest = null;
+    device.fake.heartbeats = [];
     device.fake.enterCode();
     await device.round();
+    expect(device.fake.heartbeats.length).toBeGreaterThan(0);
+    expect(device.fake.heartbeats.every((beat) => beat.manifestVersion === null)).toBe(true);
     expect(device.version).toBeUndefined();
     expect(device.fake.events.size).toBe(0);
     await device.restart();
@@ -223,10 +228,12 @@ describe('manifest', () => {
     device.fake.publish([c]);
     await device.round();
     expect(device.version).toBe(2);
+    expect(device.sync.problem).toBe('disk_full');
     expect(await readdir(device.cache.directory)).toEqual([b.sha256]);
     device.freeBytes = 10 ** 12;
     await device.round();
     expect(device.version).toBe(3);
+    expect(device.sync.problem).toBeNull();
   });
 
   it('repairs files that got damaged or lost on the card', async () => {
@@ -271,15 +278,50 @@ describe('commands', () => {
     await device.round();
     expect(device.refreshes).toBe(1);
     expect(device.fake.acknowledged[0]).toEqual({ id: refresh.id, result: 'done' });
-    device.fake.commands = ['screenshot', 'something_new'].map((type) => ({
-      id: randomUUID(),
-      type,
-    }));
+    device.fake.commands = [{ id: randomUUID(), type: 'something_new' }];
     await device.round();
-    expect(device.fake.acknowledged.slice(-2).map(({ result }) => result)).toEqual([
-      'failed',
-      'failed',
-    ]);
+    expect(device.fake.acknowledged.at(-1)?.result).toBe('failed');
+  });
+
+  it('keep the volume after a restart, but not for another player', async () => {
+    const device = await paired();
+    expect(device.store.volume).toBe(100);
+    device.fake.commands = [{ id: randomUUID(), type: 'set_volume', volume: 0 }];
+    await device.round();
+    await device.restart();
+    expect(device.store.volume).toBe(0);
+    expect(device.fake.acknowledged).toMatchObject([{ result: 'done' }]);
+    device.store.becomePlayer(randomUUID());
+    expect(device.store.volume).toBe(100);
+  });
+
+  it('deliver a screenshot, and try again when only the connection failed', async () => {
+    const device = await paired();
+    const ask = () => {
+      const command = { id: randomUUID(), type: 'screenshot' };
+      device.fake.commands.push(command);
+      return command.id;
+    };
+    const first = ask();
+    const refresh = { id: randomUUID(), type: 'refresh' };
+    device.fake.commands.push(refresh);
+    device.fake.screenshotStatus = 503;
+    await device.round();
+    // The other command does not wait for it.
+    expect(device.fake.acknowledged).toEqual([{ id: refresh.id, result: 'done' }]);
+    device.fake.screenshotStatus = 204;
+    await device.round();
+    expect(device.fake.screenshots.get(first)).toBe('a picture');
+    expect(device.fake.acknowledged.at(-1)).toEqual({ id: first, result: 'done' });
+
+    const refused = ask();
+    device.fake.screenshotStatus = 413;
+    await device.round();
+    expect(device.fake.acknowledged.at(-1)).toEqual({ id: refused, result: 'failed' });
+    const silent = ask();
+    device.picture = null;
+    await device.round();
+    expect(device.fake.acknowledged.at(-1)).toEqual({ id: silent, result: 'failed' });
   });
 
   it('restarts the device once, and only after the acknowledgement', async () => {
@@ -293,6 +335,8 @@ describe('commands', () => {
     const commands = new Commands(device.store, new Api(device.fake.address, device.clock), {
       refresh: () => undefined,
       reboot: () => Promise.resolve(void device.reboots++),
+      setVolume: () => undefined,
+      screenshot: () => Promise.reject(new Error('Not asked')),
     });
     await expect(commands.handle(credential, [reboot])).rejects.toThrow();
     expect(device.reboots).toBe(0);

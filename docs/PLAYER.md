@@ -1,6 +1,6 @@
 # DSignOS Raspberry Pi Player
 
-Installing one is described in Dutch in `PLAYER_INSTALLATIE.md`. The reasons behind the choices are ADR-031 to ADR-036.
+Installing one is described in Dutch in `PLAYER_INSTALLATIE.md`. The reasons behind the choices are ADR-031 to ADR-039.
 
 ## Software composition
 - Raspberry Pi OS Lite 64-bit. No Docker on the player.
@@ -47,8 +47,10 @@ The device shows a one-time short-lived code, and its credential works once that
 The schemas are in `packages/contracts/src/players.ts`. The agent implements it in `apps/player-agent/src/cloud.ts`.
 
 1. **Pair**: `POST /api/v1/players/pairing-codes` gives a code and a credential. Show the code, and store the credential on disk, readable only by the service user. Send it as `Authorization: Bearer <credential>` with a heartbeat every few seconds: 401 until somebody enters the code in the dashboard, anything else means paired. After `expiresInSeconds`, try once more and then ask for a new code.
-2. **Heartbeat**: `POST /api/v1/players/heartbeat` at the interval from the previous answer (30 seconds). `sentAt` must be newer than that of the previous heartbeat, also after a restart. On 409, take the time from the `Date` header of the answer and send a new heartbeat; a Pi has no battery-backed clock by default.
+2. **Heartbeat**: `POST /api/v1/players/heartbeat` at the interval from the previous answer (30 seconds). `sentAt` must be newer than that of the previous heartbeat, also after a restart. On 409, take the time from the `Date` header of the answer and send a new heartbeat; a Pi has no battery-backed clock by default. Also send `manifestVersion`, `playing`, `volume` and `problem`: the dashboard uses them to show whether new content is active. Leave the first two empty in the first heartbeats after pairing, because the device may now belong to somebody else.
 3. **Commands** come with the answer to a heartbeat and are repeated until acknowledged at `POST /api/v1/players/commands/:id/ack`. Remember handled ids on disk and acknowledge a reboot before rebooting, or the device keeps restarting.
+   - `screenshot`: first `PUT /api/v1/players/commands/:id/screenshot` with a JPEG (`image/jpeg`, at most 2 MB), and then acknowledge. When only the connection fails, leave the command open: it comes again.
+   - `set_volume` has a `volume` from 0 to 100. Keep it on disk.
 4. **Rotate**: when the answer says `rotateCredential`, call `POST /api/v1/players/credential`, store the new credential, then use it. The old one works until the new one is used, so a lost answer does no harm.
 5. **401** means that access was revoked or the tenant is suspended. Keep playing cached content and keep the credential, because a suspension can end; show a new pairing code, but replace the stored credential only once the new one works.
 6. **Manifest**: pairing also gives `manifestKey`, the public Ed25519 key that the device trusts from then on. `GET /api/v1/players/manifest?have=<version>` after every heartbeat gives `manifest: null` when nothing changed. Otherwise `payload` is the exact text that `signature` covers, after the prefix `dsignos manifest v1` and a line feed. `downloads` has a signed address per SHA-256 that works for about a quarter of an hour; ask again when one has expired. The schemas and `openManifest` are in `@dsignos/player-protocol`.
@@ -58,7 +60,7 @@ The schemas are in `packages/contracts/src/players.ts`. The agent implements it 
 One event per item that was on the screen: event id, manifest version, playlist or layout, media, start, end, outcome (`completed`, `interrupted` or `failed`) and an error code. The queue keeps the newest 300,000 events, which is over a month of ten-second images. The event says what the browser played. It does not say whether the television was on.
 
 ## Hardware tests
-**None of these has been done yet: there was no Raspberry Pi during sprint 5.** Software tests cover the protocol, downloads, damaged files, restarts and loss of the connection. The installer and the services ran on Ubuntu with systemd, on x64 and with a virtual screen. Raspberry Pi OS, the real display, sound and hardware decoding are untested.
+**None of these has been done yet: there was no Raspberry Pi during sprints 5 and 6.** Software tests cover the protocol, downloads, damaged files, restarts and loss of the connection. The installer and the services ran on Ubuntu with systemd, on x64 and with a virtual screen. Raspberry Pi OS, the real display, sound and hardware decoding are untested.
 
 Record for each test: model, memory, storage, OS version (`/etc/os-release`), Chromium version, screen and result.
 
@@ -95,6 +97,11 @@ Pass: no visible stutter, less than 1% dropped frames, `throttled=0x0`, below 80
 
 Pass: `NRestarts` only goes up through what you did, memory after the first hour does not keep growing (less than 10% between hour 1 and hour 72), the picture never freezes, the queue empties after the network returns and no event is missing or double.
 
+### Remote control
+- Take a screenshot while a 1080p video plays. It must show the video and not a black area, and the video must not stutter.
+- Set the volume to 0, 50 and 100, and restart the device in between.
+- Go back to an earlier version and forward again.
+
 ### Other
 - Pi 5 with 4 GB and 8 GB, microSD and NVMe.
 - Full disk and a damaged file in the cache.
@@ -106,5 +113,6 @@ Pass: `NRestarts` only goes up through what you did, memory after the first hour
 ## Known limits
 - A manifest becomes active as a whole. An emergency message therefore waits until large new content of another schedule has arrived.
 - Sound comes only from a playlist that fills the screen. Zones of a layout are silent.
-- Taking a screenshot answers "failed" until sprint 6. Volume, HDMI-CEC, and updating the player from the dashboard do not exist yet.
+- A screenshot is drawn by the page itself. It does not show whether the television is on (ADR-038).
+- HDMI-CEC and updating the player from the dashboard do not exist yet.
 - When `MANIFEST_SIGNING_SECRET` changes, every player has to be paired again. Until then they keep playing what they have.
