@@ -57,7 +57,7 @@ sudo ./dsignos-player/install.sh --server https://192.168.1.10:8444 --ca dsignos
 ```
 
 - Laat `--ca` weg bij een publiek certificaat.
-- Hangt het scherm verticaal, voeg dan `--rotate 90` of `--rotate 270` toe.
+- Hangt het scherm verticaal, voeg dan `--rotate 90` of `--rotate 270` toe. Aanraken draait mee.
 
 ## 5. Koppelen
 
@@ -72,6 +72,33 @@ Op het scherm staat een code. Maak in het dashboard bij **Players** een player, 
 De uitgebreide tests, zoals 72 uur spelen, staan in [PLAYER.md](PLAYER.md#hardware-tests).
 
 Zet SSH daarna uit met `sudo systemctl disable --now ssh`, of laat het alleen toe op je eigen netwerk. Maak een player nooit rechtstreeks bereikbaar vanaf het internet. De player zelf maakt alleen uitgaande verbindingen.
+
+## Aanraakscherm
+
+Sluit het scherm aan met HDMI voor het beeld en USB voor het aanraken. Er valt niets in te stellen. Geef in het dashboard bij een schermindeling aan wat er gebeurt **Bij aanraken**.
+
+## Knoppen en sensoren
+
+Een knop die via USB of bluetooth werkt als een toetsenbord, steek je gewoon in. Kies in het dashboard bij **Planning** → **Knoppen en sensoren** welke toets ze stuurt.
+
+Een losse knop of sensor kan ook aan de pinnen van de Raspberry Pi:
+
+1. Zet de Pi uit en haal de stroom eraf.
+2. Sluit een knop aan tussen een pin en een GND-pin. Een sensor krijgt stroom van de Pi en geeft zijn signaal aan een pin. **Dat signaal mag hoogstens 3,3 V zijn.** Een signaal van 5 V maakt de Pi stuk.
+3. Zet de Pi aan en geef de pinnen op, met hun GPIO-nummer:
+
+```bash
+sudo ./dsignos-player/install.sh --button 17 --sensor 23
+sudo reboot
+```
+
+Kies uit GPIO 5, 6, 12, 13, 16, 17, 19, 20, 22, 23, 24 en 25. Deze opties vervangen altijd de vorige lijst: noem dus alle knoppen en sensoren. Met `--no-pins` zijn ze weer weg. Bij een gewone update hoef je niets op te geven.
+
+## Schermen die gelijk lopen
+
+Geef elk scherm een eigen player en zet ze in dezelfde schermgroep. Gebruik kabels in plaats van wifi. Kies in het dashboard bij **Players** → **Schermgroepen** hoe ze samen spelen. Meet voor een videomuur de breedte van het beeld zelf, zonder rand, en de afstand tussen twee beelden.
+
+Loopt één scherm steeds voor of achter, kijk dan of de televisie het beeld nog bewerkt. Zet elke televisie op dezelfde stand, liefst "Game" of "PC".
 
 ## Bijwerken
 

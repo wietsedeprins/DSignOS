@@ -72,7 +72,7 @@ export function TriggerForm({ trigger, options, onSave }: Props) {
         />
       </label>
       <label>
-        Hoe is ze aangesloten
+        Hoe is de knop of sensor aangesloten
         <select
           value={kind}
           onChange={({ target }) => {

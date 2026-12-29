@@ -118,6 +118,15 @@ Ook dit zijn apps. Ze vragen playersoftware 0.13.
 - De worker kijkt elke zes uur of een adres op een scherm kan werken. Lukt dat niet, dan staat de reden bij de app.
 - Licenties voor muziek en televisie, zoals van Unisono, regel je zelf.
 
+### Aanraken en samenspelen
+
+Dit vraagt playersoftware 0.14.
+
+- Bij een deel van een schermindeling kies je wat er gebeurt **Bij aanraken**: iets openen, een stap terug of naar het begin. Zonder aanraking volgt het scherm na een tijd weer de planning. Een noodmelding of overname wacht daar niet op.
+- De apps **Catalogus om aan te raken** en **Fotoalbum of brochure** laten bezoekers bladeren. De catalogus gebruikt je producten, met een foto per product.
+- Bij **Planning** → **Knoppen en sensoren** kies je wat een scherm toont na een druk op een knop of een signaal van een sensor.
+- Bij **Players** → **Schermgroepen** laat je schermen gelijk lopen, of maak je er een videomuur van. Zulke schermen tonen geen reclame.
+
 ### Menukaarten en prijslijsten
 
 Onder **Producten** vul je gerechten, dranken of artikelen één keer in. De app **Menukaart of prijslijst** toont de categorieën die je kiest.
@@ -232,7 +241,7 @@ De oorzaak van een fout staat in de log en niet in het antwoord. Caddy maakt de 
 ## Bekende beperkingen
 
 - De playersoftware is nog niet op een echte Raspberry Pi getest, alleen op een nagebootste. Voer eerst de tests uit `docs/PLAYER.md` uit.
-- Apps vragen playersoftware 0.9 en een menukaart 0.10. Voorwaarden, tags, afspeellijsten in afspeellijsten en overgangen vragen 0.11, tekst en vormen in een schermindeling 0.12, en webpagina's, livebeeld en muziek 0.13. Oudere players slaan ze over.
+- Apps vragen playersoftware 0.9 en een menukaart 0.10. Voorwaarden, tags, afspeellijsten in afspeellijsten en overgangen vragen 0.11, tekst en vormen in een schermindeling 0.12, webpagina's, livebeeld en muziek 0.13, en aanraken, knoppen en gelijk lopen 0.14. Oudere players slaan ze over.
 - Past er op een moment niets in een afspeellijst, dan is het scherm zwart.
 - DSignOS controleert de wettelijke regels voor aangekondigde prijsverlagingen niet, zoals het tonen van de laagste prijs van de voorbije 30 dagen.
 - Reclame vraagt playersoftware 0.7. Oudere players spelen alleen de eigen inhoud. Zonder internet speelt ingetrokken reclame door tot de verbinding terug is.

@@ -1,7 +1,7 @@
 import type { AppMoment } from './describe.js';
 import type { AppOf, CatalogData } from '@dsignos/contracts';
 import { describe, expect, it } from 'vitest';
-import { canBrowse, describePlace } from './browse.js';
+import { turnedBack, canBrowse, describePlace } from './browse.js';
 import { type Node, type Place, textOf } from './node.js';
 
 const LOOK = { language: 'nl', color: '#ffffff', accent: '#ffcc00', background: null } as const;
@@ -100,4 +100,17 @@ it('leafs through an album', () => {
   expect(textOf(page(1) as Node)).toBe('2 / 3');
   expect(page(3)).toBeNull();
   expect(canBrowse(album, FURNITURE, [])).toBe(false);
+});
+
+it('knows which way a finger went on a screen that is turned', () => {
+  const round = (rotation: number) => {
+    const { x, y } = turnedBack(0, 100, rotation);
+    return [Math.round(x), Math.round(y)].map((value) => value || 0);
+  };
+  expect([0, 90, 180, 270].map(round)).toEqual([
+    [0, 100],
+    [100, 0],
+    [0, -100],
+    [-100, 0],
+  ]);
 });

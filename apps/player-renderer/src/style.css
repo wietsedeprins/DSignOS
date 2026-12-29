@@ -70,17 +70,17 @@ body {
 }
 
 .go-back {
-  bottom: 3cqmin;
-  left: 3cqmin;
-  width: 11cqmin;
-  height: 11cqmin;
+  top: 2cqmin;
+  right: 2cqmin;
+  width: 10cqmin;
+  height: 10cqmin;
   border-radius: 50%;
   background: rgb(0 0 0 / 55%);
 }
 
 .go-back > svg {
   position: absolute;
-  inset: 26%;
+  inset: 28%;
 }
 
 .go-back path {

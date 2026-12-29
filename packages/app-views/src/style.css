@@ -383,6 +383,16 @@
   text-align: center;
 }
 
+/* Somebody stands in front of it, and reads more than a price. */
+.app-browse .app-about,
+.app-browse .app-allergens,
+.app-browse .app-ask {
+  max-width: none;
+  margin: 0;
+  font-size: 1em;
+  text-align: left;
+}
+
 /* A tall place, such as a column beside a video. */
 @container (max-aspect-ratio: 2 / 3) {
   .app-columns {
@@ -477,6 +487,11 @@
   user-select: none;
   /* A finger that moves sideways turns the page. */
   touch-action: pan-y;
+}
+
+/* A part that scrolls would otherwise allow every direction again. */
+.app-browse * {
+  touch-action: inherit;
 }
 
 .app-browse img {

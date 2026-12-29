@@ -76,6 +76,8 @@ export interface StageHost {
   requestAd: (request: AdRequest) => Promise<AdOffer | null>;
   /** Whether an offer may still start now. */
   isCurrent: (offer: AdOffer) => boolean;
+  /** How far the page is turned, in degrees. */
+  rotation: () => number;
   /** What a touch or a button shows. Null when it is not there. Never rejects. */
   open: (ref: ContentRef) => Promise<OpenedContent | null>;
 }
@@ -146,14 +148,15 @@ export class Stage {
   }
 
   /** A button or sensor. One that keeps giving the same signal keeps its content on the screen. */
-  signal(trigger: ScreenTrigger): void {
+  signal(trigger: ScreenTrigger, isHeld: boolean): void {
     if (this.isBlocked || this.asked === trigger.id) return;
     if (this.visit) {
       // Somebody at the screen goes before a sensor that notices them.
       if (this.visit.triggerId === null) return;
       if (this.visit.triggerId === trigger.id) return this.visit.touch();
     }
-    void this.open(trigger.content, trigger);
+    // A button that hangs must not keep coming back.
+    if (!isHeld) void this.open(trigger.content, trigger);
   }
 
   /** Nobody can leave an emergency, or a picture that is larger than this screen. */
@@ -297,7 +300,7 @@ class Scene {
       anchor: playing.sync && 0,
     });
     this.picture.element.style.visibility = 'hidden';
-    if (!hasWayBack) this.picture.element.append(backButton(() => act({ type: 'back' })));
+    if (!hasWayBack) this.picture.element.append(closeButton(() => act({ type: 'back' })));
     box.append(this.picture.element);
   }
 
@@ -381,15 +384,16 @@ class Picture {
   }
 }
 
-function backButton(onPress: () => void): HTMLElement {
+/** In a corner where an app has no buttons of its own. */
+function closeButton(onPress: () => void): HTMLElement {
   const element = document.createElement('div');
   element.className = 'zone touchable go-back';
   element.setAttribute('role', 'button');
-  element.setAttribute('aria-label', 'Terug');
+  element.setAttribute('aria-label', 'Sluiten');
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  path.setAttribute('d', 'M15 4L7 12L15 20');
+  path.setAttribute('d', 'M5 5L19 19M19 5L5 19');
   svg.append(path);
   element.append(svg);
   element.addEventListener('click', onPress);
@@ -719,7 +723,11 @@ class ZonePlayer {
       // The agent leaves out music here.
       if (isBrowsable(app)) {
         const { pictures } = item;
-        return prepareBrowse({ app, durationMs }, { moment: () => this.momentOf(item), pictures });
+        const rotation = this.setting.host.rotation();
+        return prepareBrowse(
+          { app, durationMs },
+          { moment: () => this.momentOf(item), pictures, rotation },
+        );
       }
       if (!isLive(app)) throw new Error('There is nothing to show');
       return prepareLive(app, durationMs, this.setting.playing.music !== null);

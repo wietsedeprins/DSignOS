@@ -16,6 +16,8 @@ export interface BrowseHost {
   moment: () => AppMoment;
   /** The pages of an album in order, or the photos of a catalogue. */
   pictures: Picture[];
+  /** How far the whole page is turned, in degrees clockwise. A finger does not know about that. */
+  rotation?: number;
 }
 
 /** After this time without a touch, the next visitor starts at the beginning. */
@@ -212,7 +214,7 @@ function catalog(
 export function mountBrowse(
   parent: HTMLElement,
   app: BrowseApp,
-  { moment, pictures }: BrowseHost,
+  { moment, pictures, rotation = 0 }: BrowseHost,
 ): { remove: () => void; isInUse: () => boolean } {
   const { color, accent, background } = app.settings;
   const root = document.createElement('div');
@@ -220,6 +222,8 @@ export function mountBrowse(
   root.style.color = color;
   root.style.setProperty('--app-accent', accent);
   if (background !== null) root.style.backgroundColor = background;
+  // Scrolling is up to the browser, which thinks in the directions of the glass.
+  if (rotation % 180 !== 0) root.style.touchAction = 'pan-x';
   parent.append(root);
 
   let place = startOf(app, moment());
@@ -307,7 +311,7 @@ export function mountBrowse(
   });
   root.addEventListener('pointerup', ({ clientX, clientY }) => {
     if (!from) return;
-    const [dx, dy] = [clientX - from.x, clientY - from.y];
+    const { x: dx, y: dy } = turnedBack(clientX - from.x, clientY - from.y, rotation);
     from = null;
     if (Math.abs(dx) < root.clientWidth * SWIPE || Math.abs(dx) < Math.abs(dy) * 2) return;
     const turns = root.querySelector('.app-turn, .app-album');
@@ -324,4 +328,10 @@ export function mountBrowse(
       root.remove();
     },
   };
+}
+
+/** A movement over the glass, in the directions of a page that is turned clockwise. */
+export function turnedBack(x: number, y: number, rotation: number): { x: number; y: number } {
+  const [sin, cos] = [Math.sin((rotation * Math.PI) / 180), Math.cos((rotation * Math.PI) / 180)];
+  return { x: x * cos + y * sin, y: y * cos - x * sin };
 }

@@ -1,5 +1,30 @@
 # Release notes
 
+## 0.14: aanraken en samenspelen (sprint 17)
+
+### Nieuw
+
+- **Aanraken**: laat elk deel van een schermindeling iets openen, een stap teruggaan of naar het begin gaan. Zo maak je een kiosk voor een toonzaal of beurs. Raakt niemand het scherm nog aan, dan volgt het vanzelf weer de planning.
+- **Catalogus om aan te raken** als app: bezoekers bladeren door je producten, met foto's en prijzen. Elk product kan nu een foto hebben.
+- **Fotoalbum of brochure** als app: afbeeldingen of de bladzijden van een pdf om door te bladeren.
+- **Knoppen en sensoren** bij Planning: toon iets als iemand op een knop drukt of een sensor iets merkt.
+- **Samen spelen** bij Schermgroepen: laat schermen gelijk lopen, of maak er een videomuur van tot 8 bij 8 schermen.
+
+### Bijwerken van 0.13
+
+1. Werk bij zoals altijd. Er is één migratie. Er zijn geen nieuwe instellingen.
+2. **Werk ook de players bij, naar 0.14.** Oudere players tonen alles, maar reageren niet op aanraken, knoppen of sensoren, lopen niet gelijk en slaan de twee nieuwe apps over.
+3. Hangt er een knop of sensor aan de pinnen van de Raspberry Pi, geef die dan op bij het installatiescript. Zie [PLAYER_INSTALLATIE.md](PLAYER_INSTALLATIE.md#knoppen-en-sensoren).
+
+### Bekende beperkingen
+
+- Nog niet op een echte Raspberry Pi getest: het aanraakscherm, de pinnen, en hoe precies schermen gelijk lopen. In de test liepen twee players op één computer binnen enkele milliseconden gelijk. Test een videomuur eerst in je eigen zaak voor je er een verkoopt.
+- Schermen die gelijk lopen, tonen geen reclame en spelen niet in een willekeurige volgorde. Webpagina's, livestreams en camerabeelden lopen niet precies gelijk.
+- Zonder internet lopen schermen langzaam uit elkaar. Komt de verbinding terug, dan herstelt dat vanzelf.
+- Een videomuur vergroot het beeld en reageert niet op aanraken of knoppen. Alle schermen hebben dezelfde grootte en stand.
+- Een webpagina kun je niet aanraken. Bestellen of betalen op het scherm kan niet.
+- DSignOS telt niet hoeveel mensen een scherm aanraken.
+
 ## 0.13: webpagina's, livebeeld en muziek (sprint 15)
 
 ### Nieuw

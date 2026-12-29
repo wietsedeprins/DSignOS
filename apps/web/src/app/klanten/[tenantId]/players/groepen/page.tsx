@@ -65,12 +65,11 @@ export default function ScreenGroupsPage() {
             werkt het best als alle players met een kabel in hetzelfde netwerk zitten.
           </p>
           {byName(groups.data, ({ name }) => name).map((group) => (
-            <details key={JSON.stringify([group.id, group.sync])}>
-              <summary>
-                {group.name}: {SYNC_LABELS[group.sync.mode]}
-              </summary>
-              <GroupSyncForm group={group} onChange={groups.reload} />
-            </details>
+            <GroupSync
+              key={JSON.stringify([group.id, group.sync])}
+              group={group}
+              onChange={groups.reload}
+            />
           ))}
         </section>
       )}
@@ -150,5 +149,17 @@ function GroupRow({ group, manage, onChange }: RowProps) {
         </td>
       )}
     </tr>
+  );
+}
+
+function GroupSync({ group, onChange }: Omit<RowProps, 'manage'>) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details open={open} onToggle={({ currentTarget }) => setOpen(currentTarget.open)}>
+      <summary>
+        {group.name}: {SYNC_LABELS[group.sync.mode]}
+      </summary>
+      {open && <GroupSyncForm group={group} onChange={onChange} />}
+    </details>
   );
 }

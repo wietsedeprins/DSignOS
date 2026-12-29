@@ -94,6 +94,7 @@ const stage = new Stage(byId('stage'), {
     void sendEvents();
   },
   requestAd,
+  rotation: () => state?.rotation ?? 0,
   open,
   isCurrent: ({ manifestVersion, startBefore }) =>
     manifestVersion === state?.playing?.manifestVersion && now() < startBefore,
@@ -149,9 +150,8 @@ function showPairing({ pairing: wanted, playing }: ScreenState): void {
 addEventListener('keydown', (event) => {
   // Nothing that a button sends may do something in the browser, such as loading the page again.
   event.preventDefault();
-  if (event.repeat) return;
   const trigger = state?.triggers.find(({ code }) => code === event.code);
-  if (trigger) stage.signal(trigger);
+  if (trigger) stage.signal(trigger, event.repeat);
 });
 // A web page on the screen can take the keys for itself.
 addEventListener('blur', () => {

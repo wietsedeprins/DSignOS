@@ -293,3 +293,26 @@ The license to play music in public (in Belgium: Unisono) is up to the customer,
 
 ## ADR-078 — One kind of sound file
 Decision: every uploaded sound becomes AAC of 192 kbit/s with the same loudness (-16 LUFS), without tags or cover. So one track is not suddenly louder than the next, and every player can play it. Sound goes to a player in the manifest like all files, with a checksum, and plays without a connection. Files longer than ten minutes wait in the queue for conversions, and the longest is four hours.
+
+## ADR-079 — A touch opens content of our own
+Decision: every part of a layout can have one action: open a playlist or layout, go one step back, or go to the start. So a kiosk is a set of layouts that refer to each other, made with the same editor as everything else, and it works without a connection because all of it is in the manifest. A player holds only what it can reach. Something that was not published yet does nothing when touched, so layouts that refer to each other can be made in any order.
+A visit has no advertisements and no music of its own, and is not in the reports of advertisers' plays. It ends after a time without a touch that belongs to the layout (60 seconds unless changed). What is planned waits for a visitor, at most ten minutes. An emergency or takeover does not wait. A layout without a way back gets a button to close it.
+Web pages still cannot be touched (ADR-074): a visitor could leave the page, type something or open something that nobody chose. Nothing about visitors is counted or kept. This choice and the next four are made by Claude and await confirmation by the product owner.
+
+## ADR-080 — A catalogue and an album as apps
+Decision: the app `catalog` shows the products that menus already use, with one photo each, by category. Prices, promotions and sold out follow within a minute, like on a menu (ADR-060). The app `album` shows chosen pictures to leaf through, such as the pages of an uploaded PDF. There is no basket, order or payment.
+They draw with the same code in the dashboard, so the example there can be tried with a mouse.
+
+## ADR-081 — Buttons and sensors are keys
+Decision: a button is something that sends a key: a USB or bluetooth button that acts as a keyboard, or a pin of the Raspberry Pi that the system turns into a key with its own driver (`gpio-key`). So the player needs no extra software, dependency or rights for hardware. Twelve pins without another usual task get the keys F13 to F24, which no usual keyboard has. The installer sets the pins, because that needs root and a restart, and so cannot be done from the dashboard.
+A sensor that keeps its pin high counts as a key that is held down, and keeps its content on the screen. A signal shows content, and never reports to the server that somebody was there (GDPR). Sensors that measure a value, such as a temperature, and buttons over the network are not included.
+
+## ADR-082 — Screens in sync follow the clock, not a leader
+Decision: a screen group can play in sync. Every player works out from the time and the lengths in the playlist what must be on the screen, counted from a fixed moment. No player leads, they do not talk to each other, and one that starts later is right at once. For this the player asks the server for the time (`GET /players/time`), six times in a row every two minutes, and uses the fastest answer. A video cannot start at an exact moment in a browser, so the page measures where it is and plays up to 5% faster or slower, or jumps when it is more than 0.7 seconds off.
+In sync there is no shuffle and there are no booked advertisements, because each player chooses those by itself. Web pages, streams and cameras are not in step.
+Alternatives: a leader in the local network needs open ports and a new choice when it fails. PTP needs special network equipment. Multicast video needs another player than a browser.
+On one computer, two players changed within a few milliseconds of each other in the browser test. How close two real devices are has to be measured (docs/PLAYER.md).
+
+## ADR-083 — A video wall is a window on a larger page
+Decision: a wall is a group in sync, of up to 8 by 8 screens of the same size and direction. Each player draws the whole picture as large as the wall and shows its own part. The customer fills in the width of one picture and the distance between two, so a line goes on straight behind the edges. No special file is needed: every video and layout works. The price is that each player reads the whole video, and that a picture is enlarged: a wall of 2 by 2 with a 1080p video shows no more detail than one screen.
+A wall ignores touch, buttons and sensors, because each screen would do something else.

@@ -61,7 +61,7 @@ export default function TriggersPage() {
               </ul>
             )}
             {can('schedules:manage') && (
-              <section className="narrow">
+              <section className="narrow" aria-label="Knop of sensor toevoegen">
                 <h2>Knop of sensor toevoegen</h2>
                 <TriggerForm
                   key={added}
