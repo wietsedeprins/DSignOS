@@ -1,7 +1,8 @@
 import { type AppMoment, fontReady, loadFont, mountApp, mountElement } from '@dsignos/app-views';
-import type { ScreenAppItem, ScreenElementItem, ScreenItem } from '@dsignos/player-protocol';
+import type { DrawnApp } from '@dsignos/contracts';
+import type { ScreenElementItem, ScreenItem } from '@dsignos/player-protocol';
 
-const LOAD_LIMIT = 20_000;
+export const LOAD_LIMIT = 20_000;
 const STALLED_AFTER = 15_000;
 /** A chosen length within this distance of the real one means the whole video. */
 const WHOLE_VIDEO_MARGIN = 250;
@@ -17,16 +18,19 @@ export interface Medium {
   /** Settles when its time is over. Never rejects. */
   play: (stop: AbortSignal) => Promise<Problem>;
   dispose: () => void;
+  /** It cannot be shown again as it is. Left out for what has nothing that can break. */
+  isBroken?: () => boolean;
 }
 
 const frames = { total: 0, dropped: 0 };
 const videos = new Set<HTMLVideoElement>();
+const sounds = new Set<HTMLAudioElement>();
 let volume = 1;
 
 /** From 0 to 1, for what plays now and for what comes next. */
 export function setVolume(next: number): void {
   volume = next;
-  for (const video of videos) video.volume = volume;
+  for (const element of [...videos, ...sounds]) element.volume = volume;
 }
 
 /** Of all videos since the page was loaded. */
@@ -55,7 +59,33 @@ export function sleep(ms: number, stop: AbortSignal): Promise<void> {
   });
 }
 
-const atMost = (work: Promise<Problem>, ms: number): Promise<Problem> =>
+/** Lets this follow the volume, and counts its frames, until `release`. */
+export function follow(element: HTMLVideoElement): void {
+  element.volume = volume;
+  element.playsInline = true;
+  element.disablePictureInPicture = true;
+  videos.add(element);
+}
+
+/** False when that was done before. Without this, Chromium keeps the decoder for a while. */
+export function release(element: HTMLVideoElement): boolean {
+  if (!videos.delete(element)) return false;
+  addFrames(frames, element);
+  element.pause();
+  element.removeAttribute('src');
+  element.srcObject = null;
+  element.load();
+  element.remove();
+  return true;
+}
+
+export function followSound(element: HTMLAudioElement): void {
+  element.volume = volume;
+  sounds.add(element);
+}
+export const releaseSound = (element: HTMLAudioElement): boolean => sounds.delete(element);
+
+export const atMost = (work: Promise<Problem>, ms: number): Promise<Problem> =>
   Promise.race([
     work,
     new Promise<Problem>((resolve) => setTimeout(() => resolve('load_timeout'), ms)),
@@ -66,7 +96,10 @@ export function prepare(item: ScreenItem, fit: string, muted: boolean): Medium {
 }
 
 /** Drawn by the page itself, so there is nothing to wait for. */
-export function prepareApp({ app, durationMs }: ScreenAppItem, moment: () => AppMoment): Medium {
+export function prepareApp(
+  { app, durationMs }: { app: DrawnApp; durationMs: number },
+  moment: () => AppMoment,
+): Medium {
   const element = document.createElement('div');
   element.className = 'app-item';
   const unmount = mountApp(element, app, { moment });
@@ -137,33 +170,24 @@ function prepareVideo({ url, durationMs }: ScreenItem, fit: string, muted: boole
   const element = document.createElement('video');
   element.style.objectFit = fit;
   element.muted = muted;
-  element.volume = volume;
   element.preload = 'auto';
-  element.playsInline = true;
-  element.disablePictureInPicture = true;
+  follow(element);
   const ready = new Promise<Problem>((resolve) => {
     element.addEventListener('loadeddata', () => resolve(null), { once: true });
     element.addEventListener('error', () => resolve('load'), { once: true });
   });
   element.src = url;
-  videos.add(element);
   return {
     element,
     ready: atMost(ready, LOAD_LIMIT),
     play: (stop) => playVideo(element, durationMs, stop),
     dispose: () => {
-      if (!videos.delete(element)) return;
-      addFrames(frames, element);
-      // Without this, Chromium keeps the decoder and its memory for a while.
-      element.pause();
-      element.removeAttribute('src');
-      element.load();
-      element.remove();
+      release(element);
     },
   };
 }
 
-async function playVideo(
+export async function playVideo(
   element: HTMLVideoElement,
   durationMs: number | null,
   stop: AbortSignal,

@@ -89,11 +89,25 @@ function drawContent(context: CanvasRenderingContext2D, element: Element, boxOf:
     drawMedia(context, element, element.naturalWidth, element.naturalHeight, boxOf(element));
   } else if (element instanceof HTMLVideoElement) {
     drawMedia(context, element, element.videoWidth, element.videoHeight, boxOf(element));
+  } else if (element instanceof HTMLElement && element.dataset.hidden !== undefined) {
+    drawLabel(context, element.dataset.hidden, boxOf(element));
   } else if (element.classList.contains('layout-item')) {
     for (const canvas of element.children) drawCanvas(context, canvas, boxOf);
   } else {
     drawElement(context, element, boxOf);
   }
+}
+
+/** For what this page cannot see, such as a web page, and what must not leave the device: a camera. */
+function drawLabel(context: CanvasRenderingContext2D, label: string, box: Box): void {
+  context.fillStyle = '#27313d';
+  context.fillRect(box.x, box.y, box.width, box.height);
+  context.fillStyle = '#ffffff';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.font = `${Math.min(box.height / 8, box.width / 16)}px system-ui, sans-serif`;
+  context.fillText(label, box.x + box.width / 2, box.y + box.height / 2, box.width * 0.9);
+  context.textAlign = 'start';
 }
 
 /** Backgrounds, words and drawings. Our own pages use nothing else. */

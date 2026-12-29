@@ -114,6 +114,9 @@ install -m 644 "$here"/system/dsignos-{agent,renderer}.service /etc/systemd/syst
 install -m 644 "$here/system/dsignos-screen.pam" /etc/pam.d/dsignos-screen
 install -d /etc/polkit-1/rules.d
 install -m 644 "$here/system/50-dsignos-reboot.rules" /etc/polkit-1/rules.d/
+# What web pages of customers may never do. Raspberry Pi OS and Debian read this directory.
+install -d /etc/chromium/policies/managed
+install -m 644 "$here/system/chromium-policy.json" /etc/chromium/policies/managed/dsignos.json
 # Logs survive a restart, but never fill the card.
 install -d /etc/systemd/journald.conf.d /etc/systemd/system.conf.d
 printf '[Journal]\nStorage=persistent\nSystemMaxUse=100M\n' >/etc/systemd/journald.conf.d/dsignos.conf

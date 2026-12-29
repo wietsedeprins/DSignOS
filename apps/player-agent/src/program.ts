@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import {
   type ContentRef,
   entriesOf,
+  isMusic,
   type LayoutEntry,
   type MediaMimeType,
   type PlaylistEntry,
@@ -20,6 +21,7 @@ import type {
   ScreenEntry,
   ScreenItem,
   ScreenList,
+  ScreenMusic,
   ScreenZone,
 } from '@dsignos/player-protocol';
 import { type Candidate, occurrences, program, type Rule } from '@dsignos/scheduling';
@@ -39,6 +41,7 @@ const LOOK_AHEAD = 60_000;
 const DAY = 24 * 60 * 60_000;
 
 type Choice = Candidate & { content: ContentRef };
+type Shown = { key: string; content: ScreenContent; music: ScreenMusic | null };
 
 /** A booking from the manifest, prepared to answer again and again whether it may play. */
 export class BookedAd {
@@ -102,7 +105,7 @@ export class Program {
   readonly ads: BookedAd[];
   private readonly apps = new Map<string, ScreenApp>();
   private readonly choices: Choice[];
-  private readonly contents = new Map<string, { key: string; content: ScreenContent }>();
+  private readonly contents = new Map<string, Shown>();
 
   /** Throws when the manifest cannot be used, so that this shows before it replaces another one. */
   constructor(readonly manifest: Manifest) {
@@ -132,7 +135,7 @@ export class Program {
   }
 
   /** Null when nothing is planned at this moment. */
-  at(time: number): { key: string; content: ScreenContent } | null {
+  at(time: number): Shown | null {
     const [now] = program(this.choices, new Date(time), new Date(time + LOOK_AHEAD));
     return now?.candidate ? this.contentOf(now.candidate) : null;
   }
@@ -143,11 +146,24 @@ export class Program {
     const id = `${ref.type}/${ref.id}/${withAds}`;
     let found = this.contents.get(id);
     if (!found) {
-      const content = new Contents(this.manifest, this.apps, withAds).of(ref);
+      const music = this.musicOf(ref);
+      const options = { withAds, silent: music !== null };
+      const content = new Contents(this.manifest, this.apps, options).of(ref);
       const key = createHash('sha256').update(JSON.stringify(content)).digest('hex');
-      this.contents.set(id, (found = { key, content }));
+      this.contents.set(id, (found = { key, content, music }));
     }
     return found;
+  }
+
+  private musicOf({ type, id }: ContentRef): ScreenMusic | null {
+    const { playlists, layouts, music = {} } = this.manifest;
+    const { musicAppId } = present(type === 'playlist' ? playlists[id] : layouts[id]);
+    const app = musicAppId && this.apps.get(musicAppId);
+    if (!app) return null;
+    if (app.type === 'radio') return { kind: 'radio', url: app.settings.url };
+    if (app.type !== 'music') return null;
+    const urls = (music[musicAppId] ?? []).map(({ sha256 }) => `/media/${sha256}`);
+    return urls.length > 0 ? { kind: 'tracks', urls, shuffle: app.settings.shuffle } : null;
   }
 }
 
@@ -161,7 +177,7 @@ class Contents {
   constructor(
     private readonly manifest: Manifest,
     private readonly apps: ReadonlyMap<string, ScreenApp>,
-    private readonly withAds: boolean,
+    private readonly options: { withAds: boolean; silent: boolean },
   ) {}
 
   of({ type, id }: ContentRef): ScreenContent {
@@ -171,7 +187,7 @@ class Contents {
 
   private fullScreen(id: string): ScreenCanvas {
     const zone: ScreenZone = {
-      ...{ x: 0, y: 0, width: 1, height: 1, fit: 'contain', muted: false },
+      ...{ x: 0, y: 0, width: 1, height: 1, fit: 'contain', muted: this.options.silent },
       ...this.playlist(id),
     };
     return { canvas: null, zones: [zone] };
@@ -220,7 +236,7 @@ class Contents {
   private entry(entry: PlaylistEntry): ScreenEntry[] {
     switch (entry.type) {
       case 'ad':
-        return this.withAds ? [{ kind: 'ad', placementId: entry.placementId }] : [];
+        return this.options.withAds ? [{ kind: 'ad', placementId: entry.placementId }] : [];
       case 'media':
         return [toItem(entry.media, entry.durationMs, entry.when)];
       case 'app':
@@ -253,7 +269,8 @@ class Contents {
   /** Empty for an app that this player does not know. */
   private appItem(appId: string, durationMs: number, when: When[]): ScreenAppItem[] {
     const app = this.apps.get(appId);
-    return app ? [{ kind: 'app', appId, app, durationMs, ...limits(when) }] : [];
+    // Music is not something to look at.
+    return app && !isMusic(app) ? [{ kind: 'app', appId, app, durationMs, ...limits(when) }] : [];
   }
 }
 

@@ -29,7 +29,8 @@ const FLAGS = [
   '--disable-pinch',
   '--overscroll-history-navigation=0',
   '--password-store=basic',
-  // A player has one page, on this device. Nothing here may go looking on the internet.
+  // The browser itself may not go looking on the internet. Only what a customer shows may, within
+  // the limits of chromium-policy.json.
   '--disable-background-networking',
   '--disable-component-update',
   '--disable-sync',
