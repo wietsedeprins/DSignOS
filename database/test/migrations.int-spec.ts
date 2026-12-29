@@ -333,3 +333,67 @@ describe('the migration to apps', () => {
     }
   });
 });
+
+describe('the migration to smarter playback', () => {
+  it('keeps what was planned and published, and refuses what cannot be', async () => {
+    const old = await createTemporaryDatabase();
+    const client = new pg.Client({ connectionString: old.url });
+    await client.connect();
+    try {
+      const directory = new URL('../migrations/', import.meta.url);
+      const names = (await readdir(directory)).filter((name) => /^\d/.test(name)).sort();
+      const run = async (name: string) =>
+        client.query(await readFile(new URL(`${name}/migration.sql`, directory), 'utf8'));
+      const last = names.findIndex((name) => name.endsWith('_smarter_playback'));
+      for (const name of names.slice(0, last)) await run(name);
+      await client.query(`
+        INSERT INTO tenants (name, slug) VALUES ('A', 'a');
+        INSERT INTO media_assets (id, tenant_id, name, mime_type, size_bytes)
+          SELECT gen_random_uuid(), id, 'M', 'image/png', 1 FROM tenants;
+        INSERT INTO playlists (tenant_id, name) SELECT id, 'L' FROM tenants;
+        INSERT INTO playlist_items (tenant_id, playlist_id, position, media_id)
+          SELECT p.tenant_id, p.id, 0, m.id FROM playlists p, media_assets m;
+        INSERT INTO playlist_versions (tenant_id, playlist_id, version, snapshot, media_ids)
+          SELECT p.tenant_id, p.id, 1, '{"items":[]}', ARRAY[m.id] FROM playlists p, media_assets m;
+        INSERT INTO schedules (tenant_id, name, playlist_id, timezone, starts_at, ends_at, weekdays)
+          SELECT tenant_id, name, id, 'Europe/Brussels', now(), now() + '1 hour', days
+          FROM playlists, (VALUES ('{}'::int[]), ('{1,5}'::int[])) AS d (days)`);
+      for (const name of names.slice(last)) await run(name);
+
+      const { rows } = await client.query(
+        `SELECT i.when_text, i.screen_tags, v.playlist_ids, p.transition, p.shuffle
+         FROM (SELECT *, shown_when::text AS when_text FROM playlist_items) i
+         JOIN playlists p ON p.id = i.playlist_id JOIN playlist_versions v ON v.playlist_id = p.id`,
+      );
+      expect(rows).toEqual([
+        { when_text: null, screen_tags: [], playlist_ids: [], transition: 'none', shuffle: false },
+      ]);
+      const change = async (sql: string, problem: string) =>
+        expect(client.query(sql)).rejects.toThrow(problem);
+      await change(`UPDATE playlist_items SET tag = 'x'`, 'playlist_items_content_check');
+      await change(
+        `UPDATE playlist_items SET media_id = NULL, child_playlist_id = playlist_id`,
+        'playlist_items_not_itself_check',
+      );
+      await change(`UPDATE schedules SET repeat_rule = 'yearly'`, 'schedules_one_repeat_check');
+      await change(`UPDATE schedules SET level = 'takeover'`, 'schedules_takeover_check');
+      await client.query(`UPDATE schedules SET level = 'takeover' WHERE weekdays = '{}'`);
+
+      await client.query(`
+        INSERT INTO playlists (tenant_id, name)
+          SELECT id, unnest(ARRAY['Outer', 'Inner']) FROM tenants;
+        INSERT INTO layouts (tenant_id, name, orientation) SELECT id, 'I', 'portrait' FROM tenants;
+        INSERT INTO playlist_items (tenant_id, playlist_id, position, child_playlist_id)
+          SELECT o.tenant_id, o.id, 0, l.id FROM playlists o, playlists l
+          WHERE o.name = 'Outer' AND l.name = 'Inner';
+        INSERT INTO playlist_items (tenant_id, playlist_id, position, layout_id)
+          SELECT o.tenant_id, o.id, 1, l.id FROM playlists o, layouts l WHERE o.name = 'Outer'`);
+      await change(`DELETE FROM playlists WHERE name = 'Inner'`, 'child_playlist_id_fkey');
+      await client.query('DELETE FROM tenants');
+      expect((await client.query('SELECT 1 FROM playlist_items')).rowCount).toBe(0);
+    } finally {
+      await client.end();
+      await old.drop();
+    }
+  });
+});

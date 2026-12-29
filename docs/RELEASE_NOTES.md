@@ -1,5 +1,32 @@
 # Release notes
 
+## 0.11: slimmer afspelen (sprint 11)
+
+### Nieuw
+
+- Dagen, uren, een eerste en een laatste dag voor elk item in een afspeellijst, en voor een bestand zelf. Een bestand dat voorbij is, verdwijnt vanzelf van elk scherm.
+- Afspeellijsten en schermindelingen als item in een afspeellijst. Publiceer je de binnenste opnieuw, dan verandert ze overal.
+- Vullen op tag: elk bestand met die tag speelt mee, ook als je het later toevoegt.
+- Tags voor schermen. Zo speelt een item alleen op bijvoorbeeld de schermen aan het raam.
+- Een andere volgorde bij elke ronde, en overgangen: vervagen of schuiven.
+- **Schermen overnemen**: toon meteen iets anders, voor een kwartier tot een dag of tot iemand het stopt.
+- Planningen die elke maand (de 15e, de tweede dinsdag, de laatste vrijdag) of elk jaar terugkomen.
+
+### Bijwerken van 0.10
+
+1. Werk bij zoals altijd. Er zijn geen nieuwe instellingen.
+2. **Werk ook de players bij, naar 0.11.** Oudere players slaan de nieuwe soorten items over, en ook alles met voorwaarden. Overnemen en de nieuwe herhalingen werken wel al.
+
+### Bekende beperkingen
+
+- Een afspeellijst in een afspeellijst speelt altijd helemaal. "Telkens twee items" kan niet.
+- Past er op een moment niets in een afspeellijst, dan is het scherm zwart. Het dashboard waarschuwt als elk item voorwaarden heeft.
+- Een schermindeling kan niet in een afspeellijst die zelf in een zone staat.
+- Hoogstens 10 tags per afspeellijst en 200 bestanden per tag.
+- Een scherm zonder internet kent maandelijkse en jaarlijkse planningen ongeveer 14 maanden vooruit.
+- Geboekte reclame volgt de uren van de boeking, niet die van het bestand.
+- Overgangen en schermindelingen met meer dan één video zijn nog niet op een echte Raspberry Pi getest.
+
 ## 0.10: menukaarten en prijslijsten (sprint 10)
 
 ### Nieuw

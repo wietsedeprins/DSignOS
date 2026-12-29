@@ -86,13 +86,14 @@ The schema is in `packages/player-protocol/src/manifest.ts`, the reasons in ADR-
   "ads": []
 }
 ```
-It travels as text with an Ed25519 signature over exactly that text, and separately a short-lived signed address per file. `ads` holds the bookings for the places (`adSlots`) in the playlists, and is left out when there are none (ADR-044). `apps` holds the apps in the playlists and layouts; what the server fetches for them, such as the weather, travels apart (ADR-056), and so do the products of a menu (ADR-060). The player never trusts a manifest merely because it arrived over HTTPS.
+It travels as text with an Ed25519 signature over exactly that text, and separately a short-lived signed address per file. `ads` holds the bookings for the places (`adSlots`) in the playlists, and is left out when there are none (ADR-044). `apps` holds the apps in the playlists and layouts; what the server fetches for them, such as the weather, travels apart (ADR-056), and so do the products of a menu (ADR-060). `more` in a playlist and `limitedZones` in a layout hold what players before 0.11 do not know (ADR-062, ADR-063). The player never trusts a manifest merely because it arrived over HTTPS.
 
 ## 8. Scheduling precedence
 1. Emergency takeover (authorized tenant/platform role).
-2. Active scheduled layout or playlist.
-3. Default content of the screen, then of its group.
-4. Tenant fallback content.
+2. Takeover, by somebody who may plan (ADR-065).
+3. Active scheduled layout or playlist.
+4. Default content of the screen, then of its group.
+5. Tenant fallback content.
 
 Booked campaigns are not a level: they play in the places that a playlist has for them (ADR-043).
 

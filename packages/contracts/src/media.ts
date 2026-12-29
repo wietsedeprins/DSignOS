@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { idSchema, nameSchema, pageQuerySchema } from './common.js';
 import { usageSchema } from './content.js';
+import { saveWhenSchema, whenSchema } from './when.js';
 
 const MB = 1024 * 1024;
 
@@ -55,6 +56,10 @@ export const scanResultSchema = z.enum(['clean', 'not_scanned']);
 export type ScanResult = z.infer<typeof scanResultSchema>;
 
 export const tagSchema = z.string().trim().toLowerCase().min(1).max(40);
+export const saveTagsSchema = z
+  .array(tagSchema)
+  .max(20)
+  .transform((tags) => [...new Set(tags)].sort());
 
 export const mediaSchema = z.object({
   id: idSchema,
@@ -72,6 +77,8 @@ export const mediaSchema = z.object({
   /** With reason `duplicate`: the media that already holds this file. It can be gone by now. */
   duplicateOfId: idSchema.nullable(),
   archivedAt: z.iso.datetime().nullable(),
+  /** When screens may show it, wherever it is used. Null for always. It does not limit bookings. */
+  when: whenSchema.nullable(),
   /** A signed address that works for a short time. */
   thumbnailUrl: z.url().nullable(),
   createdAt: z.iso.datetime(),
@@ -119,11 +126,9 @@ export type MediaUpload = z.infer<typeof mediaUploadSchema>;
 export const updateMediaSchema = z
   .strictObject({
     name: nameSchema,
-    tags: z
-      .array(tagSchema)
-      .max(20)
-      .transform((tags) => [...new Set(tags)].sort()),
+    tags: saveTagsSchema,
     archived: z.boolean(),
+    when: saveWhenSchema,
   })
   .partial();
 export type UpdateMedia = z.infer<typeof updateMediaSchema>;

@@ -2937,6 +2937,12 @@
                           "outageAlerts": {
                             "type": "boolean"
                           },
+                          "tags": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
@@ -2957,6 +2963,7 @@
                           "manifest",
                           "heldVersion",
                           "outageAlerts",
+                          "tags",
                           "createdAt"
                         ],
                         "additionalProperties": false
@@ -3024,6 +3031,15 @@
                     "type": "string",
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "tags": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    }
                   }
                 },
                 "required": [
@@ -3175,6 +3191,12 @@
                     "outageAlerts": {
                       "type": "boolean"
                     },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -3195,6 +3217,7 @@
                     "manifest",
                     "heldVersion",
                     "outageAlerts",
+                    "tags",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -3375,6 +3398,12 @@
                     },
                     "outageAlerts": {
                       "type": "boolean"
+                    },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     },
                     "createdAt": {
                       "type": "string",
@@ -3691,6 +3720,7 @@
                     "manifest",
                     "heldVersion",
                     "outageAlerts",
+                    "tags",
                     "createdAt",
                     "telemetry",
                     "commands",
@@ -3760,6 +3790,15 @@
                   },
                   "outageAlerts": {
                     "type": "boolean"
+                  },
+                  "tags": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    }
                   }
                 },
                 "additionalProperties": false
@@ -3908,6 +3947,12 @@
                     "outageAlerts": {
                       "type": "boolean"
                     },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -3928,6 +3973,7 @@
                     "manifest",
                     "heldVersion",
                     "outageAlerts",
+                    "tags",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -4219,7 +4265,7 @@
         },
         "responses": {
           "204": {
-            "description": "The player shows the contents of this version until the rollback ends. Only an emergency still gets through."
+            "description": "The player shows the contents of this version until the rollback ends. Only an emergency or a takeover still gets through."
           },
           "400": {
             "description": "Some of its media was deleted."
@@ -4456,6 +4502,12 @@
                     "outageAlerts": {
                       "type": "boolean"
                     },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -4476,6 +4528,7 @@
                     "manifest",
                     "heldVersion",
                     "outageAlerts",
+                    "tags",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -5080,6 +5133,42 @@
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                           },
+                          "when": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "weekdays": {
+                                "type": "array",
+                                "items": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "startTime": {
+                                "type": "string"
+                              },
+                              "endTime": {
+                                "type": "string"
+                              },
+                              "firstDate": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "lastDate": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "weekdays",
+                              "startTime",
+                              "endTime",
+                              "firstDate",
+                              "lastDate"
+                            ],
+                            "additionalProperties": false
+                          },
                           "thumbnailUrl": {
                             "nullable": true,
                             "type": "string",
@@ -5105,6 +5194,7 @@
                           "rejectionReason",
                           "duplicateOfId",
                           "archivedAt",
+                          "when",
                           "thumbnailUrl",
                           "createdAt"
                         ],
@@ -5287,6 +5377,42 @@
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                         },
+                        "when": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "weekdays": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "startTime": {
+                              "type": "string"
+                            },
+                            "endTime": {
+                              "type": "string"
+                            },
+                            "firstDate": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "lastDate": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "weekdays",
+                            "startTime",
+                            "endTime",
+                            "firstDate",
+                            "lastDate"
+                          ],
+                          "additionalProperties": false
+                        },
                         "thumbnailUrl": {
                           "nullable": true,
                           "type": "string",
@@ -5312,6 +5438,7 @@
                         "rejectionReason",
                         "duplicateOfId",
                         "archivedAt",
+                        "when",
                         "thumbnailUrl",
                         "createdAt"
                       ],
@@ -5534,6 +5661,42 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
+                    "when": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "weekdays": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "startTime": {
+                          "type": "string"
+                        },
+                        "endTime": {
+                          "type": "string"
+                        },
+                        "firstDate": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "lastDate": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "weekdays",
+                        "startTime",
+                        "endTime",
+                        "firstDate",
+                        "lastDate"
+                      ],
+                      "additionalProperties": false
+                    },
                     "thumbnailUrl": {
                       "nullable": true,
                       "type": "string",
@@ -5615,6 +5778,7 @@
                     "rejectionReason",
                     "duplicateOfId",
                     "archivedAt",
+                    "when",
                     "thumbnailUrl",
                     "createdAt",
                     "sha256",
@@ -5682,6 +5846,50 @@
                   },
                   "archived": {
                     "type": "boolean"
+                  },
+                  "when": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "weekdays": {
+                        "minItems": 1,
+                        "maxItems": 7,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 7
+                        }
+                      },
+                      "startTime": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      "endTime": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      "firstDate": {
+                        "nullable": true,
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      "lastDate": {
+                        "nullable": true,
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      }
+                    },
+                    "required": [
+                      "weekdays",
+                      "startTime",
+                      "endTime",
+                      "firstDate",
+                      "lastDate"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "additionalProperties": false
@@ -5788,6 +5996,42 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
+                    "when": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "weekdays": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "startTime": {
+                          "type": "string"
+                        },
+                        "endTime": {
+                          "type": "string"
+                        },
+                        "firstDate": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "lastDate": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "weekdays",
+                        "startTime",
+                        "endTime",
+                        "firstDate",
+                        "lastDate"
+                      ],
+                      "additionalProperties": false
+                    },
                     "thumbnailUrl": {
                       "nullable": true,
                       "type": "string",
@@ -5813,6 +6057,7 @@
                     "rejectionReason",
                     "duplicateOfId",
                     "archivedAt",
+                    "when",
                     "thumbnailUrl",
                     "createdAt"
                   ],
@@ -5991,6 +6236,42 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
+                    "when": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "weekdays": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "startTime": {
+                          "type": "string"
+                        },
+                        "endTime": {
+                          "type": "string"
+                        },
+                        "firstDate": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "lastDate": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "weekdays",
+                        "startTime",
+                        "endTime",
+                        "firstDate",
+                        "lastDate"
+                      ],
+                      "additionalProperties": false
+                    },
                     "thumbnailUrl": {
                       "nullable": true,
                       "type": "string",
@@ -6016,6 +6297,7 @@
                     "rejectionReason",
                     "duplicateOfId",
                     "archivedAt",
+                    "when",
                     "thumbnailUrl",
                     "createdAt"
                   ],
@@ -6159,6 +6441,42 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
+                    "when": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "weekdays": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "startTime": {
+                          "type": "string"
+                        },
+                        "endTime": {
+                          "type": "string"
+                        },
+                        "firstDate": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "lastDate": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "weekdays",
+                        "startTime",
+                        "endTime",
+                        "firstDate",
+                        "lastDate"
+                      ],
+                      "additionalProperties": false
+                    },
                     "thumbnailUrl": {
                       "nullable": true,
                       "type": "string",
@@ -6184,6 +6502,7 @@
                     "rejectionReason",
                     "duplicateOfId",
                     "archivedAt",
+                    "when",
                     "thumbnailUrl",
                     "createdAt"
                   ],
@@ -7206,6 +7525,28 @@
                                         "items": {
                                           "type": "object",
                                           "properties": {
+                                            "weekdays": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "startTime": {
+                                              "type": "string"
+                                            },
+                                            "endTime": {
+                                              "type": "string"
+                                            },
+                                            "firstDate": {
+                                              "nullable": true,
+                                              "type": "string"
+                                            },
+                                            "lastDate": {
+                                              "nullable": true,
+                                              "type": "string"
+                                            },
                                             "name": {
                                               "type": "string"
                                             },
@@ -7290,38 +7631,16 @@
                                                   "additionalProperties": false
                                                 }
                                               ]
-                                            },
-                                            "weekdays": {
-                                              "type": "array",
-                                              "items": {
-                                                "type": "integer",
-                                                "minimum": -9007199254740991,
-                                                "maximum": 9007199254740991
-                                              }
-                                            },
-                                            "startTime": {
-                                              "type": "string"
-                                            },
-                                            "endTime": {
-                                              "type": "string"
-                                            },
-                                            "firstDate": {
-                                              "nullable": true,
-                                              "type": "string"
-                                            },
-                                            "lastDate": {
-                                              "nullable": true,
-                                              "type": "string"
                                             }
                                           },
                                           "required": [
-                                            "name",
-                                            "discount",
                                             "weekdays",
                                             "startTime",
                                             "endTime",
                                             "firstDate",
-                                            "lastDate"
+                                            "lastDate",
+                                            "name",
+                                            "discount"
                                           ],
                                           "additionalProperties": false
                                         }
@@ -9138,6 +9457,28 @@
                                   "items": {
                                     "type": "object",
                                     "properties": {
+                                      "weekdays": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "startTime": {
+                                        "type": "string"
+                                      },
+                                      "endTime": {
+                                        "type": "string"
+                                      },
+                                      "firstDate": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "lastDate": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
                                       "name": {
                                         "type": "string"
                                       },
@@ -9222,38 +9563,16 @@
                                             "additionalProperties": false
                                           }
                                         ]
-                                      },
-                                      "weekdays": {
-                                        "type": "array",
-                                        "items": {
-                                          "type": "integer",
-                                          "minimum": -9007199254740991,
-                                          "maximum": 9007199254740991
-                                        }
-                                      },
-                                      "startTime": {
-                                        "type": "string"
-                                      },
-                                      "endTime": {
-                                        "type": "string"
-                                      },
-                                      "firstDate": {
-                                        "nullable": true,
-                                        "type": "string"
-                                      },
-                                      "lastDate": {
-                                        "nullable": true,
-                                        "type": "string"
                                       }
                                     },
                                     "required": [
-                                      "name",
-                                      "discount",
                                       "weekdays",
                                       "startTime",
                                       "endTime",
                                       "firstDate",
-                                      "lastDate"
+                                      "lastDate",
+                                      "name",
+                                      "discount"
                                     ],
                                     "additionalProperties": false
                                   }
@@ -10383,6 +10702,28 @@
                                   "items": {
                                     "type": "object",
                                     "properties": {
+                                      "weekdays": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "startTime": {
+                                        "type": "string"
+                                      },
+                                      "endTime": {
+                                        "type": "string"
+                                      },
+                                      "firstDate": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "lastDate": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
                                       "name": {
                                         "type": "string"
                                       },
@@ -10467,38 +10808,16 @@
                                             "additionalProperties": false
                                           }
                                         ]
-                                      },
-                                      "weekdays": {
-                                        "type": "array",
-                                        "items": {
-                                          "type": "integer",
-                                          "minimum": -9007199254740991,
-                                          "maximum": 9007199254740991
-                                        }
-                                      },
-                                      "startTime": {
-                                        "type": "string"
-                                      },
-                                      "endTime": {
-                                        "type": "string"
-                                      },
-                                      "firstDate": {
-                                        "nullable": true,
-                                        "type": "string"
-                                      },
-                                      "lastDate": {
-                                        "nullable": true,
-                                        "type": "string"
                                       }
                                     },
                                     "required": [
-                                      "name",
-                                      "discount",
                                       "weekdays",
                                       "startTime",
                                       "endTime",
                                       "firstDate",
-                                      "lastDate"
+                                      "lastDate",
+                                      "name",
+                                      "discount"
                                     ],
                                     "additionalProperties": false
                                   }
@@ -12384,6 +12703,28 @@
                                   "items": {
                                     "type": "object",
                                     "properties": {
+                                      "weekdays": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "startTime": {
+                                        "type": "string"
+                                      },
+                                      "endTime": {
+                                        "type": "string"
+                                      },
+                                      "firstDate": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "lastDate": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
                                       "name": {
                                         "type": "string"
                                       },
@@ -12468,38 +12809,16 @@
                                             "additionalProperties": false
                                           }
                                         ]
-                                      },
-                                      "weekdays": {
-                                        "type": "array",
-                                        "items": {
-                                          "type": "integer",
-                                          "minimum": -9007199254740991,
-                                          "maximum": 9007199254740991
-                                        }
-                                      },
-                                      "startTime": {
-                                        "type": "string"
-                                      },
-                                      "endTime": {
-                                        "type": "string"
-                                      },
-                                      "firstDate": {
-                                        "nullable": true,
-                                        "type": "string"
-                                      },
-                                      "lastDate": {
-                                        "nullable": true,
-                                        "type": "string"
                                       }
                                     },
                                     "required": [
-                                      "name",
-                                      "discount",
                                       "weekdays",
                                       "startTime",
                                       "endTime",
                                       "firstDate",
-                                      "lastDate"
+                                      "lastDate",
+                                      "name",
+                                      "discount"
                                     ],
                                     "additionalProperties": false
                                   }
@@ -12804,6 +13123,28 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "weekdays": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "startTime": {
+                            "type": "string"
+                          },
+                          "endTime": {
+                            "type": "string"
+                          },
+                          "firstDate": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "lastDate": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "name": {
                             "type": "string"
                           },
@@ -12889,28 +13230,6 @@
                               }
                             ]
                           },
-                          "weekdays": {
-                            "type": "array",
-                            "items": {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            }
-                          },
-                          "startTime": {
-                            "type": "string"
-                          },
-                          "endTime": {
-                            "type": "string"
-                          },
-                          "firstDate": {
-                            "nullable": true,
-                            "type": "string"
-                          },
-                          "lastDate": {
-                            "nullable": true,
-                            "type": "string"
-                          },
                           "id": {
                             "type": "string",
                             "format": "uuid",
@@ -12937,13 +13256,13 @@
                           }
                         },
                         "required": [
-                          "name",
-                          "discount",
                           "weekdays",
                           "startTime",
                           "endTime",
                           "firstDate",
                           "lastDate",
+                          "name",
+                          "discount",
                           "id",
                           "enabled",
                           "categoryIds",
@@ -14627,6 +14946,42 @@
                                 "format": "date-time",
                                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                               },
+                              "when": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "weekdays": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "startTime": {
+                                    "type": "string"
+                                  },
+                                  "endTime": {
+                                    "type": "string"
+                                  },
+                                  "firstDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "lastDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "weekdays",
+                                  "startTime",
+                                  "endTime",
+                                  "firstDate",
+                                  "lastDate"
+                                ],
+                                "additionalProperties": false
+                              },
                               "thumbnailUrl": {
                                 "nullable": true,
                                 "type": "string",
@@ -14652,6 +15007,7 @@
                               "rejectionReason",
                               "duplicateOfId",
                               "archivedAt",
+                              "when",
                               "thumbnailUrl",
                               "createdAt"
                             ],
@@ -15615,6 +15971,28 @@
                                             "items": {
                                               "type": "object",
                                               "properties": {
+                                                "weekdays": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "integer",
+                                                    "minimum": -9007199254740991,
+                                                    "maximum": 9007199254740991
+                                                  }
+                                                },
+                                                "startTime": {
+                                                  "type": "string"
+                                                },
+                                                "endTime": {
+                                                  "type": "string"
+                                                },
+                                                "firstDate": {
+                                                  "nullable": true,
+                                                  "type": "string"
+                                                },
+                                                "lastDate": {
+                                                  "nullable": true,
+                                                  "type": "string"
+                                                },
                                                 "name": {
                                                   "type": "string"
                                                 },
@@ -15699,38 +16077,16 @@
                                                       "additionalProperties": false
                                                     }
                                                   ]
-                                                },
-                                                "weekdays": {
-                                                  "type": "array",
-                                                  "items": {
-                                                    "type": "integer",
-                                                    "minimum": -9007199254740991,
-                                                    "maximum": 9007199254740991
-                                                  }
-                                                },
-                                                "startTime": {
-                                                  "type": "string"
-                                                },
-                                                "endTime": {
-                                                  "type": "string"
-                                                },
-                                                "firstDate": {
-                                                  "nullable": true,
-                                                  "type": "string"
-                                                },
-                                                "lastDate": {
-                                                  "nullable": true,
-                                                  "type": "string"
                                                 }
                                               },
                                               "required": [
-                                                "name",
-                                                "discount",
                                                 "weekdays",
                                                 "startTime",
                                                 "endTime",
                                                 "firstDate",
-                                                "lastDate"
+                                                "lastDate",
+                                                "name",
+                                                "discount"
                                               ],
                                               "additionalProperties": false
                                             }
@@ -15811,6 +16167,63 @@
                             ],
                             "additionalProperties": false
                           },
+                          "playlist": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "layout": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "tag": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "count": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "count"
+                            ],
+                            "additionalProperties": false
+                          },
                           "durationMs": {
                             "nullable": true,
                             "type": "integer",
@@ -15821,17 +16234,75 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "when": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "weekdays": {
+                                "type": "array",
+                                "items": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "startTime": {
+                                "type": "string"
+                              },
+                              "endTime": {
+                                "type": "string"
+                              },
+                              "firstDate": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "lastDate": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "weekdays",
+                              "startTime",
+                              "endTime",
+                              "firstDate",
+                              "lastDate"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "screenTags": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
                           "media",
                           "app",
                           "placement",
+                          "playlist",
+                          "layout",
+                          "tag",
                           "durationMs",
-                          "playsMs"
+                          "playsMs",
+                          "when",
+                          "screenTags"
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "shuffle": {
+                      "type": "boolean"
+                    },
+                    "transition": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "fade",
+                        "slide"
+                      ]
                     },
                     "usedIn": {
                       "type": "array",
@@ -15877,6 +16348,8 @@
                     "totalMs",
                     "updatedAt",
                     "items",
+                    "shuffle",
+                    "transition",
                     "usedIn"
                   ],
                   "additionalProperties": false
@@ -15946,6 +16419,59 @@
                               "type": "integer",
                               "minimum": 1000,
                               "maximum": 3600000
+                            },
+                            "when": {
+                              "nullable": true,
+                              "type": "object",
+                              "properties": {
+                                "weekdays": {
+                                  "minItems": 1,
+                                  "maxItems": 7,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 7
+                                  }
+                                },
+                                "startTime": {
+                                  "type": "string",
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                },
+                                "endTime": {
+                                  "type": "string",
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                },
+                                "firstDate": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                },
+                                "lastDate": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                }
+                              },
+                              "required": [
+                                "weekdays",
+                                "startTime",
+                                "endTime",
+                                "firstDate",
+                                "lastDate"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "screenTags": {
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40
+                              }
                             }
                           },
                           "required": [
@@ -15981,15 +16507,294 @@
                               "type": "integer",
                               "minimum": 1000,
                               "maximum": 3600000
+                            },
+                            "when": {
+                              "nullable": true,
+                              "type": "object",
+                              "properties": {
+                                "weekdays": {
+                                  "minItems": 1,
+                                  "maxItems": 7,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 7
+                                  }
+                                },
+                                "startTime": {
+                                  "type": "string",
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                },
+                                "endTime": {
+                                  "type": "string",
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                },
+                                "firstDate": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                },
+                                "lastDate": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                }
+                              },
+                              "required": [
+                                "weekdays",
+                                "startTime",
+                                "endTime",
+                                "firstDate",
+                                "lastDate"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "screenTags": {
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40
+                              }
                             }
                           },
                           "required": [
                             "appId"
                           ],
                           "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "playlistId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "when": {
+                              "nullable": true,
+                              "type": "object",
+                              "properties": {
+                                "weekdays": {
+                                  "minItems": 1,
+                                  "maxItems": 7,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 7
+                                  }
+                                },
+                                "startTime": {
+                                  "type": "string",
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                },
+                                "endTime": {
+                                  "type": "string",
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                },
+                                "firstDate": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                },
+                                "lastDate": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                }
+                              },
+                              "required": [
+                                "weekdays",
+                                "startTime",
+                                "endTime",
+                                "firstDate",
+                                "lastDate"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "screenTags": {
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40
+                              }
+                            }
+                          },
+                          "required": [
+                            "playlistId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "layoutId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "durationMs": {
+                              "default": null,
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 1000,
+                              "maximum": 3600000
+                            },
+                            "when": {
+                              "nullable": true,
+                              "type": "object",
+                              "properties": {
+                                "weekdays": {
+                                  "minItems": 1,
+                                  "maxItems": 7,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 7
+                                  }
+                                },
+                                "startTime": {
+                                  "type": "string",
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                },
+                                "endTime": {
+                                  "type": "string",
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                },
+                                "firstDate": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                },
+                                "lastDate": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                }
+                              },
+                              "required": [
+                                "weekdays",
+                                "startTime",
+                                "endTime",
+                                "firstDate",
+                                "lastDate"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "screenTags": {
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40
+                              }
+                            }
+                          },
+                          "required": [
+                            "layoutId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "tag": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40
+                            },
+                            "durationMs": {
+                              "default": null,
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 1000,
+                              "maximum": 3600000
+                            },
+                            "when": {
+                              "nullable": true,
+                              "type": "object",
+                              "properties": {
+                                "weekdays": {
+                                  "minItems": 1,
+                                  "maxItems": 7,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 7
+                                  }
+                                },
+                                "startTime": {
+                                  "type": "string",
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                },
+                                "endTime": {
+                                  "type": "string",
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                },
+                                "firstDate": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                },
+                                "lastDate": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                }
+                              },
+                              "required": [
+                                "weekdays",
+                                "startTime",
+                                "endTime",
+                                "firstDate",
+                                "lastDate"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "screenTags": {
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40
+                              }
+                            }
+                          },
+                          "required": [
+                            "tag"
+                          ],
+                          "additionalProperties": false
                         }
                       ]
                     }
+                  },
+                  "shuffle": {
+                    "type": "boolean"
+                  },
+                  "transition": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "fade",
+                      "slide"
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -16152,6 +16957,42 @@
                                 "format": "date-time",
                                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                               },
+                              "when": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "weekdays": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "startTime": {
+                                    "type": "string"
+                                  },
+                                  "endTime": {
+                                    "type": "string"
+                                  },
+                                  "firstDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "lastDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "weekdays",
+                                  "startTime",
+                                  "endTime",
+                                  "firstDate",
+                                  "lastDate"
+                                ],
+                                "additionalProperties": false
+                              },
                               "thumbnailUrl": {
                                 "nullable": true,
                                 "type": "string",
@@ -16177,6 +17018,7 @@
                               "rejectionReason",
                               "duplicateOfId",
                               "archivedAt",
+                              "when",
                               "thumbnailUrl",
                               "createdAt"
                             ],
@@ -17140,6 +17982,28 @@
                                             "items": {
                                               "type": "object",
                                               "properties": {
+                                                "weekdays": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "integer",
+                                                    "minimum": -9007199254740991,
+                                                    "maximum": 9007199254740991
+                                                  }
+                                                },
+                                                "startTime": {
+                                                  "type": "string"
+                                                },
+                                                "endTime": {
+                                                  "type": "string"
+                                                },
+                                                "firstDate": {
+                                                  "nullable": true,
+                                                  "type": "string"
+                                                },
+                                                "lastDate": {
+                                                  "nullable": true,
+                                                  "type": "string"
+                                                },
                                                 "name": {
                                                   "type": "string"
                                                 },
@@ -17224,38 +18088,16 @@
                                                       "additionalProperties": false
                                                     }
                                                   ]
-                                                },
-                                                "weekdays": {
-                                                  "type": "array",
-                                                  "items": {
-                                                    "type": "integer",
-                                                    "minimum": -9007199254740991,
-                                                    "maximum": 9007199254740991
-                                                  }
-                                                },
-                                                "startTime": {
-                                                  "type": "string"
-                                                },
-                                                "endTime": {
-                                                  "type": "string"
-                                                },
-                                                "firstDate": {
-                                                  "nullable": true,
-                                                  "type": "string"
-                                                },
-                                                "lastDate": {
-                                                  "nullable": true,
-                                                  "type": "string"
                                                 }
                                               },
                                               "required": [
-                                                "name",
-                                                "discount",
                                                 "weekdays",
                                                 "startTime",
                                                 "endTime",
                                                 "firstDate",
-                                                "lastDate"
+                                                "lastDate",
+                                                "name",
+                                                "discount"
                                               ],
                                               "additionalProperties": false
                                             }
@@ -17336,6 +18178,63 @@
                             ],
                             "additionalProperties": false
                           },
+                          "playlist": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "layout": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "tag": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "count": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "count"
+                            ],
+                            "additionalProperties": false
+                          },
                           "durationMs": {
                             "nullable": true,
                             "type": "integer",
@@ -17346,17 +18245,75 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "when": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "weekdays": {
+                                "type": "array",
+                                "items": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "startTime": {
+                                "type": "string"
+                              },
+                              "endTime": {
+                                "type": "string"
+                              },
+                              "firstDate": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "lastDate": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "weekdays",
+                              "startTime",
+                              "endTime",
+                              "firstDate",
+                              "lastDate"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "screenTags": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
                           "media",
                           "app",
                           "placement",
+                          "playlist",
+                          "layout",
+                          "tag",
                           "durationMs",
-                          "playsMs"
+                          "playsMs",
+                          "when",
+                          "screenTags"
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "shuffle": {
+                      "type": "boolean"
+                    },
+                    "transition": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "fade",
+                        "slide"
+                      ]
                     },
                     "usedIn": {
                       "type": "array",
@@ -17402,12 +18359,17 @@
                     "totalMs",
                     "updatedAt",
                     "items",
+                    "shuffle",
+                    "transition",
                     "usedIn"
                   ],
                   "additionalProperties": false
                 }
               }
             }
+          },
+          "409": {
+            "description": "The playlist would end up in itself, or a layout in a layout."
           }
         },
         "security": [
@@ -17445,7 +18407,7 @@
             "description": ""
           },
           "409": {
-            "description": "A layout, schedule or default uses it."
+            "description": "A layout, another playlist, a schedule or a default uses it."
           }
         },
         "security": [
@@ -17635,6 +18597,42 @@
                                 "format": "date-time",
                                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                               },
+                              "when": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "weekdays": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "startTime": {
+                                    "type": "string"
+                                  },
+                                  "endTime": {
+                                    "type": "string"
+                                  },
+                                  "firstDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "lastDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "weekdays",
+                                  "startTime",
+                                  "endTime",
+                                  "firstDate",
+                                  "lastDate"
+                                ],
+                                "additionalProperties": false
+                              },
                               "thumbnailUrl": {
                                 "nullable": true,
                                 "type": "string",
@@ -17660,6 +18658,7 @@
                               "rejectionReason",
                               "duplicateOfId",
                               "archivedAt",
+                              "when",
                               "thumbnailUrl",
                               "createdAt"
                             ],
@@ -18623,6 +19622,28 @@
                                             "items": {
                                               "type": "object",
                                               "properties": {
+                                                "weekdays": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "integer",
+                                                    "minimum": -9007199254740991,
+                                                    "maximum": 9007199254740991
+                                                  }
+                                                },
+                                                "startTime": {
+                                                  "type": "string"
+                                                },
+                                                "endTime": {
+                                                  "type": "string"
+                                                },
+                                                "firstDate": {
+                                                  "nullable": true,
+                                                  "type": "string"
+                                                },
+                                                "lastDate": {
+                                                  "nullable": true,
+                                                  "type": "string"
+                                                },
                                                 "name": {
                                                   "type": "string"
                                                 },
@@ -18707,38 +19728,16 @@
                                                       "additionalProperties": false
                                                     }
                                                   ]
-                                                },
-                                                "weekdays": {
-                                                  "type": "array",
-                                                  "items": {
-                                                    "type": "integer",
-                                                    "minimum": -9007199254740991,
-                                                    "maximum": 9007199254740991
-                                                  }
-                                                },
-                                                "startTime": {
-                                                  "type": "string"
-                                                },
-                                                "endTime": {
-                                                  "type": "string"
-                                                },
-                                                "firstDate": {
-                                                  "nullable": true,
-                                                  "type": "string"
-                                                },
-                                                "lastDate": {
-                                                  "nullable": true,
-                                                  "type": "string"
                                                 }
                                               },
                                               "required": [
-                                                "name",
-                                                "discount",
                                                 "weekdays",
                                                 "startTime",
                                                 "endTime",
                                                 "firstDate",
-                                                "lastDate"
+                                                "lastDate",
+                                                "name",
+                                                "discount"
                                               ],
                                               "additionalProperties": false
                                             }
@@ -18819,6 +19818,63 @@
                             ],
                             "additionalProperties": false
                           },
+                          "playlist": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "layout": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "tag": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "count": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "count"
+                            ],
+                            "additionalProperties": false
+                          },
                           "durationMs": {
                             "nullable": true,
                             "type": "integer",
@@ -18829,17 +19885,75 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "when": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "weekdays": {
+                                "type": "array",
+                                "items": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "startTime": {
+                                "type": "string"
+                              },
+                              "endTime": {
+                                "type": "string"
+                              },
+                              "firstDate": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "lastDate": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "weekdays",
+                              "startTime",
+                              "endTime",
+                              "firstDate",
+                              "lastDate"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "screenTags": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
                           "media",
                           "app",
                           "placement",
+                          "playlist",
+                          "layout",
+                          "tag",
                           "durationMs",
-                          "playsMs"
+                          "playsMs",
+                          "when",
+                          "screenTags"
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "shuffle": {
+                      "type": "boolean"
+                    },
+                    "transition": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "fade",
+                        "slide"
+                      ]
                     },
                     "usedIn": {
                       "type": "array",
@@ -18885,6 +19999,8 @@
                     "totalMs",
                     "updatedAt",
                     "items",
+                    "shuffle",
+                    "transition",
                     "usedIn"
                   ],
                   "additionalProperties": false
@@ -18893,7 +20009,7 @@
             }
           },
           "409": {
-            "description": "The playlist holds no image or video."
+            "description": "The playlist holds nothing, or a playlist or layout in it was never published."
           }
         },
         "security": [
@@ -19388,6 +20504,42 @@
                                         "format": "date-time",
                                         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                       },
+                                      "when": {
+                                        "nullable": true,
+                                        "type": "object",
+                                        "properties": {
+                                          "weekdays": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "startTime": {
+                                            "type": "string"
+                                          },
+                                          "endTime": {
+                                            "type": "string"
+                                          },
+                                          "firstDate": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          },
+                                          "lastDate": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "weekdays",
+                                          "startTime",
+                                          "endTime",
+                                          "firstDate",
+                                          "lastDate"
+                                        ],
+                                        "additionalProperties": false
+                                      },
                                       "thumbnailUrl": {
                                         "nullable": true,
                                         "type": "string",
@@ -19413,6 +20565,7 @@
                                       "rejectionReason",
                                       "duplicateOfId",
                                       "archivedAt",
+                                      "when",
                                       "thumbnailUrl",
                                       "createdAt"
                                     ],
@@ -19537,6 +20690,42 @@
                                         "format": "date-time",
                                         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                       },
+                                      "when": {
+                                        "nullable": true,
+                                        "type": "object",
+                                        "properties": {
+                                          "weekdays": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "startTime": {
+                                            "type": "string"
+                                          },
+                                          "endTime": {
+                                            "type": "string"
+                                          },
+                                          "firstDate": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          },
+                                          "lastDate": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "weekdays",
+                                          "startTime",
+                                          "endTime",
+                                          "firstDate",
+                                          "lastDate"
+                                        ],
+                                        "additionalProperties": false
+                                      },
                                       "thumbnailUrl": {
                                         "nullable": true,
                                         "type": "string",
@@ -19562,6 +20751,7 @@
                                       "rejectionReason",
                                       "duplicateOfId",
                                       "archivedAt",
+                                      "when",
                                       "thumbnailUrl",
                                       "createdAt"
                                     ],
@@ -20542,6 +21732,28 @@
                                                     "items": {
                                                       "type": "object",
                                                       "properties": {
+                                                        "weekdays": {
+                                                          "type": "array",
+                                                          "items": {
+                                                            "type": "integer",
+                                                            "minimum": -9007199254740991,
+                                                            "maximum": 9007199254740991
+                                                          }
+                                                        },
+                                                        "startTime": {
+                                                          "type": "string"
+                                                        },
+                                                        "endTime": {
+                                                          "type": "string"
+                                                        },
+                                                        "firstDate": {
+                                                          "nullable": true,
+                                                          "type": "string"
+                                                        },
+                                                        "lastDate": {
+                                                          "nullable": true,
+                                                          "type": "string"
+                                                        },
                                                         "name": {
                                                           "type": "string"
                                                         },
@@ -20626,38 +21838,16 @@
                                                               "additionalProperties": false
                                                             }
                                                           ]
-                                                        },
-                                                        "weekdays": {
-                                                          "type": "array",
-                                                          "items": {
-                                                            "type": "integer",
-                                                            "minimum": -9007199254740991,
-                                                            "maximum": 9007199254740991
-                                                          }
-                                                        },
-                                                        "startTime": {
-                                                          "type": "string"
-                                                        },
-                                                        "endTime": {
-                                                          "type": "string"
-                                                        },
-                                                        "firstDate": {
-                                                          "nullable": true,
-                                                          "type": "string"
-                                                        },
-                                                        "lastDate": {
-                                                          "nullable": true,
-                                                          "type": "string"
                                                         }
                                                       },
                                                       "required": [
-                                                        "name",
-                                                        "discount",
                                                         "weekdays",
                                                         "startTime",
                                                         "endTime",
                                                         "firstDate",
-                                                        "lastDate"
+                                                        "lastDate",
+                                                        "name",
+                                                        "discount"
                                                       ],
                                                       "additionalProperties": false
                                                     }
@@ -21162,6 +22352,42 @@
                                         "format": "date-time",
                                         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                       },
+                                      "when": {
+                                        "nullable": true,
+                                        "type": "object",
+                                        "properties": {
+                                          "weekdays": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "startTime": {
+                                            "type": "string"
+                                          },
+                                          "endTime": {
+                                            "type": "string"
+                                          },
+                                          "firstDate": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          },
+                                          "lastDate": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "weekdays",
+                                          "startTime",
+                                          "endTime",
+                                          "firstDate",
+                                          "lastDate"
+                                        ],
+                                        "additionalProperties": false
+                                      },
                                       "thumbnailUrl": {
                                         "nullable": true,
                                         "type": "string",
@@ -21187,6 +22413,7 @@
                                       "rejectionReason",
                                       "duplicateOfId",
                                       "archivedAt",
+                                      "when",
                                       "thumbnailUrl",
                                       "createdAt"
                                     ],
@@ -21311,6 +22538,42 @@
                                         "format": "date-time",
                                         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                       },
+                                      "when": {
+                                        "nullable": true,
+                                        "type": "object",
+                                        "properties": {
+                                          "weekdays": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "startTime": {
+                                            "type": "string"
+                                          },
+                                          "endTime": {
+                                            "type": "string"
+                                          },
+                                          "firstDate": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          },
+                                          "lastDate": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "weekdays",
+                                          "startTime",
+                                          "endTime",
+                                          "firstDate",
+                                          "lastDate"
+                                        ],
+                                        "additionalProperties": false
+                                      },
                                       "thumbnailUrl": {
                                         "nullable": true,
                                         "type": "string",
@@ -21336,6 +22599,7 @@
                                       "rejectionReason",
                                       "duplicateOfId",
                                       "archivedAt",
+                                      "when",
                                       "thumbnailUrl",
                                       "createdAt"
                                     ],
@@ -22316,6 +23580,28 @@
                                                     "items": {
                                                       "type": "object",
                                                       "properties": {
+                                                        "weekdays": {
+                                                          "type": "array",
+                                                          "items": {
+                                                            "type": "integer",
+                                                            "minimum": -9007199254740991,
+                                                            "maximum": 9007199254740991
+                                                          }
+                                                        },
+                                                        "startTime": {
+                                                          "type": "string"
+                                                        },
+                                                        "endTime": {
+                                                          "type": "string"
+                                                        },
+                                                        "firstDate": {
+                                                          "nullable": true,
+                                                          "type": "string"
+                                                        },
+                                                        "lastDate": {
+                                                          "nullable": true,
+                                                          "type": "string"
+                                                        },
                                                         "name": {
                                                           "type": "string"
                                                         },
@@ -22400,38 +23686,16 @@
                                                               "additionalProperties": false
                                                             }
                                                           ]
-                                                        },
-                                                        "weekdays": {
-                                                          "type": "array",
-                                                          "items": {
-                                                            "type": "integer",
-                                                            "minimum": -9007199254740991,
-                                                            "maximum": 9007199254740991
-                                                          }
-                                                        },
-                                                        "startTime": {
-                                                          "type": "string"
-                                                        },
-                                                        "endTime": {
-                                                          "type": "string"
-                                                        },
-                                                        "firstDate": {
-                                                          "nullable": true,
-                                                          "type": "string"
-                                                        },
-                                                        "lastDate": {
-                                                          "nullable": true,
-                                                          "type": "string"
                                                         }
                                                       },
                                                       "required": [
-                                                        "name",
-                                                        "discount",
                                                         "weekdays",
                                                         "startTime",
                                                         "endTime",
                                                         "firstDate",
-                                                        "lastDate"
+                                                        "lastDate",
+                                                        "name",
+                                                        "discount"
                                                       ],
                                                       "additionalProperties": false
                                                     }
@@ -22560,6 +23824,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "A playlist in a zone holds a layout itself."
           }
         },
         "security": [
@@ -22597,7 +23864,7 @@
             "description": ""
           },
           "409": {
-            "description": "A schedule or default uses it."
+            "description": "A playlist, schedule or default uses it."
           }
         },
         "security": [
@@ -22835,6 +24102,42 @@
                                         "format": "date-time",
                                         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                       },
+                                      "when": {
+                                        "nullable": true,
+                                        "type": "object",
+                                        "properties": {
+                                          "weekdays": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "startTime": {
+                                            "type": "string"
+                                          },
+                                          "endTime": {
+                                            "type": "string"
+                                          },
+                                          "firstDate": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          },
+                                          "lastDate": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "weekdays",
+                                          "startTime",
+                                          "endTime",
+                                          "firstDate",
+                                          "lastDate"
+                                        ],
+                                        "additionalProperties": false
+                                      },
                                       "thumbnailUrl": {
                                         "nullable": true,
                                         "type": "string",
@@ -22860,6 +24163,7 @@
                                       "rejectionReason",
                                       "duplicateOfId",
                                       "archivedAt",
+                                      "when",
                                       "thumbnailUrl",
                                       "createdAt"
                                     ],
@@ -22984,6 +24288,42 @@
                                         "format": "date-time",
                                         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                       },
+                                      "when": {
+                                        "nullable": true,
+                                        "type": "object",
+                                        "properties": {
+                                          "weekdays": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "startTime": {
+                                            "type": "string"
+                                          },
+                                          "endTime": {
+                                            "type": "string"
+                                          },
+                                          "firstDate": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          },
+                                          "lastDate": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "weekdays",
+                                          "startTime",
+                                          "endTime",
+                                          "firstDate",
+                                          "lastDate"
+                                        ],
+                                        "additionalProperties": false
+                                      },
                                       "thumbnailUrl": {
                                         "nullable": true,
                                         "type": "string",
@@ -23009,6 +24349,7 @@
                                       "rejectionReason",
                                       "duplicateOfId",
                                       "archivedAt",
+                                      "when",
                                       "thumbnailUrl",
                                       "createdAt"
                                     ],
@@ -23989,6 +25330,28 @@
                                                     "items": {
                                                       "type": "object",
                                                       "properties": {
+                                                        "weekdays": {
+                                                          "type": "array",
+                                                          "items": {
+                                                            "type": "integer",
+                                                            "minimum": -9007199254740991,
+                                                            "maximum": 9007199254740991
+                                                          }
+                                                        },
+                                                        "startTime": {
+                                                          "type": "string"
+                                                        },
+                                                        "endTime": {
+                                                          "type": "string"
+                                                        },
+                                                        "firstDate": {
+                                                          "nullable": true,
+                                                          "type": "string"
+                                                        },
+                                                        "lastDate": {
+                                                          "nullable": true,
+                                                          "type": "string"
+                                                        },
                                                         "name": {
                                                           "type": "string"
                                                         },
@@ -24073,38 +25436,16 @@
                                                               "additionalProperties": false
                                                             }
                                                           ]
-                                                        },
-                                                        "weekdays": {
-                                                          "type": "array",
-                                                          "items": {
-                                                            "type": "integer",
-                                                            "minimum": -9007199254740991,
-                                                            "maximum": 9007199254740991
-                                                          }
-                                                        },
-                                                        "startTime": {
-                                                          "type": "string"
-                                                        },
-                                                        "endTime": {
-                                                          "type": "string"
-                                                        },
-                                                        "firstDate": {
-                                                          "nullable": true,
-                                                          "type": "string"
-                                                        },
-                                                        "lastDate": {
-                                                          "nullable": true,
-                                                          "type": "string"
                                                         }
                                                       },
                                                       "required": [
-                                                        "name",
-                                                        "discount",
                                                         "weekdays",
                                                         "startTime",
                                                         "endTime",
                                                         "firstDate",
-                                                        "lastDate"
+                                                        "lastDate",
+                                                        "name",
+                                                        "discount"
                                                       ],
                                                       "additionalProperties": false
                                                     }
@@ -24332,6 +25673,7 @@
                             "type": "string",
                             "enum": [
                               "emergency",
+                              "takeover",
                               "scheduled"
                             ]
                           },
@@ -24363,30 +25705,80 @@
                           },
                           "recurrence": {
                             "nullable": true,
-                            "type": "object",
-                            "properties": {
-                              "weekdays": {
-                                "minItems": 1,
-                                "maxItems": 7,
-                                "type": "array",
-                                "items": {
-                                  "type": "integer",
-                                  "minimum": 1,
-                                  "maximum": 7
-                                }
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "weekdays": {
+                                    "minItems": 1,
+                                    "maxItems": 7,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 7
+                                    }
+                                  },
+                                  "until": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "format": "date",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                  }
+                                },
+                                "required": [
+                                  "weekdays",
+                                  "until"
+                                ],
+                                "additionalProperties": false
                               },
-                              "until": {
-                                "nullable": true,
-                                "type": "string",
-                                "format": "date",
-                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "monthly": {
+                                    "type": "string",
+                                    "enum": [
+                                      "date",
+                                      "weekday",
+                                      "last_weekday"
+                                    ]
+                                  },
+                                  "until": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "format": "date",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                  }
+                                },
+                                "required": [
+                                  "monthly",
+                                  "until"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "yearly": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      true
+                                    ]
+                                  },
+                                  "until": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "format": "date",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                  }
+                                },
+                                "required": [
+                                  "yearly",
+                                  "until"
+                                ],
+                                "additionalProperties": false
                               }
-                            },
-                            "required": [
-                              "weekdays",
-                              "until"
-                            ],
-                            "additionalProperties": false
+                            ]
                           },
                           "enabled": {
                             "type": "boolean"
@@ -24525,6 +25917,7 @@
                     "type": "string",
                     "enum": [
                       "emergency",
+                      "takeover",
                       "scheduled"
                     ]
                   },
@@ -24549,30 +25942,80 @@
                   },
                   "recurrence": {
                     "nullable": true,
-                    "type": "object",
-                    "properties": {
-                      "weekdays": {
-                        "minItems": 1,
-                        "maxItems": 7,
-                        "type": "array",
-                        "items": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "maximum": 7
-                        }
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "weekdays": {
+                            "minItems": 1,
+                            "maxItems": 7,
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 7
+                            }
+                          },
+                          "until": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          }
+                        },
+                        "required": [
+                          "weekdays",
+                          "until"
+                        ],
+                        "additionalProperties": false
                       },
-                      "until": {
-                        "nullable": true,
-                        "type": "string",
-                        "format": "date",
-                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      {
+                        "type": "object",
+                        "properties": {
+                          "monthly": {
+                            "type": "string",
+                            "enum": [
+                              "date",
+                              "weekday",
+                              "last_weekday"
+                            ]
+                          },
+                          "until": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          }
+                        },
+                        "required": [
+                          "monthly",
+                          "until"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "yearly": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "until": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          }
+                        },
+                        "required": [
+                          "yearly",
+                          "until"
+                        ],
+                        "additionalProperties": false
                       }
-                    },
-                    "required": [
-                      "weekdays",
-                      "until"
-                    ],
-                    "additionalProperties": false
+                    ]
                   },
                   "enabled": {
                     "default": true,
@@ -24665,6 +26108,7 @@
                       "type": "string",
                       "enum": [
                         "emergency",
+                        "takeover",
                         "scheduled"
                       ]
                     },
@@ -24696,30 +26140,80 @@
                     },
                     "recurrence": {
                       "nullable": true,
-                      "type": "object",
-                      "properties": {
-                        "weekdays": {
-                          "minItems": 1,
-                          "maxItems": 7,
-                          "type": "array",
-                          "items": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 7
-                          }
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "weekdays": {
+                              "minItems": 1,
+                              "maxItems": 7,
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 7
+                              }
+                            },
+                            "until": {
+                              "nullable": true,
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            }
+                          },
+                          "required": [
+                            "weekdays",
+                            "until"
+                          ],
+                          "additionalProperties": false
                         },
-                        "until": {
-                          "nullable": true,
-                          "type": "string",
-                          "format": "date",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        {
+                          "type": "object",
+                          "properties": {
+                            "monthly": {
+                              "type": "string",
+                              "enum": [
+                                "date",
+                                "weekday",
+                                "last_weekday"
+                              ]
+                            },
+                            "until": {
+                              "nullable": true,
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            }
+                          },
+                          "required": [
+                            "monthly",
+                            "until"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "yearly": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
+                            },
+                            "until": {
+                              "nullable": true,
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            }
+                          },
+                          "required": [
+                            "yearly",
+                            "until"
+                          ],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": [
-                        "weekdays",
-                        "until"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "enabled": {
                       "type": "boolean"
@@ -25001,6 +26495,7 @@
                         "type": "string",
                         "enum": [
                           "emergency",
+                          "takeover",
                           "scheduled"
                         ]
                       },
@@ -25115,6 +26610,7 @@
                       "type": "string",
                       "enum": [
                         "emergency",
+                        "takeover",
                         "scheduled"
                       ]
                     },
@@ -25146,30 +26642,80 @@
                     },
                     "recurrence": {
                       "nullable": true,
-                      "type": "object",
-                      "properties": {
-                        "weekdays": {
-                          "minItems": 1,
-                          "maxItems": 7,
-                          "type": "array",
-                          "items": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 7
-                          }
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "weekdays": {
+                              "minItems": 1,
+                              "maxItems": 7,
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 7
+                              }
+                            },
+                            "until": {
+                              "nullable": true,
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            }
+                          },
+                          "required": [
+                            "weekdays",
+                            "until"
+                          ],
+                          "additionalProperties": false
                         },
-                        "until": {
-                          "nullable": true,
-                          "type": "string",
-                          "format": "date",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        {
+                          "type": "object",
+                          "properties": {
+                            "monthly": {
+                              "type": "string",
+                              "enum": [
+                                "date",
+                                "weekday",
+                                "last_weekday"
+                              ]
+                            },
+                            "until": {
+                              "nullable": true,
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            }
+                          },
+                          "required": [
+                            "monthly",
+                            "until"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "yearly": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
+                            },
+                            "until": {
+                              "nullable": true,
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            }
+                          },
+                          "required": [
+                            "yearly",
+                            "until"
+                          ],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": [
-                        "weekdays",
-                        "until"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "enabled": {
                       "type": "boolean"
@@ -25414,6 +26960,7 @@
                     "type": "string",
                     "enum": [
                       "emergency",
+                      "takeover",
                       "scheduled"
                     ]
                   },
@@ -25437,30 +26984,80 @@
                   },
                   "recurrence": {
                     "nullable": true,
-                    "type": "object",
-                    "properties": {
-                      "weekdays": {
-                        "minItems": 1,
-                        "maxItems": 7,
-                        "type": "array",
-                        "items": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "maximum": 7
-                        }
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "weekdays": {
+                            "minItems": 1,
+                            "maxItems": 7,
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 7
+                            }
+                          },
+                          "until": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          }
+                        },
+                        "required": [
+                          "weekdays",
+                          "until"
+                        ],
+                        "additionalProperties": false
                       },
-                      "until": {
-                        "nullable": true,
-                        "type": "string",
-                        "format": "date",
-                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      {
+                        "type": "object",
+                        "properties": {
+                          "monthly": {
+                            "type": "string",
+                            "enum": [
+                              "date",
+                              "weekday",
+                              "last_weekday"
+                            ]
+                          },
+                          "until": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          }
+                        },
+                        "required": [
+                          "monthly",
+                          "until"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "yearly": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "until": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          }
+                        },
+                        "required": [
+                          "yearly",
+                          "until"
+                        ],
+                        "additionalProperties": false
                       }
-                    },
-                    "required": [
-                      "weekdays",
-                      "until"
-                    ],
-                    "additionalProperties": false
+                    ]
                   },
                   "enabled": {
                     "type": "boolean"
@@ -25544,6 +27141,7 @@
                       "type": "string",
                       "enum": [
                         "emergency",
+                        "takeover",
                         "scheduled"
                       ]
                     },
@@ -25575,30 +27173,80 @@
                     },
                     "recurrence": {
                       "nullable": true,
-                      "type": "object",
-                      "properties": {
-                        "weekdays": {
-                          "minItems": 1,
-                          "maxItems": 7,
-                          "type": "array",
-                          "items": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 7
-                          }
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "weekdays": {
+                              "minItems": 1,
+                              "maxItems": 7,
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 7
+                              }
+                            },
+                            "until": {
+                              "nullable": true,
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            }
+                          },
+                          "required": [
+                            "weekdays",
+                            "until"
+                          ],
+                          "additionalProperties": false
                         },
-                        "until": {
-                          "nullable": true,
-                          "type": "string",
-                          "format": "date",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        {
+                          "type": "object",
+                          "properties": {
+                            "monthly": {
+                              "type": "string",
+                              "enum": [
+                                "date",
+                                "weekday",
+                                "last_weekday"
+                              ]
+                            },
+                            "until": {
+                              "nullable": true,
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            }
+                          },
+                          "required": [
+                            "monthly",
+                            "until"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "yearly": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
+                            },
+                            "until": {
+                              "nullable": true,
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            }
+                          },
+                          "required": [
+                            "yearly",
+                            "until"
+                          ],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": [
-                        "weekdays",
-                        "until"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "enabled": {
                       "type": "boolean"
@@ -25890,6 +27538,7 @@
                         "type": "string",
                         "enum": [
                           "emergency",
+                          "takeover",
                           "scheduled"
                         ]
                       },
@@ -25914,30 +27563,80 @@
                       },
                       "recurrence": {
                         "nullable": true,
-                        "type": "object",
-                        "properties": {
-                          "weekdays": {
-                            "minItems": 1,
-                            "maxItems": 7,
-                            "type": "array",
-                            "items": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 7
-                            }
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "weekdays": {
+                                "minItems": 1,
+                                "maxItems": 7,
+                                "type": "array",
+                                "items": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 7
+                                }
+                              },
+                              "until": {
+                                "nullable": true,
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              }
+                            },
+                            "required": [
+                              "weekdays",
+                              "until"
+                            ],
+                            "additionalProperties": false
                           },
-                          "until": {
-                            "nullable": true,
-                            "type": "string",
-                            "format": "date",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          {
+                            "type": "object",
+                            "properties": {
+                              "monthly": {
+                                "type": "string",
+                                "enum": [
+                                  "date",
+                                  "weekday",
+                                  "last_weekday"
+                                ]
+                              },
+                              "until": {
+                                "nullable": true,
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              }
+                            },
+                            "required": [
+                              "monthly",
+                              "until"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "yearly": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
+                              },
+                              "until": {
+                                "nullable": true,
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              }
+                            },
+                            "required": [
+                              "yearly",
+                              "until"
+                            ],
+                            "additionalProperties": false
                           }
-                        },
-                        "required": [
-                          "weekdays",
-                          "until"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "enabled": {
                         "default": true,
@@ -26196,6 +27895,7 @@
                             "type": "string",
                             "enum": [
                               "emergency",
+                              "takeover",
                               "scheduled",
                               "default",
                               "fallback"
@@ -27807,6 +29507,42 @@
                                 "format": "date-time",
                                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                               },
+                              "when": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "weekdays": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "startTime": {
+                                    "type": "string"
+                                  },
+                                  "endTime": {
+                                    "type": "string"
+                                  },
+                                  "firstDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "lastDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "weekdays",
+                                  "startTime",
+                                  "endTime",
+                                  "firstDate",
+                                  "lastDate"
+                                ],
+                                "additionalProperties": false
+                              },
                               "thumbnailUrl": {
                                 "nullable": true,
                                 "type": "string",
@@ -27832,6 +29568,7 @@
                               "rejectionReason",
                               "duplicateOfId",
                               "archivedAt",
+                              "when",
                               "thumbnailUrl",
                               "createdAt"
                             ],
@@ -28365,6 +30102,42 @@
                                 "format": "date-time",
                                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                               },
+                              "when": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "weekdays": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "startTime": {
+                                    "type": "string"
+                                  },
+                                  "endTime": {
+                                    "type": "string"
+                                  },
+                                  "firstDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "lastDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "weekdays",
+                                  "startTime",
+                                  "endTime",
+                                  "firstDate",
+                                  "lastDate"
+                                ],
+                                "additionalProperties": false
+                              },
                               "thumbnailUrl": {
                                 "nullable": true,
                                 "type": "string",
@@ -28390,6 +30163,7 @@
                               "rejectionReason",
                               "duplicateOfId",
                               "archivedAt",
+                              "when",
                               "thumbnailUrl",
                               "createdAt"
                             ],
@@ -28945,6 +30719,42 @@
                                 "format": "date-time",
                                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                               },
+                              "when": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "weekdays": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "startTime": {
+                                    "type": "string"
+                                  },
+                                  "endTime": {
+                                    "type": "string"
+                                  },
+                                  "firstDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "lastDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "weekdays",
+                                  "startTime",
+                                  "endTime",
+                                  "firstDate",
+                                  "lastDate"
+                                ],
+                                "additionalProperties": false
+                              },
                               "thumbnailUrl": {
                                 "nullable": true,
                                 "type": "string",
@@ -28970,6 +30780,7 @@
                               "rejectionReason",
                               "duplicateOfId",
                               "archivedAt",
+                              "when",
                               "thumbnailUrl",
                               "createdAt"
                             ],
@@ -29633,6 +31444,42 @@
                                 "format": "date-time",
                                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                               },
+                              "when": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "weekdays": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "startTime": {
+                                    "type": "string"
+                                  },
+                                  "endTime": {
+                                    "type": "string"
+                                  },
+                                  "firstDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "lastDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "weekdays",
+                                  "startTime",
+                                  "endTime",
+                                  "firstDate",
+                                  "lastDate"
+                                ],
+                                "additionalProperties": false
+                              },
                               "thumbnailUrl": {
                                 "nullable": true,
                                 "type": "string",
@@ -29658,6 +31505,7 @@
                               "rejectionReason",
                               "duplicateOfId",
                               "archivedAt",
+                              "when",
                               "thumbnailUrl",
                               "createdAt"
                             ],
@@ -30218,6 +32066,42 @@
                                 "format": "date-time",
                                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                               },
+                              "when": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "weekdays": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "startTime": {
+                                    "type": "string"
+                                  },
+                                  "endTime": {
+                                    "type": "string"
+                                  },
+                                  "firstDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "lastDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "weekdays",
+                                  "startTime",
+                                  "endTime",
+                                  "firstDate",
+                                  "lastDate"
+                                ],
+                                "additionalProperties": false
+                              },
                               "thumbnailUrl": {
                                 "nullable": true,
                                 "type": "string",
@@ -30243,6 +32127,7 @@
                               "rejectionReason",
                               "duplicateOfId",
                               "archivedAt",
+                              "when",
                               "thumbnailUrl",
                               "createdAt"
                             ],
@@ -30834,6 +32719,42 @@
                                 "format": "date-time",
                                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                               },
+                              "when": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "weekdays": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "startTime": {
+                                    "type": "string"
+                                  },
+                                  "endTime": {
+                                    "type": "string"
+                                  },
+                                  "firstDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "lastDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "weekdays",
+                                  "startTime",
+                                  "endTime",
+                                  "firstDate",
+                                  "lastDate"
+                                ],
+                                "additionalProperties": false
+                              },
                               "thumbnailUrl": {
                                 "nullable": true,
                                 "type": "string",
@@ -30859,6 +32780,7 @@
                               "rejectionReason",
                               "duplicateOfId",
                               "archivedAt",
+                              "when",
                               "thumbnailUrl",
                               "createdAt"
                             ],
@@ -31541,6 +33463,42 @@
                                 "format": "date-time",
                                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                               },
+                              "when": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "weekdays": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "startTime": {
+                                    "type": "string"
+                                  },
+                                  "endTime": {
+                                    "type": "string"
+                                  },
+                                  "firstDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "lastDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "weekdays",
+                                  "startTime",
+                                  "endTime",
+                                  "firstDate",
+                                  "lastDate"
+                                ],
+                                "additionalProperties": false
+                              },
                               "thumbnailUrl": {
                                 "nullable": true,
                                 "type": "string",
@@ -31566,6 +33524,7 @@
                               "rejectionReason",
                               "duplicateOfId",
                               "archivedAt",
+                              "when",
                               "thumbnailUrl",
                               "createdAt"
                             ],
@@ -32211,6 +34170,42 @@
                                 "format": "date-time",
                                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                               },
+                              "when": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "weekdays": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "startTime": {
+                                    "type": "string"
+                                  },
+                                  "endTime": {
+                                    "type": "string"
+                                  },
+                                  "firstDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "lastDate": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "weekdays",
+                                  "startTime",
+                                  "endTime",
+                                  "firstDate",
+                                  "lastDate"
+                                ],
+                                "additionalProperties": false
+                              },
                               "thumbnailUrl": {
                                 "nullable": true,
                                 "type": "string",
@@ -32236,6 +34231,7 @@
                               "rejectionReason",
                               "duplicateOfId",
                               "archivedAt",
+                              "when",
                               "thumbnailUrl",
                               "createdAt"
                             ],

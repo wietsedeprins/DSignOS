@@ -35,11 +35,16 @@ export function PlayerForm({ player, onSave, children }: Props) {
       {([locations, groups]) => (
         <ApiForm
           submitLabel={player ? 'Wijzigingen opslaan' : 'Player toevoegen'}
+          errors={{ 400: 'Controleer de naam. Gebruik maximaal 20 tags van elk 40 tekens.' }}
           onSubmit={(data) =>
             onSave({
               name: field(data, 'name'),
               locationId: field(data, 'locationId') || null,
               screenGroupId: field(data, 'screenGroupId') || null,
+              tags: field(data, 'tags')
+                .split(',')
+                .map((tag) => tag.trim())
+                .filter((tag) => tag !== ''),
               ...(player && { outageAlerts: data.has('outageAlerts') }),
             })
           }
@@ -61,6 +66,13 @@ export function PlayerForm({ player, onSave, children }: Props) {
               <option value="">Geen groep</option>
               {options(groups)}
             </select>
+          </label>
+          <label>
+            Tags
+            <input name="tags" defaultValue={player?.tags.join(', ')} />
+            <small>
+              Bijvoorbeeld: raam, terras. In een afspeellijst kies je dan wat alleen daar speelt.
+            </small>
           </label>
           {player && (
             <label className="check">

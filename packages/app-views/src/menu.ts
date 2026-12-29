@@ -1,25 +1,10 @@
 import type { AppOf, Discount, MenuData, Price, PromotionOnScreen } from '@dsignos/contracts';
-import { addDays, toLocal, weekdayOf } from '@dsignos/scheduling';
+import { isRunning, toLocal } from '@dsignos/scheduling';
 import type { AppMoment } from './describe.js';
 import { box, type Node } from './node.js';
 import { LOCALES, WORDS } from './words.js';
 
 type Product = MenuData['categories'][number]['products'][number];
-
-/**
- * Whether a promotion runs when clocks show `local`, such as `2026-12-31T17:05`. It is about what
- * people see on the clock, so the end of summer time needs no attention.
- */
-export function isRunning(promotion: PromotionOnScreen, local: string): boolean {
-  const { weekdays, startTime, endTime, firstDate, lastDate } = promotion;
-  const [today, time] = [local.slice(0, 10), local.slice(11, 16)];
-  const startsOn = (date: string) =>
-    weekdays.includes(weekdayOf(date)) &&
-    (firstDate === null || date >= firstDate) &&
-    (lastDate === null || date <= lastDate);
-  if (startTime < endTime) return startsOn(today) && time >= startTime && time < endTime;
-  return (startsOn(today) && time >= startTime) || (startsOn(addDays(today, -1)) && time < endTime);
-}
 
 function reduced(cents: number, discount: Discount): number {
   switch (discount.type) {

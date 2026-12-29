@@ -2,6 +2,7 @@
 
 import {
   type ContentRef,
+  type Recurrence,
   pageSchema,
   playerSchema,
   type SaveSchedule,
@@ -12,10 +13,10 @@ import {
   screenGroupSchema,
   type Target,
 } from '@dsignos/contracts';
-import { addDays, toLocal, weekdayOf } from '@dsignos/scheduling';
+import { addDays, daysInMonth, toLocal, weekdayOf } from '@dsignos/scheduling';
 import { useCallback, useState } from 'react';
 import { callApi, fetchAll } from '../lib/api';
-import { PRIORITY_LABELS, warningText } from '../lib/labels';
+import { PRIORITY_LABELS, repeatText, warningText } from '../lib/labels';
 import { ApiForm } from './api-form';
 import { ContentSelect, loadChoices } from './content-select';
 import { Loaded, useResource } from './resource';
@@ -26,15 +27,40 @@ import { TimezoneSelect } from './timezone-select';
 const playerPages = pageSchema(playerSchema);
 const groupPages = pageSchema(screenGroupSchema);
 
+type Repeat = 'once' | 'week' | 'date' | 'weekday' | 'last_weekday' | 'year';
+
+function repeatOf(recurrence: Recurrence | null): Repeat {
+  if (!recurrence) return 'once';
+  if ('weekdays' in recurrence) return 'week';
+  return 'yearly' in recurrence ? 'year' : recurrence.monthly;
+}
+
+function toRecurrence(repeat: Repeat, weekdays: number[], until: string | null): Recurrence | null {
+  if (repeat === 'once') return null;
+  if (repeat === 'week') return { weekdays, until };
+  return repeat === 'year' ? { yearly: true, until } : { monthly: repeat, until };
+}
+
+/** Every month and year on the day of the start, as far as each month has such a day. */
+function rareRepeats(date: string): Exclude<Repeat, 'once' | 'week'>[] {
+  const day = Number(date.slice(8));
+  return [
+    'date',
+    ...(day <= 28 ? ['weekday' as const] : []),
+    ...(day + 7 > daysInMonth(date) ? ['last_weekday' as const] : []),
+    'year',
+  ];
+}
+
 interface Fields {
   name: string;
   content: ContentRef | null;
   level: ScheduleLevel;
   targets: Target[];
-  repeats: boolean;
+  repeat: Repeat;
   startDate: string;
   startTime: string;
-  /** Only used when it does not repeat. */
+  /** Not used when it repeats every week. */
   endDate: string;
   endTime: string;
   endless: boolean;
@@ -52,13 +78,16 @@ function fieldsOf(schedule: ScheduleDetail): Fields {
     ...{ name, level, priority, timezone, enabled },
     content: { type: content.type, id: content.id },
     targets: targets.map(({ type, id }) => ({ type, id })),
-    repeats: recurrence !== null,
+    repeat: repeatOf(recurrence),
     startDate: start.slice(0, 10),
     startTime: start.slice(11),
     endDate: (end ?? start).slice(0, 10),
     endTime: end?.slice(11) ?? '',
     endless: end === null,
-    weekdays: recurrence?.weekdays ?? [weekdayOf(start.slice(0, 10))],
+    weekdays:
+      recurrence && 'weekdays' in recurrence
+        ? recurrence.weekdays
+        : [weekdayOf(start.slice(0, 10))],
     until: recurrence?.until ?? '',
   };
 }
@@ -66,9 +95,10 @@ function fieldsOf(schedule: ScheduleDetail): Fields {
 function emptyFields(level: ScheduleLevel, timezone: string): Fields {
   const [startDate = '', now = ''] = toLocal(new Date(), timezone).split('T');
   const emergency = level === 'emergency';
+  const repeat: Repeat = emergency ? 'once' : 'week';
   return {
     ...{ name: '', content: null, level, targets: [], priority: 2, timezone, enabled: true },
-    ...{ repeats: !emergency, endless: emergency, weekdays: [1, 2, 3, 4, 5, 6, 7], until: '' },
+    ...{ repeat, endless: emergency, weekdays: [1, 2, 3, 4, 5, 6, 7], until: '' },
     ...{ startDate, endDate: startDate },
     ...{ startTime: emergency ? now : '09:00', endTime: emergency ? '' : '17:00' },
   };
@@ -77,16 +107,16 @@ function emptyFields(level: ScheduleLevel, timezone: string): Fields {
 /** Null while there is no content. The browser checks the other required fields. */
 function toInput(fields: Fields): SaveSchedule | null {
   const { name, content, level, targets, priority, timezone, enabled } = fields;
-  const { repeats, startDate, startTime, endTime, endless, weekdays, until } = fields;
+  const { repeat, startDate, startTime, endTime, endless, weekdays, until } = fields;
   if (!content) return null;
-  // Something that repeats and ends before it starts, ends on the next day.
+  // Something that repeats every week and ends before it starts, ends on the next day.
   const nextDay = endTime <= startTime ? addDays(startDate, 1) : startDate;
-  const endDate = repeats ? nextDay : fields.endDate;
+  const endDate = repeat === 'week' ? nextDay : fields.endDate;
   return {
     ...{ name, content, level, targets, priority, timezone, enabled },
     start: `${startDate}T${startTime}`,
-    end: endless && !repeats ? null : `${endDate}T${endTime}`,
-    recurrence: repeats ? { weekdays, until: until || null } : null,
+    end: endless && repeat === 'once' ? null : `${endDate}T${endTime}`,
+    recurrence: toRecurrence(repeat, weekdays, until || null),
   };
 }
 
@@ -122,14 +152,16 @@ export function ScheduleForm({ schedule, level = 'scheduled', onSave }: Props) {
       [tenant.id],
     ),
   );
-  const { repeats, startTime, endTime } = fields;
+  const { repeat, startDate, startTime, endTime } = fields;
+  const [once, weekly] = [repeat === 'once', repeat === 'week'];
+  const planned = fields.level === 'scheduled';
   const emergency = fields.level === 'emergency';
 
   async function submit() {
     const input = toInput(fields);
     if (!input) return;
     if (input.targets.length === 0) return setProblem('Kies minstens één scherm of schermgroep.');
-    if (input.recurrence?.weekdays.length === 0) return setProblem('Kies minstens één dag.');
+    if (weekly && fields.weekdays.length === 0) return setProblem('Kies minstens één dag.');
     if (input.end !== null && input.end <= input.start) {
       return setProblem('Het einde moet na het begin liggen.');
     }
@@ -150,7 +182,7 @@ export function ScheduleForm({ schedule, level = 'scheduled', onSave }: Props) {
             warnings.length > 0 ? 'Toch opslaan' : emergency ? 'Noodmelding opslaan' : 'Opslaan'
           }
           errors={{
-            400: 'Controleer de tijden. In de nacht dat het zomeruur begint, bestaat het uur na 2:00 niet.',
+            400: 'Controleer de tijden. Elke maand kan iets hoogstens 28 dagen duren, en elk jaar een jaar. In de nacht dat het zomeruur begint, bestaat het uur na 2:00 niet.',
             409: 'Publiceer deze inhoud eerst.',
           }}
           onSubmit={submit}
@@ -185,34 +217,50 @@ export function ScheduleForm({ schedule, level = 'scheduled', onSave }: Props) {
           </fieldset>
           <fieldset>
             <legend>Wanneer</legend>
-            <label>
-              Herhaling
-              <select
-                value={repeats ? 'week' : 'once'}
-                onChange={({ target }) =>
-                  change({ repeats: target.value === 'week', endTime: endTime || '17:00' })
-                }
-              >
-                <option value="week">Elke week op vaste dagen</option>
-                <option value="once">Eenmalig</option>
-              </select>
-            </label>
-            {repeats && (
+            {fields.level !== 'takeover' && (
+              <label>
+                Herhaling
+                <select
+                  value={repeat}
+                  onChange={({ target }) =>
+                    change({ repeat: target.value as Repeat, endTime: endTime || '17:00' })
+                  }
+                >
+                  <option value="week">Elke week op vaste dagen</option>
+                  {startDate !== '' &&
+                    rareRepeats(startDate).map((option) => (
+                      <option key={option} value={option}>
+                        {capital(repeatText(toRecurrence(option, [], null)!, startDate))}
+                      </option>
+                    ))}
+                  <option value="once">Eenmalig</option>
+                </select>
+                {!once && !weekly && <small>De begindatum bepaalt de dag.</small>}
+              </label>
+            )}
+            {weekly && (
               <Weekdays value={fields.weekdays} onChange={(weekdays) => change({ weekdays })} />
             )}
             <div className="columns even">
               <label>
-                {repeats ? 'Vanaf' : 'Begindatum'}
+                {weekly ? 'Vanaf' : 'Begindatum'}
                 <input
                   type="date"
-                  value={fields.startDate}
+                  value={startDate}
                   required
-                  onChange={({ target }) =>
+                  onChange={({ target }) => {
+                    const date = target.value;
+                    const fits =
+                      once ||
+                      weekly ||
+                      date === '' ||
+                      rareRepeats(date).some((it) => it === repeat);
                     change({
-                      startDate: target.value,
-                      ...(fields.endDate < target.value && { endDate: target.value }),
-                    })
-                  }
+                      startDate: date,
+                      ...(fields.endDate < date && { endDate: date }),
+                      ...(!fits && { repeat: 'date' }),
+                    });
+                  }}
                 />
               </label>
               <label>
@@ -224,20 +272,21 @@ export function ScheduleForm({ schedule, level = 'scheduled', onSave }: Props) {
                   onChange={({ target }) => change({ startTime: target.value })}
                 />
               </label>
-              {!repeats && fields.endless ? null : (
+              {!(once && fields.endless) && (
                 <>
-                  <label>
-                    {repeats ? 'Tot en met (mag leeg blijven)' : 'Einddatum'}
-                    <input
-                      type="date"
-                      min={fields.startDate}
-                      value={repeats ? fields.until : fields.endDate}
-                      required={!repeats}
-                      onChange={({ target }) =>
-                        change(repeats ? { until: target.value } : { endDate: target.value })
-                      }
-                    />
-                  </label>
+                  {!weekly && (
+                    <label>
+                      Einddatum
+                      <input
+                        type="date"
+                        min={startDate}
+                        value={fields.endDate}
+                        required
+                        onChange={({ target }) => change({ endDate: target.value })}
+                      />
+                    </label>
+                  )}
+                  {weekly && <Until fields={fields} onChange={change} />}
                   <label>
                     Einduur
                     <input
@@ -246,14 +295,15 @@ export function ScheduleForm({ schedule, level = 'scheduled', onSave }: Props) {
                       required
                       onChange={({ target }) => change({ endTime: target.value })}
                     />
-                    {repeats && endTime !== '' && endTime <= startTime && (
+                    {weekly && endTime !== '' && endTime <= startTime && (
                       <small>Op de volgende dag</small>
                     )}
                   </label>
+                  {!once && !weekly && <Until fields={fields} onChange={change} />}
                 </>
               )}
             </div>
-            {!repeats && (
+            {once && (
               <label className="check">
                 <input
                   type="checkbox"
@@ -272,8 +322,12 @@ export function ScheduleForm({ schedule, level = 'scheduled', onSave }: Props) {
               />
             </label>
           </fieldset>
-          {emergency ? (
-            <p>Een noodmelding gaat voor op alles wat gepland is.</p>
+          {!planned ? (
+            <p>
+              {emergency
+                ? 'Een noodmelding gaat voor op alles wat gepland is.'
+                : 'Een overname gaat voor op alles wat gepland is, behalve op een noodmelding.'}
+            </p>
           ) : (
             <label>
               Prioriteit
@@ -306,6 +360,30 @@ export function ScheduleForm({ schedule, level = 'scheduled', onSave }: Props) {
         </ApiForm>
       )}
     </Loaded>
+  );
+}
+
+const capital = (text: string) => `${text[0]?.toUpperCase()}${text.slice(1)}`;
+
+function Until({
+  fields: { repeat, startDate, until },
+  onChange,
+}: {
+  fields: Fields;
+  onChange: (changes: Partial<Fields>) => void;
+}) {
+  return (
+    <label>
+      {repeat === 'week'
+        ? 'Tot en met (mag leeg blijven)'
+        : 'Herhalen tot en met (mag leeg blijven)'}
+      <input
+        type="date"
+        min={startDate}
+        value={until}
+        onChange={({ target }) => onChange({ until: target.value })}
+      />
+    </label>
   );
 }
 

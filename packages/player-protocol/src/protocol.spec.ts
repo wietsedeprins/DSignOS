@@ -56,6 +56,28 @@ it('lists every file once, also those of advertisements', () => {
   expect(files.map(({ sha256 }) => sha256[0])).toEqual(['a', 'b', 'c']);
 });
 
+it('also lists files with limits', () => {
+  const always = { at: 0, when: [], screenTags: [] };
+  const files = assetsOf({
+    playlists: {
+      [playlistId]: {
+        ...{ schemaVersion: 1, items: [] },
+        more: [
+          { ...always, content: { type: 'media', media: media('d'), durationMs: 1_000 } },
+          { ...always, content: { type: 'playlist', playlistId } },
+        ],
+      },
+    },
+    layouts: {
+      [layoutId]: {
+        ...{ schemaVersion: 1, width: 1920, height: 1080, background: '#000000', zones: [] },
+        limitedZones: [{ ...zone, at: 0, media: media('e'), when: [] }],
+      },
+    },
+  });
+  expect(files.map(({ sha256 }) => sha256[0])).toEqual(['d', 'e']);
+});
+
 describe('signature', () => {
   const signer = new ManifestSigner('a secret for tests');
   const signed = signer.sign(canonicalJson(manifest));

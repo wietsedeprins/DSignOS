@@ -2,7 +2,7 @@
 
 Eigen multi-tenant platform voor digitale schermen in horeca, winkels en evenementen, met offline afspelen op Raspberry Pi en geboekte advertenties met proof-of-play.
 
-De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2), de mediabibliotheek (sprint 3), afspeellijsten, schermindelingen en planning (sprint 4), de software voor de Raspberry Pi (sprint 5), opvolging op afstand (sprint 6), advertenties (sprint 7), facturatie, back-ups en bewaking (sprint 8), apps zoals een klok, het weer en een agenda (sprint 9), en menukaarten en prijslijsten (sprint 10).
+De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2), de mediabibliotheek (sprint 3), afspeellijsten, schermindelingen en planning (sprint 4), de software voor de Raspberry Pi (sprint 5), opvolging op afstand (sprint 6), advertenties (sprint 7), facturatie, back-ups en bewaking (sprint 8), apps zoals een klok, het weer en een agenda (sprint 9), menukaarten en prijslijsten (sprint 10), en slimmer afspelen met voorwaarden, tags en overnames (sprint 11).
 
 ## Wat er staat
 
@@ -81,8 +81,11 @@ De browser stuurt een bestand rechtstreeks naar de mediaopslag. Daarna bekijkt d
 Media komt op een scherm via een afspeellijst of een schermindeling. Een schermindeling verdeelt het scherm in zones met media, een afspeellijst of een app.
 
 - Wat je bewaart is een concept. Pas na publiceren krijgen schermen de nieuwe versie. Een gepubliceerde versie verandert nooit meer.
-- Een planning geldt voor schermen en schermgroepen, eenmalig of elke week op gekozen dagen, en gaat in zodra je ze bewaart. Ze volgt haar eigen tijdzone, ook bij de overgang naar zomer- of winteruur.
-- Voorrang: noodmelding, planning, standaardinhoud van het scherm, van de groep, van de klant. Bij gelijke voorrang telt de prioriteit en dan de nieuwste.
+- Een planning geldt voor schermen en schermgroepen, eenmalig, elke week op gekozen dagen, elke maand of elk jaar, en gaat in zodra je ze bewaart. Ze volgt haar eigen tijdzone, ook bij de overgang naar zomer- of winteruur.
+- In een afspeellijst staan media, apps, reclameplaatsen, andere afspeellijsten, schermindelingen en tags. Een tag speelt alle media met die tag, ook wat je later toevoegt.
+- Onder **Voorwaarden** kies je per item op welke dagen en uren het speelt, en op schermen met welke tag. Schermen krijgen tags op hun pagina onder **Players**. Een bestand kan ook zelf dagen en uren hebben; die gelden overal en meteen.
+- **Schermen overnemen** toont meteen iets anders, voor een kwartier tot een dag of tot iemand het stopt.
+- Voorrang: noodmelding, overname, planning, standaardinhoud van het scherm, van de groep, van de klant. Bij gelijke voorrang telt de prioriteit en dan de nieuwste.
 - Media, afspeellijsten en schermindelingen die in gebruik zijn, kun je niet verwijderen.
 
 ### Apps
@@ -107,7 +110,7 @@ Onder **Producten** vul je gerechten, dranken of artikelen één keer in. De app
 ### Schermen opvolgen
 
 - **Players** toont per scherm de status, wat er speelt, of de nieuwste inhoud al actief is, en wat er misgaat.
-- Op de pagina van een player staan grafieken, storingen, afspeelfouten, een schermafdruk en de laatste versies. Je kunt er een vorige versie terugzetten. Dat blijft zo tot je de planning weer laat volgen; alleen een noodmelding komt erdoor.
+- Op de pagina van een player staan grafieken, storingen, afspeelfouten, een schermafdruk en de laatste versies. Je kunt er een vorige versie terugzetten. Dat blijft zo tot je de planning weer laat volgen; alleen een noodmelding of overname komt erdoor.
 - Opdrachten (vernieuwen, herstarten, schermafdruk, volume) geef je aan één scherm of aan een hele groep. Ze staan in het auditlog.
 - Onder **Meldingen** kies je na hoeveel minuten stilte er een mail gaat, en naar wie. Lokaal komen die mails in de testmailbox.
 
@@ -187,7 +190,7 @@ CI voert deze controles uit op elke pull request, bouwt de Docker-images en test
 | `/klanten/<id>/producten`         | Producten, prijzen en allergenen, acties, en inlezen uit Excel      |
 | `/klanten/<id>/afspeellijsten`    | Afspeellijsten samenstellen en publiceren                           |
 | `/klanten/<id>/schermindelingen`  | Zones tekenen, voorbeeld bekijken en publiceren                     |
-| `/klanten/<id>/planning`          | Kalender per dag of week, noodmelding en standaardinhoud            |
+| `/klanten/<id>/planning`          | Kalender, schermen overnemen, noodmelding en standaardinhoud        |
 | `/klanten/<id>/reclame`           | Campagnes, adverteerders, reclameplaatsen en het rapport            |
 | `/klanten/<id>/leden`             | Leden toevoegen, hun rol wijzigen en verwijderen                    |
 
@@ -207,7 +210,8 @@ De oorzaak van een fout staat in de log en niet in het antwoord. Caddy maakt de 
 ## Bekende beperkingen
 
 - De playersoftware is nog niet op een echte Raspberry Pi getest, alleen op een nagebootste. Voer eerst de tests uit `docs/PLAYER.md` uit.
-- Apps vragen playersoftware 0.9 en een menukaart 0.10. Oudere players slaan ze over.
+- Apps vragen playersoftware 0.9 en een menukaart 0.10. Voorwaarden, tags, afspeellijsten in afspeellijsten en overgangen vragen 0.11. Oudere players slaan ze over.
+- Past er op een moment niets in een afspeellijst, dan is het scherm zwart.
 - DSignOS controleert de wettelijke regels voor aangekondigde prijsverlagingen niet, zoals het tonen van de laagste prijs van de voorbije 30 dagen.
 - Reclame vraagt playersoftware 0.7. Oudere players spelen alleen de eigen inhoud. Zonder internet speelt ingetrokken reclame door tot de verbinding terug is.
 - Er zijn nog geen prijzen of facturen voor reclame, en DSignOS waarschuwt niet als je een plaats te vol boekt.

@@ -1,4 +1,4 @@
-import { createTenantSchema, timezoneSchema } from '@dsignos/contracts';
+import { createTenantSchema, type Recurrence, timezoneSchema } from '@dsignos/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   bookingText,
@@ -10,6 +10,7 @@ import {
   duration,
   euros,
   fileSize,
+  hoursText,
   gigabytes,
   groupCommandText,
   monthLabel,
@@ -109,6 +110,33 @@ describe('planning', () => {
     );
     expect(scheduleText({ start, end: null, recurrence: null })).toBe(
       'vanaf 01/02/2027 11:30, tot iemand het stopt',
+    );
+  });
+
+  it('describes what repeats every month or year', () => {
+    const text = (start: string, end: string, recurrence: Recurrence) =>
+      scheduleText({ start, end, recurrence });
+    const until = null;
+    expect(
+      text('2027-02-09T11:30', '2027-02-09T14:00', { monthly: 'weekday', until: '2027-12-31' }),
+    ).toBe(
+      'elke maand op de tweede dinsdag van 11:30 tot 14:00, vanaf 09/02/2027 tot en met 31/12/2027',
+    );
+    expect(text('2027-01-31T20:00', '2027-02-01T02:00', { monthly: 'date', until })).toBe(
+      'elke maand op dag 31 (of de laatste dag) van 20:00 tot 02:00 (1 dag later), vanaf 31/01/2027',
+    );
+    expect(text('2027-02-26T20:00', '2027-02-26T22:00', { monthly: 'last_weekday', until })).toBe(
+      'elke maand op de laatste vrijdag van 20:00 tot 22:00, vanaf 26/02/2027',
+    );
+    expect(text('2026-12-01T00:00', '2027-01-07T00:00', { yearly: true, until })).toBe(
+      'elk jaar op 1 december van 00:00 tot 00:00 (37 dagen later), vanaf 01/12/2026',
+    );
+  });
+
+  it('describes the hours of one item', () => {
+    const always = { weekdays: [1, 2, 3, 4, 5, 6, 7], startTime: '00:00', endTime: '00:00' };
+    expect(hoursText({ ...always, firstDate: '2026-12-01', lastDate: '2026-12-31' })).toBe(
+      'elke dag de hele dag, vanaf 01/12/2026, tot en met 31/12/2026',
     );
   });
 

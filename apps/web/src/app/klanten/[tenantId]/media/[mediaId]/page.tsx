@@ -1,11 +1,12 @@
 'use client';
 
-import { type MediaDetail, mediaDetailSchema } from '@dsignos/contracts';
+import { type MediaDetail, mediaDetailSchema, type When } from '@dsignos/contracts';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useState } from 'react';
 import { ApiForm, field } from '../../../../../components/api-form';
 import { ConfirmButton } from '../../../../../components/confirm-button';
+import { ALWAYS, HoursFields, hoursProblem } from '../../../../../components/hours-fields';
 import { Loaded, useResource } from '../../../../../components/resource';
 import { useTenant } from '../../../../../components/tenant';
 import { UsedIn } from '../../../../../components/used-in';
@@ -13,6 +14,7 @@ import { callApi } from '../../../../../lib/api';
 import {
   dateTime,
   fileSize,
+  hoursText,
   MEDIA_STATUS_LABELS,
   playingTime,
   REJECTION_TEXTS,
@@ -150,6 +152,8 @@ function Facts({ media }: { media: MediaDetail }) {
           <dd>{media.mimeType.replace(/^.*\//, '').toUpperCase()}</dd>
         </>
       )}
+      <dt>Te zien</dt>
+      <dd>{media.when ? hoursText(media.when) : 'altijd'}</dd>
       <dt>Grootte</dt>
       <dd>{fileSize(media.sizeBytes)}</dd>
       {media.width !== null && media.height !== null && (
@@ -228,6 +232,13 @@ function Manage({ media, path, onChange, onDeleted }: ManageProps) {
         </label>
         {saved && <p role="status">Opgeslagen.</p>}
       </ApiForm>
+      <h2>Wanneer mag dit te zien zijn</h2>
+      <Hours
+        // Starts again from what was saved.
+        key={JSON.stringify(media.when)}
+        when={media.when}
+        onSave={(when) => change({ when })}
+      />
       <hr />
       <div className="actions">
         {media.status === 'ready' && (
@@ -257,5 +268,45 @@ function Manage({ media, path, onChange, onDeleted }: ManageProps) {
         />
       </div>
     </>
+  );
+}
+
+/** For the file itself, so wherever it is used. */
+function Hours({
+  when,
+  onSave,
+}: {
+  when: When | null;
+  onSave: (when: When | null) => Promise<void>;
+}) {
+  const [value, setValue] = useState(when);
+  const [problem, setProblem] = useState<string>();
+  return (
+    <ApiForm
+      submitLabel="Dagen en uren opslaan"
+      errors={{ 400: 'Controleer de datums en de uren.' }}
+      onSubmit={async () => {
+        const found = value ? hoursProblem(value) : undefined;
+        setProblem(found);
+        if (!found) await onSave(value);
+      }}
+    >
+      <p>
+        Dit geldt overal waar je dit bestand gebruikt, en meteen: opnieuw publiceren hoeft niet.
+        Geboekte reclame volgt haar eigen uren.
+      </p>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={value !== null}
+          onChange={({ target }) => setValue(target.checked ? ALWAYS : null)}
+        />
+        Alleen op bepaalde dagen en uren
+      </label>
+      {value && (
+        <HoursFields value={value} onChange={(changes) => setValue({ ...value, ...changes })} />
+      )}
+      {problem && <p role="alert">{problem}</p>}
+    </ApiForm>
   );
 }

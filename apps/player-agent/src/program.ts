@@ -1,20 +1,25 @@
 import { createHash } from 'node:crypto';
 import {
   type ContentRef,
+  entriesOf,
   type LayoutSnapshot,
   mediaKindOf,
   type MediaMimeType,
+  type PlaylistEntry,
   type PlaylistSnapshot,
   type ScreenApp,
   screenAppSchema,
+  type When,
 } from '@dsignos/contracts';
 import type {
   Manifest,
   ManifestAd,
-  ScreenAdSlot,
   ScreenAppItem,
+  ScreenCanvas,
   ScreenContent,
+  ScreenEntry,
   ScreenItem,
+  ScreenList,
   ScreenZone,
 } from '@dsignos/player-protocol';
 import { type Candidate, occurrences, program, type Rule } from '@dsignos/scheduling';
@@ -27,8 +32,6 @@ const PLAIN_CLOCK: ScreenApp = {
     ...{ face: 'digital', show: 'time', seconds: false, timezone: null, title: '' },
   },
 };
-
-type Item = ScreenItem | ScreenAppItem | ScreenAdSlot;
 
 /** An image in a zone stays, but the playback log gets a line now and then. */
 const STILL_MS = 60 * 60_000;
@@ -140,86 +143,143 @@ export class Program {
     const id = `${ref.type}/${ref.id}/${withAds}`;
     let found = this.contents.get(id);
     if (!found) {
-      const content =
-        ref.type === 'layout' ? this.layout(ref.id, withAds) : this.playlist(ref.id, withAds);
+      const content = new Contents(this.manifest, this.apps, withAds).of(ref);
       const key = createHash('sha256').update(JSON.stringify(content)).digest('hex');
       this.contents.set(id, (found = { key, content }));
     }
     return found;
   }
+}
 
-  private playlist(id: string, withAds: boolean): ScreenContent {
+/** Collects one playlist or layout, with everything in it. */
+class Contents {
+  private readonly lists: ScreenContent['lists'] = {};
+  private readonly layouts: ScreenContent['layouts'] = {};
+  /** What is being collected, to leave out something that would lead back to itself. */
+  private readonly open = new Set<string>();
+
+  constructor(
+    private readonly manifest: Manifest,
+    private readonly apps: ReadonlyMap<string, ScreenApp>,
+    private readonly withAds: boolean,
+  ) {}
+
+  of({ type, id }: ContentRef): ScreenContent {
+    const { canvas, zones } = type === 'layout' ? this.layout(id) : this.fullScreen(id);
+    return { type, id, canvas, zones, lists: this.lists, layouts: this.layouts };
+  }
+
+  private fullScreen(id: string): ScreenCanvas {
     const zone: ScreenZone = {
       ...{ x: 0, y: 0, width: 1, height: 1, fit: 'contain', muted: false },
-      items: this.items(id, withAds),
+      ...this.playlist(id),
     };
-    return { type: 'playlist', id, canvas: null, zones: [zone] };
+    return { canvas: null, zones: [zone] };
   }
 
-  private layout(id: string, withAds: boolean): ScreenContent {
+  private layout(id: string): ScreenCanvas {
     const layout = present(this.manifest.layouts[id]);
-    const { width, height, background, appZones = [] } = layout;
+    const { width, height, background, appZones = [], limitedZones = [] } = layout;
     const zones: ScreenZone[] = layout.zones.map(({ content, ...zone }) =>
-      toZone(zone, this.zoneItems(content, withAds)),
+      toZone(zone, this.inZone(content)),
     );
     for (const { at, appId, ...zone } of appZones) {
-      zones.splice(at, 0, toZone(zone, this.appItem(appId, STILL_MS)));
+      zones.splice(at, 0, toZone(zone, still(this.appItem(appId, STILL_MS, []))));
     }
+    for (const { at, media, when, ...zone } of limitedZones) {
+      zones.splice(at, 0, toZone(zone, still([toItem(media, stillFor(media), when)])));
+    }
+    return { canvas: { width, height, background }, zones };
+  }
+
+  private inZone(content: LayoutSnapshot['zones'][number]['content']): Playing {
+    if (content.type === 'app') {
+      const { app: appId } = content;
+      return still([{ kind: 'app', appId, app: PLAIN_CLOCK, durationMs: STILL_MS }]);
+    }
+    if (content.type === 'playlist') return this.playlist(content.playlistId);
+    const { media } = content;
+    return still([toItem(media, stillFor(media))]);
+  }
+
+  private playlist(id: string): Playing {
+    const playlist: PlaylistSnapshot = present(this.manifest.playlists[id]);
+    const key = `playlist/${id}`;
+    this.open.add(key);
+    const items = entriesOf(playlist).flatMap((entry) => this.entry(entry));
+    this.open.delete(key);
     return {
-      type: 'layout',
-      id,
-      canvas: { width, height, background },
-      zones,
+      ...{ items, shuffle: playlist.shuffle ?? false },
+      transition: playlist.transition ?? 'none',
     };
   }
 
-  private zoneItems(content: LayoutSnapshot['zones'][number]['content'], withAds: boolean): Item[] {
-    if (content.type === 'app') {
-      return [{ kind: 'app', appId: content.app, app: PLAIN_CLOCK, durationMs: STILL_MS }];
+  /** Nothing for what this player does not know, or may not show. */
+  private entry(entry: PlaylistEntry): ScreenEntry[] {
+    switch (entry.type) {
+      case 'ad':
+        return this.withAds ? [{ kind: 'ad', placementId: entry.placementId }] : [];
+      case 'media':
+        return [toItem(entry.media, entry.durationMs, entry.when)];
+      case 'app':
+        return this.appItem(entry.appId, entry.durationMs, entry.when);
+      case 'playlist': {
+        const { playlistId: id, when } = entry;
+        if (this.open.has(`playlist/${id}`)) return [];
+        if (!this.lists[id]) {
+          const { items, shuffle } = this.playlist(id);
+          this.lists[id] = { items, shuffle };
+        }
+        return [{ kind: 'list', id, ...limits(when) }];
+      }
+      case 'layout': {
+        const { layoutId: id, durationMs, when } = entry;
+        if (this.open.has(`layout/${id}`)) return [];
+        if (!this.layouts[id]) {
+          this.open.add(`layout/${id}`);
+          this.layouts[id] = this.layout(id);
+          this.open.delete(`layout/${id}`);
+        }
+        return [{ kind: 'layout', id, durationMs, ...limits(when) }];
+      }
+      // The API has replaced these by their media.
+      case 'tag':
+        return [];
     }
-    if (content.type === 'playlist') return this.items(content.playlistId, withAds);
-    const { media } = content;
-    const durationMs = mediaKindOf(media.mimeType) === 'image' ? STILL_MS : null;
-    return [toItem(media, durationMs)];
   }
 
   /** Empty for an app that this player does not know. */
-  private appItem(appId: string, durationMs: number): ScreenAppItem[] {
+  private appItem(appId: string, durationMs: number, when: When[]): ScreenAppItem[] {
     const app = this.apps.get(appId);
-    return app ? [{ kind: 'app', appId, app, durationMs }] : [];
-  }
-
-  private items(playlistId: string, withAds: boolean): Item[] {
-    const playlist: PlaylistSnapshot = present(this.manifest.playlists[playlistId]);
-    const { items, adSlots = [], apps = [] } = playlist;
-    const slotsBefore = (index: number): ScreenAdSlot[] =>
-      adSlots
-        .filter(({ before }) => before === index)
-        .map(({ placementId }) => ({ kind: 'ad', placementId }));
-    const all: Item[][] = [
-      ...items.flatMap((item, index) => [...slotsBefore(index), toItem(item, item.durationMs)]),
-      ...slotsBefore(items.length),
-    ].map((item) => [item]);
-    // One place each, also when the app is unknown, so that the places after it stay right.
-    for (const { at, appId, durationMs } of apps)
-      all.splice(at, 0, this.appItem(appId, durationMs));
-    return all.flat().filter(({ kind }) => withAds || kind !== 'ad');
+    return app ? [{ kind: 'app', appId, app, durationMs, ...limits(when) }] : [];
   }
 }
+
+/** What goes on in one zone. */
+type Playing = ScreenList & Pick<ScreenZone, 'transition'>;
+
+const still = (items: ScreenEntry[]): Playing => ({ items, shuffle: false, transition: 'none' });
+const stillFor = ({ mimeType }: { mimeType: MediaMimeType }) =>
+  mediaKindOf(mimeType) === 'image' ? STILL_MS : null;
+const limits = (when: When[]) => (when.length > 0 ? { when } : {});
 
 function toItem(
   media: { mediaId: string; sha256: string; mimeType: MediaMimeType },
   durationMs: number | null,
+  when: When[] = [],
 ): ScreenItem {
   const { mediaId, sha256, mimeType } = media;
-  return { mediaId, url: `/media/${sha256}`, kind: mediaKindOf(mimeType), durationMs };
+  return {
+    ...{ mediaId, url: `/media/${sha256}`, kind: mediaKindOf(mimeType), durationMs },
+    ...limits(when),
+  };
 }
 
 function toZone(
-  { x, y, width, height, fit }: Omit<ScreenZone, 'muted' | 'items'>,
-  items: Item[],
+  { x, y, width, height, fit }: Pick<ScreenZone, 'x' | 'y' | 'width' | 'height' | 'fit'>,
+  playing: Playing,
 ): ScreenZone {
-  return { x, y, width, height, fit, muted: true, items };
+  return { x, y, width, height, fit, muted: true, ...playing };
 }
 
 function present<T>(value: T | undefined): T {

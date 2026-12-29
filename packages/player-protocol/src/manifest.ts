@@ -7,17 +7,21 @@ import {
   mediaSnapshotSchema,
   playlistSnapshotSchema,
   programLevelSchema,
-  recurrenceSchema,
+  weeklySchema,
 } from '@dsignos/contracts';
 import { z } from 'zod';
 
 /** Room to raise it when a restored back-up makes the API forget versions. */
 export const MAX_MANIFEST_VERSION = 1_000_000_000;
 
+/** The priority in a manifest of a takeover. Somebody who plans can choose 1 to 3. */
+export const TAKEOVER_PRIORITY = 4;
+
 /** One thing that may play, for `program` in @dsignos/scheduling. */
 const programEntrySchema = z.object({
   id: idSchema,
-  level: programLevelSchema,
+  /** A takeover is `scheduled` with a priority that nobody can choose: older players know that. */
+  level: programLevelSchema.exclude(['takeover']),
   priority: z.number().int(),
   createdAt: z.iso.datetime(),
   /** Null when it is always available. */
@@ -26,7 +30,8 @@ const programEntrySchema = z.object({
       timezone: z.string(),
       startsAt: z.iso.datetime(),
       endsAt: z.iso.datetime().nullable(),
-      recurrence: recurrenceSchema.nullable(),
+      /** What happens every month or year is written out, so players need not know about it. */
+      recurrence: weeklySchema.nullable(),
     })
     .nullable(),
   content: contentRefSchema,
@@ -42,7 +47,7 @@ const adBookingSchema = z.object({
     timezone: z.string(),
     startsAt: z.iso.datetime(),
     endsAt: z.iso.datetime(),
-    recurrence: z.object({ ...recurrenceSchema.shape, until: z.iso.date() }),
+    recurrence: z.object({ ...weeklySchema.shape, until: z.iso.date() }),
   }),
   /** Only approved ones that fit. They take turns. */
   creatives: z
@@ -149,10 +154,14 @@ export function assetsOf({
   layouts,
   ads = [],
 }: Pick<ManifestContent, 'playlists' | 'layouts' | 'ads'>): MediaSnapshot[] {
-  const inPlaylists = Object.values(playlists).flatMap(({ items }) => items);
-  const inLayouts = Object.values(layouts).flatMap(({ zones }) =>
-    zones.flatMap(({ content }) => (content.type === 'media' ? [content.media] : [])),
-  );
+  const inPlaylists = Object.values(playlists).flatMap(({ items, more = [] }) => [
+    ...items,
+    ...more.flatMap(({ content }) => (content.type === 'media' ? [content.media] : [])),
+  ]);
+  const inLayouts = Object.values(layouts).flatMap(({ zones, limitedZones = [] }) => [
+    ...zones.flatMap(({ content }) => (content.type === 'media' ? [content.media] : [])),
+    ...limitedZones.map(({ media }) => media),
+  ]);
   const inAds = ads.flatMap(({ creatives }) => creatives);
   const all = [...inPlaylists, ...inLayouts, ...inAds];
   return [...new Map(all.map((it) => [it.sha256, it])).values()];

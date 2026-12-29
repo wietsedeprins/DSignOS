@@ -37,6 +37,7 @@ import type { TenantContext } from '../identity/access.js';
 import { DAY } from '../identity/tokens.js';
 import { toPage, ZodPipe } from '../validation.js';
 import {
+  recurrenceColumns,
   SCHEDULE,
   type ScheduleRow,
   toCandidate,
@@ -55,8 +56,13 @@ const notOverBefore = (time: Date) =>
     OR: [
       { endsAt: null },
       { endsAt: { gt: time } },
-      { NOT: { weekdays: { isEmpty: true } }, repeatUntil: null },
+      { NOT: { weekdays: { isEmpty: true }, repeatRule: null }, repeatUntil: null },
+      // Its last time can go on for a day, and for up to a year when it repeats less often.
       { repeatUntil: { gte: new Date(time.getTime() - 3 * DAY) } },
+      {
+        repeatRule: { not: null },
+        repeatUntil: { gte: new Date(time.getTime() - 370 * DAY) },
+      },
     ],
   }) satisfies Prisma.ScheduleWhereInput;
 
@@ -266,7 +272,7 @@ async function find(db: Database, tenantId: string, id: string): Promise<Schedul
   return row;
 }
 
-/** An editor may plan, but not take over screens, and also not end or change a takeover. */
+/** An editor may plan and take over screens for a while, but not start, change or end an emergency. */
 function requireLevel({ permissions }: TenantContext, level: ScheduleLevel): void {
   if (level === 'emergency' && !permissions.includes('emergency:manage')) {
     throw new ForbiddenException('Your role does not allow this.');
@@ -286,8 +292,7 @@ function toColumns(input: SaveSchedule) {
     ...contentColumns(input.content),
     startsAt: toInstant(input.start, timezone),
     endsAt: input.end === null ? null : toInstant(input.end, timezone),
-    weekdays: recurrence?.weekdays ?? [],
-    repeatUntil: recurrence?.until ? new Date(`${recurrence.until}T00:00Z`) : null,
+    ...recurrenceColumns(recurrence),
   };
 }
 

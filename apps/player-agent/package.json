@@ -1,6 +1,6 @@
 {
   "name": "@dsignos/player-agent",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "description": "Daemon on the Raspberry Pi: pairing, downloads, offline schedule and playback log",
   "type": "module",

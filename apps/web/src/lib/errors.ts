@@ -1,7 +1,7 @@
 import { ApiError } from './api';
 
-/** Dutch text per HTTP status. The API itself answers in English. */
-export type ErrorTexts = Record<number, string>;
+/** Dutch text per HTTP status, or per code of the API. The API itself answers in English. */
+export type ErrorTexts = Record<number | string, string>;
 
 const DEFAULTS: ErrorTexts = {
   400: 'Controleer wat je hebt ingevuld.',
@@ -13,5 +13,8 @@ const DEFAULTS: ErrorTexts = {
 
 export function describeError(cause: unknown, texts: ErrorTexts = {}): string {
   const status = cause instanceof ApiError ? cause.status : 0;
-  return texts[status] ?? DEFAULTS[status] ?? 'Er ging iets mis. Probeer het opnieuw.';
+  const code = cause instanceof ApiError ? cause.code : '';
+  return (
+    texts[code] ?? texts[status] ?? DEFAULTS[status] ?? 'Er ging iets mis. Probeer het opnieuw.'
+  );
 }

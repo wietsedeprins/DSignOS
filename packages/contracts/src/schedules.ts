@@ -2,12 +2,21 @@ import { z } from 'zod';
 import { idSchema, nameSchema, timezoneSchema } from './common.js';
 import { contentRefSchema, namedContentSchema } from './content.js';
 
-/** An emergency takes over its screens from everything else. */
-export const scheduleLevelSchema = z.enum(['emergency', 'scheduled']);
+/**
+ * An emergency takes over its screens from everything else. A takeover does so for a while and from
+ * everything planned, such as for a quick promotion, but an emergency still goes before it.
+ */
+export const scheduleLevelSchema = z.enum(['emergency', 'takeover', 'scheduled']);
 export type ScheduleLevel = z.infer<typeof scheduleLevelSchema>;
 
 /** Why something plays, from strong to weak. */
-export const programLevelSchema = z.enum(['emergency', 'scheduled', 'default', 'fallback']);
+export const programLevelSchema = z.enum([
+  'emergency',
+  'takeover',
+  'scheduled',
+  'default',
+  'fallback',
+]);
 export type ProgramLevel = z.infer<typeof programLevelSchema>;
 
 const dateSchema = z.iso.date();
@@ -20,18 +29,36 @@ export const localTimeSchema = z
 
 const weekdaysSchema = z.array(z.number().int().min(1).max(7)).min(1).max(7);
 
+/** The last date on which it may start, or null to go on forever. */
+const until = dateSchema.nullable();
+
 /** Every week on these days, with the same clock times in summer and winter. */
-export const recurrenceSchema = z.strictObject({
+export const weeklySchema = z.strictObject({
   /** 1 is Monday and 7 is Sunday. */
   weekdays: weekdaysSchema,
-  /** The last date on which it may start, or null to go on forever. */
-  until: dateSchema.nullable(),
+  until,
 });
+
+/**
+ * Every month on the day of the start. A month without that day uses its last one.
+ * date: such as the 15th. weekday: such as the second Tuesday. last_weekday: such as the last Friday.
+ */
+const monthlySchema = z.strictObject({
+  monthly: z.enum(['date', 'weekday', 'last_weekday']),
+  until,
+});
+
+/** Every year on the date of the start. February 29 becomes 28 in most years. */
+const yearlySchema = z.strictObject({ yearly: z.literal(true), until });
+
+export const recurrenceSchema = z.union([weeklySchema, monthlySchema, yearlySchema]);
 export type Recurrence = z.infer<typeof recurrenceSchema>;
 
-const saveRecurrenceSchema = recurrenceSchema.extend({
-  weekdays: weekdaysSchema.transform((days) => [...new Set(days)].sort()),
-});
+const saveRecurrenceSchema = z.union([
+  weeklySchema.extend({ weekdays: weekdaysSchema.transform((days) => [...new Set(days)].sort()) }),
+  monthlySchema,
+  yearlySchema,
+]);
 
 export const targetSchema = z.strictObject({
   type: z.enum(['player', 'screen_group']),
@@ -40,6 +67,15 @@ export const targetSchema = z.strictObject({
 export type Target = z.infer<typeof targetSchema>;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** The longest that one time may last, so that it is over before the next. */
+const longest = (recurrence: Recurrence): { days: number; text: string } =>
+  'weekdays' in recurrence
+    ? { days: 1, text: 'a day' }
+    : 'monthly' in recurrence
+      ? { days: 28, text: '28 days' }
+      : { days: 365, text: '365 days' };
+/** From this day on, a month can be without a fifth weekday. */
+const LAST_SAFE_DAY = 28;
 const asUtc = (local: string) => Date.parse(`${local}Z`);
 
 const scheduleFields = z.strictObject({
@@ -60,14 +96,20 @@ const scheduleFields = z.strictObject({
 });
 
 export const saveScheduleSchema = scheduleFields.superRefine((value, context) => {
-  const { start, end, recurrence, targets } = value;
+  const { start, end, level, recurrence, targets } = value;
   const problem = (path: string, message: string) =>
     context.addIssue({ code: 'custom', path: [path], message });
   if (end !== null && end <= start) problem('end', 'The end must be after the start');
   if (recurrence) {
+    const { days, text } = longest(recurrence);
     if (end === null) problem('end', 'Something that repeats needs an end');
-    else if (asUtc(end) - asUtc(start) > DAY_MS) {
-      problem('end', 'Something that repeats can last at most a day');
+    else if (asUtc(end) - asUtc(start) > days * DAY_MS) {
+      problem('end', `Something that repeats this way can last at most ${text}`);
+    }
+    if (level === 'takeover') problem('recurrence', 'A takeover happens once');
+    const byWeekday = 'monthly' in recurrence && recurrence.monthly === 'weekday';
+    if (byWeekday && Number(start.slice(8, 10)) > LAST_SAFE_DAY) {
+      problem('recurrence', 'Not every month has a fifth weekday. Use the last one');
     }
     if (recurrence.until !== null && recurrence.until < start.slice(0, 10)) {
       problem('recurrence', 'The last date is before the start');

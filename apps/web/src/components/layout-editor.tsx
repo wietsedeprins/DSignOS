@@ -113,6 +113,8 @@ export function LayoutEditor({ layout, path, onChange }: Props) {
         dirty={dirty}
         errors={{
           400: 'Controleer de zones. Misschien is media, een app of een afspeellijst intussen verwijderd.',
+          LAYOUT_IN_LAYOUT:
+            'Een van deze afspeellijsten bevat zelf een schermindeling, en kan dus niet in een zone staan.',
           409: 'Elke zone moet inhoud hebben, en een afspeellijst in een zone moet zelf al gepubliceerd zijn. Je concept is wel opgeslagen.',
         }}
         onSave={async () => {

@@ -1,7 +1,7 @@
 import { occurrences, type Rule, type Span } from './recurrence.js';
 
 /** From strong to weak. A stronger level always wins, whatever the priority. */
-export const LEVELS = ['emergency', 'scheduled', 'default', 'fallback'] as const;
+export const LEVELS = ['emergency', 'takeover', 'scheduled', 'default', 'fallback'] as const;
 export type Level = (typeof LEVELS)[number];
 
 export interface Candidate {

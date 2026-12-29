@@ -27,9 +27,11 @@ import type { TenantContext } from '../identity/access.js';
 import { MEDIA_FILES, MediaService } from '../media/media.service.js';
 import { toPage } from '../validation.js';
 import { requireApps, toApp, WITH_FEED } from './apps.service.js';
+import { lockNesting, requireSoundNesting } from './nesting.js';
 import {
   contentUsage,
   PUBLISHED,
+  requireContents,
   requireMedia,
   SNAPSHOT_MEDIA,
   toMediaSnapshot,
@@ -113,10 +115,13 @@ export class LayoutsService {
   ): Promise<LayoutDetail> {
     const { tenantId } = context;
     const key = { tenantId_id: { tenantId, id } };
+    const nests = zones?.some(({ content }) => content?.type === 'playlist') ?? false;
     await this.db.$transaction(async (tx) => {
+      if (nests) await lockNesting(tx, tenantId);
       if (!(await lockLayout(tx, tenantId, id))) throw notFound();
       const { orientation } = await tx.layout.update({ where: key, data: changes });
       if (zones) await replaceZones(tx, tenantId, id, orientation as Orientation, zones);
+      if (nests) await requireSoundNesting(tx, tenantId);
       if (zones || changes.background !== undefined) {
         const hasChanges = await differsFromPublished(tx, tenantId, id);
         await tx.layout.update({ where: key, data: { hasChanges } });
@@ -228,13 +233,7 @@ async function replaceZones(
     unique(zones.map(({ content }) => (content?.type === type ? content.id : null)));
   await requireMedia(tx, tenantId, idsOf('media'));
   await requireApps(tx, tenantId, idsOf('app'));
-  const playlistIds = idsOf('playlist');
-  const found = await tx.$queryRaw<unknown[]>`
-    SELECT 1 FROM playlists WHERE tenant_id = ${tenantId}::uuid AND id = ANY(${playlistIds}::uuid[])
-    ORDER BY id FOR SHARE`;
-  if (found.length < playlistIds.length) {
-    throw new BadRequestException('Some of these playlists do not exist.');
-  }
+  await requireContents(tx, tenantId, 'playlist', idsOf('playlist'));
   await tx.layoutZone.deleteMany({ where: { tenantId, layoutId } });
   await tx.layoutZone.createMany({
     data: zones.map(({ content, ...place }, position) => ({

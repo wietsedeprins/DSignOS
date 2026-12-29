@@ -1,12 +1,5 @@
 import { createHash } from 'node:crypto';
-import {
-  appDataSchema,
-  layoutSnapshotSchema,
-  type MenuData,
-  menuOf,
-  playlistSnapshotSchema,
-  screenAppSchema,
-} from '@dsignos/contracts';
+import { appDataSchema, type MenuData, menuOf, screenAppSchema } from '@dsignos/contracts';
 import { type Database, Prisma, type PrismaClient } from '@dsignos/database';
 import {
   type AppFeedsReply,
@@ -20,7 +13,6 @@ import {
   ManifestSigner,
   manifestSchema,
 } from '@dsignos/player-protocol';
-import { isFinished } from '@dsignos/scheduling';
 import { MediaStorage } from '@dsignos/server-kit';
 import { Inject, Injectable } from '@nestjs/common';
 import { ScreenAdsService } from '../ads/screen-ads.service.js';
@@ -30,8 +22,8 @@ import { API_ENV, type ApiEnv } from '../env.js';
 import type { PlayerContext } from '../identity/access.js';
 import { type Limit, RateLimiter } from '../identity/rate-limiter.js';
 import { MINUTE } from '../identity/tokens.js';
-import { choicesFor } from '../schedules/choices.js';
-import { appIdsIn, appsPart, withHold } from './holds.js';
+import { withHold } from './holds.js';
+import { contentFor } from './manifest-content.js';
 import { lockPlayer } from './player-credentials.js';
 
 const MANIFEST_PER_PLAYER: Limit = { name: 'manifest', max: 60, windowMs: 5 * MINUTE };
@@ -203,76 +195,3 @@ const placementsIn = ({ playlists }: ManifestContent): string[] => [
     ),
   ),
 ];
-
-async function contentFor(
-  tx: Database,
-  { tenantId, playerId }: PlayerContext,
-): Promise<ManifestContent> {
-  const player = await tx.player.findUniqueOrThrow({
-    where: { tenantId_id: { tenantId, id: playerId } },
-    select: {
-      id: true,
-      screenGroupId: true,
-      location: { select: { timezone: true } },
-      tenant: { select: { defaultTimezone: true } },
-    },
-  });
-  const now = new Date();
-  const choices = (await choicesFor(tx, tenantId, player))
-    // What is over would only keep files on the player.
-    .filter(({ rule }) => rule === null || !isFinished(rule, now))
-    .sort((a, b) => (a.id < b.id ? -1 : 1));
-  const idsOf = (type: 'playlist' | 'layout') =>
-    choices.flatMap(({ content }) => (content.type === type ? [content.id] : []));
-
-  const layoutRows = await tx.layout.findMany({
-    where: { tenantId, id: { in: idsOf('layout') } },
-    select: { id: true, published: { select: { snapshot: true } } },
-  });
-  const layouts = layoutRows.map(
-    ({ id, published }) => [id, layoutSnapshotSchema.parse(published?.snapshot)] as const,
-  );
-  const inLayouts = layouts.flatMap(([, { zones }]) =>
-    zones.flatMap(({ content }) => (content.type === 'playlist' ? [content.playlistId] : [])),
-  );
-  const playlistRows = await tx.playlist.findMany({
-    where: { tenantId, id: { in: [...idsOf('playlist'), ...inLayouts] } },
-    select: { id: true, published: { select: { snapshot: true } } },
-  });
-  const playlists = Object.fromEntries(
-    playlistRows.map(({ id, published }) => [
-      id,
-      playlistSnapshotSchema.parse(published?.snapshot),
-    ]),
-  );
-  const shown = { playlists, layouts: Object.fromEntries(layouts) };
-  const apps = await tx.app.findMany({
-    where: { tenantId, id: { in: appIdsIn(shown) } },
-    select: { id: true, type: true, settings: true },
-  });
-  return {
-    schemaVersion: 1,
-    playerId,
-    timezone: player.location?.timezone ?? player.tenant.defaultTimezone,
-    program: choices.map(({ id, level, priority, createdAt, rule, content }) => ({
-      ...{ id, level, priority, createdAt: createdAt.toISOString() },
-      rule: rule && {
-        timezone: rule.timezone,
-        startsAt: rule.startsAt.toISOString(),
-        endsAt: rule.endsAt?.toISOString() ?? null,
-        recurrence: rule.recurrence && {
-          weekdays: [...rule.recurrence.weekdays],
-          until: rule.recurrence.until,
-        },
-      },
-      content: { type: content.type, id: content.id },
-    })),
-    ...shown,
-    // Not `source`: where the data comes from can be a secret of the customer.
-    ...appsPart(
-      Object.fromEntries(
-        apps.map(({ id, type, settings }) => [id, screenAppSchema.parse({ type, settings })]),
-      ),
-    ),
-  };
-}

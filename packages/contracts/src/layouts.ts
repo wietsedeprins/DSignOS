@@ -4,6 +4,7 @@ import { colorSchema, idSchema, nameSchema } from './common.js';
 import { publicationSchema, usageSchema } from './content.js';
 import { mediaSchema } from './media.js';
 import { mediaSnapshotSchema } from './playlists.js';
+import { whenSchema } from './when.js';
 
 export const orientationSchema = z.enum(['landscape', 'portrait']);
 export type Orientation = z.infer<typeof orientationSchema>;
@@ -111,11 +112,27 @@ export const layoutSnapshotSchema = z.object({
     }),
   ),
   /**
-   * Zones with an app, each with its index `at` among all zones, in ascending order. They are apart
-   * from the others, so that older players just skip them.
+   * Zones with an app, each with its index `at` among the zones without `limitedZones`, in ascending
+   * order. They are apart from the others, so that older players just skip them.
    */
   appZones: z
     .array(z.object({ ...zoneFields, at: z.number().int().min(0), appId: idSchema }))
+    .min(1)
+    .optional(),
+  /**
+   * Zones with media that may not always be shown, each with its index `at` among all zones, in
+   * ascending order. Only in what goes to a player: such limits belong to the media, not to the
+   * layout. Older players skip these.
+   */
+  limitedZones: z
+    .array(
+      z.object({
+        ...zoneFields,
+        at: z.number().int().min(0),
+        media: mediaSnapshotSchema,
+        when: z.array(whenSchema),
+      }),
+    )
     .min(1)
     .optional(),
 });

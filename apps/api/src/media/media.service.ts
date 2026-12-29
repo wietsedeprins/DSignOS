@@ -33,7 +33,7 @@ import {
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { DATABASE } from '../database.js';
-import { mediaUsage } from '../content/usage.js';
+import { mediaUsage, toWhen, whenColumn } from '../content/usage.js';
 import type { TenantContext } from '../identity/access.js';
 import { type Limit, RateLimiter } from '../identity/rate-limiter.js';
 import { HOUR } from '../identity/tokens.js';
@@ -213,7 +213,7 @@ export class MediaService {
   async update(
     context: TenantContext,
     id: string,
-    { archived, ...changes }: UpdateMedia,
+    { archived, when, ...changes }: UpdateMedia,
   ): Promise<Media> {
     const { tenantId } = context;
     await this.db.$transaction(async (tx) => {
@@ -222,10 +222,11 @@ export class MediaService {
         data: {
           ...changes,
           ...(archived !== undefined && { archivedAt: archived ? new Date() : null }),
+          ...(when !== undefined && { when: whenColumn(when) }),
         },
       });
       if (count === 0) throw notFound();
-      const fields = Object.keys(changes);
+      const fields = Object.keys({ ...changes, ...(when !== undefined && { when }) });
       await this.audit.record(tx, context, {
         action: 'media.updated',
         resourceType: 'media',
@@ -319,6 +320,7 @@ export class MediaService {
       rejectionReason: row.rejectionReason as RejectionReason | null,
       duplicateOfId: row.duplicateOfId,
       archivedAt: row.archivedAt?.toISOString() ?? null,
+      when: toWhen(row.when),
       thumbnailUrl: thumbnail ? await this.storage.signDownload(thumbnail) : null,
       createdAt: row.createdAt.toISOString(),
     };

@@ -79,6 +79,9 @@ export class PlaylistsController {
     description: 'The draft was changed. Screens show it after publishing.',
     schema: toOpenApiSchema(playlistDetailSchema),
   })
+  @ApiConflictResponse({
+    description: 'The playlist would end up in itself, or a layout in a layout.',
+  })
   update(
     @CurrentTenant() tenant: TenantContext,
     @Param('id', idPipe) id: string,
@@ -94,7 +97,9 @@ export class PlaylistsController {
     description: 'The draft is now what screens show. Safe to repeat.',
     schema: toOpenApiSchema(playlistDetailSchema),
   })
-  @ApiConflictResponse({ description: 'The playlist holds no image or video.' })
+  @ApiConflictResponse({
+    description: 'The playlist holds nothing, or a playlist or layout in it was never published.',
+  })
   publish(
     @CurrentTenant() tenant: TenantContext,
     @Param('id', idPipe) id: string,
@@ -106,7 +111,9 @@ export class PlaylistsController {
   @RequirePermission('content:manage')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse()
-  @ApiConflictResponse({ description: 'A layout, schedule or default uses it.' })
+  @ApiConflictResponse({
+    description: 'A layout, another playlist, a schedule or a default uses it.',
+  })
   async remove(
     @CurrentTenant() tenant: TenantContext,
     @Param('id', idPipe) id: string,

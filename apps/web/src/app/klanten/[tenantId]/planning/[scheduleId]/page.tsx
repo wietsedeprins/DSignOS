@@ -83,9 +83,9 @@ function Facts({ schedule }: { schedule: Schedule }) {
       <dd>{schedule.targets.map(({ name }) => name).join(', ') || 'Geen'}</dd>
       <dt>Voorrang</dt>
       <dd>
-        {schedule.level === 'emergency'
-          ? LEVEL_LABELS.emergency
-          : PRIORITY_LABELS[schedule.priority]}
+        {schedule.level === 'scheduled'
+          ? PRIORITY_LABELS[schedule.priority]
+          : LEVEL_LABELS[schedule.level]}
       </dd>
       <dt>Ingeschakeld</dt>
       <dd>{schedule.enabled ? 'ja' : 'nee'}</dd>

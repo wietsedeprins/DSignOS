@@ -120,7 +120,7 @@ button,
   cursor: pointer;
 }
 
-button.secondary,
+:is(button, .button).secondary,
 button.danger {
   border-color: var(--line);
   background: var(--surface);
@@ -838,8 +838,13 @@ input[type='range'] {
   text-decoration: none;
 }
 
-.calendar li.emergency {
+.calendar li:is(.emergency, .takeover) {
   z-index: 1;
+}
+
+.calendar li.takeover a {
+  background: var(--text);
+  color: var(--surface);
 }
 
 .calendar li.emergency a {
@@ -1062,6 +1067,10 @@ details > form {
 
 .items li[data-sold-out] .what strong {
   text-decoration: line-through;
+}
+
+.items .what small {
+  display: block;
 }
 
 .items .edit {
