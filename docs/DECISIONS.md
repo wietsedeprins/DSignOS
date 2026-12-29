@@ -273,3 +273,23 @@ Decision: a file is in one folder at most, and can have many labels. Folders go 
 ## ADR-073 — Free photos from Pexels
 Decision: photos come from Pexels, which allows free commercial use and has a free key (checked on 2026-12-29: pexels.com/license and pexels.com/api/documentation). The API asks, so the key stays on the server and Pexels does not see which customer searches. The thumbnails do come from Pexels, so it sees the address of the browser. A chosen photo is copied to our own storage and goes through the same checks as an upload. The name of the photographer stays with it.
 Without `PEXELS_API_KEY`, the search says that it is off. All customers share 200 requests an hour, so each customer has a limit. Pexels can end this at any time; photos that were copied stay.
+
+## ADR-074 — Web pages of a customer run apart from our own page
+Decision: an app of type `webpage` shows a page of the internet in an `iframe` with a sandbox: scripts run, but the page cannot replace ours, open windows, ask questions, download, or use a camera or microphone. It gets no referrer and cannot be touched. Its origin is always `https`, and that of our page is `http://127.0.0.1:8750`, so `allow-same-origin` gives it only its own storage and never ours. The agent also refuses every request that comes from another site, and `deploy/player/chromium-policy.json` closes the local network, other ports, files and permissions in the browser of the player.
+Only addresses with `https` and a public name are accepted: no numbers, no names of a local network, no login in the address. The check of names is on the address as typed; a public name that points to a private address must be stopped by the policy of the browser, which still has to be tried on a real device (docs/PLAYER.md).
+This is an exception to ADR-035 and ADR-055 for content of the customer, and never for advertisements: an advertiser still gives only pictures and videos. This choice and the next four are made by Claude and await confirmation by the product owner.
+
+## ADR-075 — Live pictures over HLS
+Decision: a stream is an HLS address over `https`. Chromium on the Pi cannot be relied on to play HLS itself, so the page uses `hls.js` 1.7 (Apache-2.0, no dependencies, actively maintained). RTSP and streams in a local network are not included: a browser cannot read them. A stream plays only when its maker allows other pages to use it (CORS), because going around that through our server would cost traffic and may break the terms of the maker.
+YouTube addresses are refused with an explanation. Its terms do not allow showing videos in public.
+The worker looks at the address of a page, stream or radio when it is saved and every six hours, and the dashboard says when it cannot work. That is only a warning: the player tries anyway.
+
+## ADR-076 — A camera or decoder in a USB port
+Decision: the page opens a USB camera, or a stick that turns HDMI into USB, like any browser does. The picture stays on the device: nothing is recorded or sent, and a screenshot shows a label in its place, because there can be people in it (GDPR). Sources with copy protection stay black, and we do not go around that.
+
+## ADR-077 — Music behind the content
+Decision: radio and own music are apps that cannot be looked at. A playlist or layout has one of them as its background music. Only what fills the screen as a whole counts, so a nested playlist does not change the music. While there is music, every video, stream and camera is silent, also an advertisement. When the next content has the same music, it plays on without a gap. An emergency message has only its own music. The sound of a web page cannot be switched off from outside.
+The license to play music in public (in Belgium: Unisono) is up to the customer, and the dashboard says so.
+
+## ADR-078 — One kind of sound file
+Decision: every uploaded sound becomes AAC of 192 kbit/s with the same loudness (-16 LUFS), without tags or cover. So one track is not suddenly louder than the next, and every player can play it. Sound goes to a player in the manifest like all files, with a checksum, and plays without a connection. Files longer than ten minutes wait in the queue for conversions, and the longest is four hours.

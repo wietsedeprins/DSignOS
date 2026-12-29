@@ -2,7 +2,7 @@
 
 Eigen multi-tenant platform voor digitale schermen in horeca, winkels en evenementen, met offline afspelen op Raspberry Pi en geboekte advertenties met proof-of-play.
 
-De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2), de mediabibliotheek (sprint 3), afspeellijsten, schermindelingen en planning (sprint 4), de software voor de Raspberry Pi (sprint 5), opvolging op afstand (sprint 6), advertenties (sprint 7), facturatie, back-ups en bewaking (sprint 8), apps zoals een klok, het weer en een agenda (sprint 9), menukaarten en prijslijsten (sprint 10), slimmer afspelen met voorwaarden, tags en overnames (sprint 11), en zelf ontwerpen met sjablonen, huisstijl en documenten (sprint 13).
+De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2), de mediabibliotheek (sprint 3), afspeellijsten, schermindelingen en planning (sprint 4), de software voor de Raspberry Pi (sprint 5), opvolging op afstand (sprint 6), advertenties (sprint 7), facturatie, back-ups en bewaking (sprint 8), apps zoals een klok, het weer en een agenda (sprint 9), menukaarten en prijslijsten (sprint 10), slimmer afspelen met voorwaarden, tags en overnames (sprint 11), zelf ontwerpen met sjablonen, huisstijl en documenten (sprint 13), en webpagina's, livebeeld en muziek (sprint 15).
 
 ## Wat er staat
 
@@ -108,6 +108,15 @@ Een klok, aftellen, tekst, een lichtkrant, een QR-code, wifi delen, het weer of 
 - De worker haalt het weer op bij MET Norway, en agenda's via een ICS-link. Vul voor het weer `WEATHER_CONTACT` in `deploy/.env` in.
 - Zonder internet gaat een scherm verder met de laatste gegevens. Zijn die te oud, dan slaat een afspeellijst de app over.
 - Plaatsnamen komen van [GeoNames](https://www.geonames.org) (CC BY 4.0), het weer van MET Norway (CC BY 4.0).
+
+### Webpagina's, livebeeld en muziek
+
+Ook dit zijn apps. Ze vragen playersoftware 0.13.
+
+- **Webpagina**, **Livestream** (HLS) en **Camera of decoder** (USB) zet je in een afspeellijst of in een zone. Alleen openbare adressen met `https` werken. Een webpagina draait afgeschermd en kan niets op de player.
+- **Radio** en **Eigen muziek** kies je als achtergrondmuziek van een afspeellijst of schermindeling. Video's en livebeeld zijn dan stil. Eigen muziek upload je bij **Media** en speelt ook zonder internet.
+- De worker kijkt elke zes uur of een adres op een scherm kan werken. Lukt dat niet, dan staat de reden bij de app.
+- Licenties voor muziek en televisie, zoals van Unisono, regel je zelf.
 
 ### Menukaarten en prijslijsten
 
@@ -223,7 +232,7 @@ De oorzaak van een fout staat in de log en niet in het antwoord. Caddy maakt de 
 ## Bekende beperkingen
 
 - De playersoftware is nog niet op een echte Raspberry Pi getest, alleen op een nagebootste. Voer eerst de tests uit `docs/PLAYER.md` uit.
-- Apps vragen playersoftware 0.9 en een menukaart 0.10. Voorwaarden, tags, afspeellijsten in afspeellijsten en overgangen vragen 0.11, tekst en vormen in een schermindeling 0.12. Oudere players slaan ze over.
+- Apps vragen playersoftware 0.9 en een menukaart 0.10. Voorwaarden, tags, afspeellijsten in afspeellijsten en overgangen vragen 0.11, tekst en vormen in een schermindeling 0.12, en webpagina's, livebeeld en muziek 0.13. Oudere players slaan ze over.
 - Past er op een moment niets in een afspeellijst, dan is het scherm zwart.
 - DSignOS controleert de wettelijke regels voor aangekondigde prijsverlagingen niet, zoals het tonen van de laagste prijs van de voorbije 30 dagen.
 - Reclame vraagt playersoftware 0.7. Oudere players spelen alleen de eigen inhoud. Zonder internet speelt ingetrokken reclame door tot de verbinding terug is.

@@ -13,6 +13,7 @@
 - Encrypted backups; tested restore procedures.
 - No publicly exposed database, Redis, object storage console or MQTT broker.
 - Addresses that a customer types are only fetched from the public internet (ADR-057).
+- Web pages of a customer run in a sandbox on the player, without access to the player, its network, a camera or a microphone, and never for advertisements (ADR-074).
 - Office files are read in a container without secrets, internet or access to other services (ADR-071).
 - Remote support through VPN/zero-trust access; no public SSH on players.
 
@@ -24,7 +25,8 @@
 - Provide data export, correction and deletion workflows where applicable.
 - Establish retention schedule for account data, telemetry, invoices and proof-of-play.
 - Use EU-region hosting and review data-processing agreements.
-- Do not use cameras, facial recognition or individual visitor tracking in MVP.
+- A customer can show a USB camera on a screen. The picture stays on the device: it is not recorded, sent or put in a screenshot (ADR-076). The customer informs the people in the picture.
+- Do not use cameras to measure or recognise people, facial recognition or individual visitor tracking in MVP.
 - Ad reporting should be aggregate operational proof-of-play, not personal audience profiling.
 
 ## Operational checklist
@@ -49,6 +51,8 @@
 | Prometheus | 30 days |
 | Backups | `BACKUP_KEEP_DAYS`, 30 days. Deleted data is in them until then |
 | Advertisers (name, VAT number, optional email address) | Until the customer deletes them |
+
+A web page, stream or radio on a screen comes straight from its maker, who sees the IP address of the location.
 
 Mollie receives the billing details of a customer and is a subprocessor for that. Name it in the DPA.
 

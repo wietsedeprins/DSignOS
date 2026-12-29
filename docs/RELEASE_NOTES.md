@@ -1,5 +1,33 @@
 # Release notes
 
+## 0.13: webpagina's, livebeeld en muziek (sprint 15)
+
+### Nieuw
+
+- **Webpagina** als app: je eigen website, een online presentatie of een kaart. Met zoom, een stuk bovenaan overslaan en vanzelf opnieuw laden. De code om iets in te sluiten mag je ook plakken.
+- **Livestream** via een HLS-adres (`.m3u8`).
+- **Camera of decoder** in een USB-poort van de player.
+- **Radio** en **eigen muziek** op de achtergrond van een afspeellijst of schermindeling. Eigen muziek speelt ook zonder internet.
+- Muziek uploaden bij Media: mp3, m4a, aac, wav, flac en ogg, tot 200 MB en vier uur. Alle nummers klinken even luid.
+- Het dashboard zegt het als een webpagina, stream of radio niet op een scherm kan werken.
+- Hersteld: het grote voorbeeld bij een app was sinds 0.12 niet te zien.
+
+### Bijwerken van 0.12
+
+1. Werk bij zoals altijd. Er is één migratie. Er zijn geen nieuwe instellingen.
+2. **Werk ook de players bij, naar 0.13.** Oudere players slaan de nieuwe apps over en spelen geen achtergrondmuziek. Het installatiescript zet er ook regels bij voor de browser van de player.
+
+### Bekende beperkingen
+
+- Adressen beginnen met `https` en staan op het openbare internet. Een RTSP-camera of een pagina in je eigen netwerk werkt niet.
+- Sommige websites en streams laten niet toe dat ze ergens anders getoond worden. Een scherm kan niet aanmelden op een website. YouTube wordt geweigerd: de voorwaarden verbieden vertonen in het openbaar.
+- Webpagina's, streams en radio vragen internet. Zonder verbinding slaat een afspeellijst ze over, en blijft een zone leeg.
+- Het geluid van een webpagina zelf kan DSignOS niet uitzetten.
+- Beeld met kopieerbeveiliging, zoals van veel tv-decoders, blijft zwart.
+- Webpagina's en camerabeeld staan niet in een schermafdruk. Er staat een vak met een naam in de plaats.
+- Voor muziek en televisie in je zaak heb je in België meestal een licentie van Unisono nodig.
+- Nog niet op een echte Raspberry Pi getest: camera's, decoders, geluid via HDMI, en een webpagina of stream die dagen blijft staan.
+
 ## 0.12: zelf ontwerpen (sprint 13)
 
 ### Nieuw

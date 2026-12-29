@@ -74,6 +74,16 @@ The page draws the apps itself, with `packages/app-views`. Their settings are in
 - A menu gets all its products with their normal prices, and the promotions. The page works out which promotion runs now, so a happy hour also starts without a connection. The products do not expire.
 - A clock follows the time of the server, in the time zone of the screen or in its own.
 
+## Web pages, live pictures and music
+The code is in `live.ts`, `hls.ts` and `music.ts` of `apps/player-renderer`, the reasons are in ADR-074 to ADR-078.
+
+- A web page runs in a sandbox. Before it is shown, the page asks for its address, because a browser does not tell when a frame shows an error. Without an answer, a playlist goes on with the next item.
+- A page that stays on the screen loads again after the chosen time, behind the old one. When that fails, the old one stays.
+- A stream or camera that stops for longer than a video may stand still is started again when it gets its next turn.
+- Music plays apart from what is on the screen, and goes on when the next content has the same. A radio that stops is tried again after 5 seconds, and then less and less often, up to every minute.
+- `music` in the manifest has the files of each app with own music. They are downloaded and checked like all files.
+- `install.sh` puts `chromium-policy.json` in `/etc/chromium/policies/managed`. It closes the local network, files, downloads and permissions, and allows a camera only for our own page.
+
 ## Designs
 A layout can hold texts and shapes, which the page draws itself with `packages/app-views` (ADR-067). They are not files, so they are not in the playback log.
 
@@ -147,16 +157,22 @@ Pass: `NRestarts` only goes up through what you did, memory after the first hour
 - A ticker beside a video: both must move evenly. Try the three speeds, on 1080p.
 - A menu with many products on a TV: can somebody at the counter read it, and does a happy hour start on time?
 - Fade and slide between two videos, and a layout with several videos in a playlist: is it smooth, and does memory stay level overnight?
+- A web page, a stream and a webcam, each for a night: does memory stay level, and does the picture come back after the network was away?
+- A webcam and an HDMI stick, with sound, also when it is pulled out and put back.
+- Own music and radio over HDMI, with a video and an advertisement on the screen: only the music is heard.
+- A web page with `http://192.168.1.1` or `http://127.0.0.1:8750` in it: both must stay closed (`chromium-policy.json`).
 - 4K HEVC only when it is needed. The media library refuses it now (ADR-023).
 
 ## Known limits
 - Apps need software 0.9. Older players skip them, and leave their zone in a layout empty. A menu needs 0.10.
+- Web pages, streams, cameras and music need 0.13. Older players skip them and stay silent. Except for own music, they need a connection.
+- The sound of a web page cannot be switched off, and the volume does not count for it.
 - Texts and shapes in a layout need 0.12. Older players leave them out and show the rest.
 - Items with conditions, nested playlists and layouts, tags, shuffle and transitions need 0.11. Older players skip those items, or play in the normal order without a transition. Takeovers and monthly or yearly schedules work on all of them.
 - Without a connection, a menu shows the prices and sold out dishes of the last contact.
 - Apps are not in the playback log and not in reports.
 - A manifest becomes active as a whole. An emergency message therefore waits until large new content of another schedule has arrived.
-- Sound comes only from a playlist that fills the screen. Zones of a layout are silent.
+- Videos have sound only in a playlist that fills the screen, and without background music. In a zone, only a stream or camera can have sound.
 - A screenshot is drawn by the page itself. It does not show whether the television is on (ADR-038).
 - Without a connection, an advertisement that was withdrawn plays on until the connection returns or the booking ends.
 - HDMI-CEC and updating the player from the dashboard do not exist yet.
