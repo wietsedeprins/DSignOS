@@ -220,3 +220,26 @@ Players of 0.9 refuse an answer with an unknown type of data as a whole. New typ
 ## ADR-061 — Reading Excel in the browser, with our own code
 Decision: the browser reads the file and sends only products to the API, which checks them like any other input. No file of a customer is opened on the server. An `.xlsx` is a zip with XML, and we need only the text and numbers of the first sheet, so about 200 lines with `DecompressionStream` and `DOMParser` do it. The known libraries are large, or no longer publish on npm. There is a limit on the unpacked size. The old `.xls` and files with a password are refused with an explanation.
 Importing adds and changes, and never deletes. An empty cell changes nothing. A row with an unknown allergen or a price that is not clear is skipped and named, because guessing is dangerous there. The download is CSV, safe for formulas as in ADR-045, and can be imported again.
+
+## ADR-062 — What an item of a playlist can be, and when it plays
+Decision: an item is a file, an app, a place for an advertisement, another playlist, a layout or a tag. Each, except a place, can have days, hours and dates (`when`) and tags of screens. A file can have a `when` of its own, which counts wherever the file is used and at once, like the settings of an app. All limits must agree. They follow the clock of the screen, and hours that end before they start go on until the next day, as for promotions (ADR-060).
+A playlist cannot contain itself, directly or through others. A layout can be in a playlist, but not in a playlist that is in a zone: a device could not show layouts within layouts. The API checks this against drafts and published versions together, under a lock per customer, so that two people cannot make a circle at the same time. A nested playlist or layout must be published first, and follows its own newest published version.
+A nested playlist always plays completely. Playing a few of its items per turn is not included. When nothing in a playlist may play, the screen is dark; the editor warns when every item has a condition.
+Advertisements ignore the `when` of a file, because the booking has the agreed hours. This choice and the next four are made by Claude and await confirmation by the product owner.
+
+## ADR-063 — The server fills in tags, the screen looks at the clock
+Decision: the manifest is made per player, so the server already leaves out what is for other screens or is over, and replaces a tag by the files that have it now, by name, at most 200. A new file with that tag comes along without publishing, because somebody chose the tag and not the files. This is an exception to ADR-029.
+Hours and dates that can still come go to the player, and the page checks them every second. So they work without a connection. An image, app or layout stops when its hours are over; a video plays to its end.
+Players of 0.10 must not play something at a wrong time. Everything they do not know is therefore in separate lists (`more`, `limitedZones`), as for apps in ADR-055: an older player skips it and plays the rest.
+
+## ADR-064 — Shuffle and transitions
+Decision: a shuffled playlist plays every item once per round, in a new order, and does not begin with what came last. Places for advertisements stay where they are, because an advertiser booked a place. A nested playlist keeps its own order and stays together.
+A transition (fade or slide, 0.6 seconds) belongs to the outer playlist and also holds within nested ones. The time of an item starts after the transition, so the report never counts a play that was half visible. It uses the animations of the browser, without a dependency.
+
+## ADR-065 — Taking over screens
+Decision: a takeover is a schedule with its own level, between an emergency and what is planned. Everybody who may plan may use it, and it starts now, for a time or until somebody stops it. It cannot repeat. An emergency stays for real emergencies, with fewer people who may send it.
+To a player it is a normal schedule with a priority that nobody can choose, so older players follow it too. It also comes through on a screen that was put back to an earlier version, because somebody asks for it on purpose.
+
+## ADR-066 — Every month and every year
+Decision: a schedule can repeat on a day of the month, on the first to fourth or the last of a weekday, or on a date of the year. In a month without a 31st, the last day counts; 29 February becomes the 28th. One occurrence can take 28 days in a month and 365 days in a year, so occurrences never overlap.
+Players only know once and every week. The API writes these occurrences out for 14 months, so older players follow them as well. A screen that has no connection for longer than that misses them.
