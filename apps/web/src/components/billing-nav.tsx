@@ -14,6 +14,7 @@ export function BillingNav() {
     <nav aria-label="Facturatie" className="subnav">
       {link('/facturatie', 'Facturen')}
       {link('/facturatie/plannen', 'Abonnementen')}
+      {link('/facturatie/ai', 'AI-verbruik')}
     </nav>
   );
 }

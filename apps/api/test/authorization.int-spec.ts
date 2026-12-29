@@ -123,6 +123,7 @@ async function furnished(harness: Harness) {
       ...{ subtotalCents: 1, vatCents: 0, totalCents: 1 },
     },
   });
+  const key = await make('/api-keys', { name: 'K', access: 'operate', days: 30 });
   /** The id in an address, by what comes before it. */
   const ids: Record<string, string | undefined> = {
     members: colleague.account.id,
@@ -145,6 +146,7 @@ async function furnished(harness: Harness) {
     creatives: creatives[0]?.id,
     bookings: bookings[0]?.id,
     invoices: invoice.id,
+    'api-keys': key.id,
   };
   return {
     tenantId,

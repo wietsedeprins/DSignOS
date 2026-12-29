@@ -151,6 +151,8 @@ services:
       MANIFEST_SIGNING_SECRET: ${MANIFEST_SIGNING_SECRET:?Run pnpm env:init first}
       MFA_SECRET_KEY: ${MFA_SECRET_KEY:?Run pnpm env:init first}
       PEXELS_API_KEY: ${PEXELS_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_MONTHLY_REQUESTS: ${AI_MONTHLY_REQUESTS:-200}
       TRUSTED_PROXIES: 1
     depends_on:
       migrate: { condition: service_completed_successfully }

@@ -316,3 +316,21 @@ On one computer, two players changed within a few milliseconds of each other in 
 ## ADR-083 — A video wall is a window on a larger page
 Decision: a wall is a group in sync, of up to 8 by 8 screens of the same size and direction. Each player draws the whole picture as large as the wall and shows its own part. The customer fills in the width of one picture and the distance between two, so a line goes on straight behind the edges. No special file is needed: every video and layout works. The price is that each player reads the whole video, and that a picture is enlarged: a wall of 2 by 2 with a 1080p video shows no more detail than one screen.
 A wall ignores touch, buttons and sensors, because each screen would do something else.
+
+## ADR-084 — Claude for the help with layouts and texts
+Decision: the API asks Claude Opus 5.6 of Anthropic, through the official package `@anthropic-ai/sdk` (Apache-2.0, maintained by the company itself). Everything about this company is in `apps/api/src/ai/claude.ts`, behind an interface of one function, so another provider means another file. Without `ANTHROPIC_API_KEY`, the dashboard shows nothing of it.
+The model costs $4 for a million tokens in and $20 out (checked on 2026-12-29). A layout takes about 4,000 tokens out, so roughly 5 to 15 cents; a short text is a cent or less. These are estimates and not measurements. An answer stops at 16,000 tokens, so a request never costs much more than 35 cents, and 200 of them at most about 70 dollars for a customer in a month. Each customer has 200 requests a month (`AI_MONTHLY_REQUESTS`), counted before the provider is asked, and ten a minute. A platform admin sees the use of every customer, without what they wrote.
+Anthropic keeps requests for this model for 30 days. When the model declines a harmless question, another model of Anthropic answers it (the `fallbacks` option).
+This choice and the next three are made by Claude and await confirmation by the product owner.
+
+## ADR-085 — AI proposes and a person decides
+Decision: nothing that the AI writes is saved or shown on a screen by itself. A layout is a proposal until somebody uses it, and then it is a draft like any other. A text is shown beside the old one. The answer of the model is data in a fixed shape, never HTML, and the server makes it right: everything on the canvas, letters that fit, colours that can be read, and only the apps and logo of this customer. When the numbers in a rewritten text differ from the original, the dashboard warns, because a wrong price is the worst mistake here.
+What a customer types goes to the model as data and apart from the instructions. It gets the description or texts, the colours of the house style, and the names of apps. It never gets the name of the customer or of a user.
+
+## ADR-086 — An assistant connects over MCP
+Decision: `POST /api/v1/mcp` speaks the Model Context Protocol, with the official package `@modelcontextprotocol/server` 2.6 (Apache-2.0). It serves clients of the version of 2026-07-28 and older ones, without sessions. The tools call the same services as the dashboard, so the same checks and the audit log apply. An assistant can look at screens, content, planning and products, and with a key that allows it: take over screens for a time, plan, switch a plan on or off, change a price, mark something sold out, and send a command to one screen.
+Emergency messages, members, advertisements, invoices and making or deleting content are left out: a misunderstanding there costs the most. A tool that changes something says so, and the assistant is told to ask first, but whether it does is up to the assistant.
+
+## ADR-087 — Keys instead of OAuth
+Decision: an owner or admin makes a key for each assistant, to look only or also to operate, for at most a year. This is the only part of sprint 16 that sprint 18 needs. The database holds a hash. A key never does more than the member who made it may do now: another role counts at once, and the key ends with the membership. It opens only the address for assistants and not the rest of the API. The audit log names the key next to the member. Support staff cannot make keys.
+An assistant must be able to send a fixed header. Some only know OAuth 2.1; they cannot connect yet. An assistant on the internet needs a public https address of the server.

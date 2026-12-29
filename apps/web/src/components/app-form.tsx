@@ -16,6 +16,7 @@ import {
 import { type ReactNode, useState } from 'react';
 import { type AppDraft, previewOf, type SettingsOf, toSaveApp } from '../lib/app-forms';
 import { FEED_PROBLEM_TEXTS } from '../lib/labels';
+import { TextHelp } from './ai';
 import { ApiForm } from './api-form';
 import { AppView } from './app-view';
 import { AlbumSettings, BrowsePreview, CatalogSettings } from './browse-settings';
@@ -251,6 +252,7 @@ function Settings({ app, set, draft, change }: SettingsProps) {
             maxLength={2_000}
             onChange={(body) => set({ body })}
           />
+          <TextHelp text={app.settings.body} maxLength={2_000} onUse={(body) => set({ body })} />
           <Choice
             label="Uitlijning"
             value={app.settings.align}
@@ -271,6 +273,11 @@ function Settings({ app, set, draft, change }: SettingsProps) {
             hint="Elk bericht op een nieuwe regel."
             value={app.settings.lines.join('\n')}
             onChange={(text) => set({ lines: text.split('\n') })}
+          />
+          <TextHelp
+            text={app.settings.lines.join('\n')}
+            maxLength={2_000}
+            onUse={(text) => set({ lines: text.split('\n') })}
           />
           <Choice
             label="Snelheid"

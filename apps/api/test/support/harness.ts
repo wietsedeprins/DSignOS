@@ -9,9 +9,10 @@ import type { Redis } from 'ioredis';
 import request, { type Test as SuperTest } from 'supertest';
 import type { App } from 'supertest/types.js';
 import { vi } from 'vitest';
+import { AI_PROVIDER, type AiProvider } from '../../src/ai/ai-provider.js';
 import { AppModule } from '../../src/app.module.js';
 import { DATABASE } from '../../src/database.js';
-import { apiEnvSchema } from '../../src/env.js';
+import { type ApiEnv, apiEnvSchema } from '../../src/env.js';
 import { configureRoutes } from '../../src/routes.js';
 
 export const PASSWORD = 'correct horse battery';
@@ -97,18 +98,26 @@ export class Harness {
   ) {}
 
   static async start(
-    options: { realMail?: boolean; invoiceProvider?: InvoiceProvider | null } = {},
+    options: {
+      realMail?: boolean;
+      invoiceProvider?: InvoiceProvider | null;
+      aiProvider?: AiProvider | null;
+      env?: Partial<ApiEnv>;
+    } = {},
   ): Promise<Harness> {
     const env = {
       ...parseEnv(apiEnvSchema, process.env),
       TRUSTED_PROXIES: 1,
       // Test files run side by side, and `stop` empties the queue.
       QUEUE_PREFIX: `test-${randomUUID()}`,
+      ...options.env,
     };
     const module = await Test.createTestingModule({ imports: [AppModule.forRoot(env)] })
       // Never the real one, whatever key a developer has.
       .overrideProvider(INVOICE_PROVIDER)
       .useValue(options.invoiceProvider ?? null)
+      .overrideProvider(AI_PROVIDER)
+      .useValue(options.aiProvider ?? null)
       .compile();
     const app = module.createNestApplication<INestApplication<App>>();
     configureHttp(app);

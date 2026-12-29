@@ -1,13 +1,14 @@
-import type {
-  Brand,
-  BuiltInFont,
-  Font,
-  Media,
-  ShapeElement,
-  TextElement,
-  Zone,
+import {
+  type Brand,
+  type BuiltInFont,
+  type Font,
+  type Media,
+  readableOn,
+  type ShapeElement,
+  type TextElement,
+  type Zone,
 } from '@dsignos/contracts';
-import { readableOn, type Size } from './layouts';
+import type { Size } from './layouts';
 
 export const SECTORS = ['horeca', 'winkel', 'evenement', 'noodmelding'] as const;
 export type Sector = (typeof SECTORS)[number];

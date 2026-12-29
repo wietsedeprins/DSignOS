@@ -49,6 +49,8 @@
 | Playback events of advertisements | 2 years, as proof for the advertiser |
 | Invoices, with the name and address of the customer at that moment | Not removed automatically. Belgian law asks for years of retention: agree the period with the accountant |
 | Request logs (route, status, time, request id; no address or user) | As long as Docker keeps them. Set a limit, see PILOT.md |
+| Requests to the AI (customer, kind, model, tokens and time; no text) | Until the customer is deleted |
+| Keys for assistants (a hash, name, maker and last use) | Until they are revoked or the member leaves |
 | Prometheus | 30 days |
 | Backups | `BACKUP_KEEP_DAYS`, 30 days. Deleted data is in them until then |
 | Advertisers (name, VAT number, optional email address) | Until the customer deletes them |
@@ -56,6 +58,10 @@
 A web page, stream or radio on a screen comes straight from its maker, who sees the IP address of the location.
 
 Mollie receives the billing details of a customer and is a subprocessor for that. Name it in the DPA.
+
+With `ANTHROPIC_API_KEY`, Anthropic in the United States receives what a user asks the AI: the description or texts, the colours of the house style and the names of apps, without the name of the customer or user. It keeps requests for 30 days and is then a subprocessor. Name it in the DPA and the privacy notice, and check the terms for transfers outside the EU before customers use it. The dashboard says that texts go to Anthropic and asks not to enter personal data.
+
+An assistant that a customer connects reads names of screens, content, products and the planning. The customer chooses that assistant and its provider.
 
 With `PEXELS_API_KEY`, the dashboard shows thumbnails from Pexels, which then sees the IP address of the person who searches. The search itself goes through our server, without the name of the customer. Mention it in the privacy notice.
 

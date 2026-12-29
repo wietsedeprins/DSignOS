@@ -1,4 +1,6 @@
 import type {
+  AiLanguage,
+  ApiKeyAccess,
   Allergen,
   Discount,
   AppType,
@@ -644,3 +646,12 @@ export function toSlug(name: string): string {
     .slice(0, 63)
     .replace(/^-|-$/g, '');
 }
+
+export const AI_LANGUAGE_LABELS: Record<AiLanguage, string> = {
+  ...{ nl: 'Nederlands', fr: 'Frans', de: 'Duits', en: 'Engels', es: 'Spaans', it: 'Italiaans' },
+};
+
+export const API_KEY_ACCESS_LABELS: Record<ApiKeyAccess, string> = {
+  read: 'Alleen kijken',
+  operate: 'Kijken en bedienen',
+};

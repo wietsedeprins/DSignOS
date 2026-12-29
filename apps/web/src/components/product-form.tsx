@@ -11,6 +11,7 @@ import {
 import { useState } from 'react';
 import { ALLERGEN_LABELS } from '../lib/labels';
 import { amountText, parseAmount } from '../lib/prices';
+import { TextHelp } from './ai';
 import { ApiForm } from './api-form';
 import { MediaPicker } from './media-picker';
 
@@ -84,6 +85,7 @@ export function ProductForm({ categories, categoryId, product, onSave }: Props) 
           onChange={({ target }) => setDescription(target.value)}
         />
       </label>
+      <TextHelp text={description} maxLength={300} onUse={setDescription} />
       {product && (
         <label>
           Categorie

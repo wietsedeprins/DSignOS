@@ -8,6 +8,7 @@ import {
   type Media,
   mediaSchema,
   pageSchema,
+  readableOn,
   type SaveBrand,
 } from '@dsignos/contracts';
 import { useCallback, useEffect, useState } from 'react';
@@ -22,7 +23,6 @@ import { FontField } from '../../../../components/style-fields';
 import { useTenant } from '../../../../components/tenant';
 import { callApi } from '../../../../lib/api';
 import { MEDIA_STATUS_LABELS, REJECTION_TEXTS } from '../../../../lib/labels';
-import { readableOn } from '../../../../lib/layouts';
 
 const mediaPages = pageSchema(mediaSchema);
 const MAX_COLORS = 8;

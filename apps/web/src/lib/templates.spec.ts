@@ -1,6 +1,6 @@
-import { createLayoutSchema, isElement } from '@dsignos/contracts';
+import { contrast, createLayoutSchema, isElement, readableOn } from '@dsignos/contracts';
 import { describe, expect, it } from 'vitest';
-import { contrast, readableOn, sizeText, toSaveZones } from './layouts';
+import { sizeText, toSaveZones } from './layouts';
 import { TEMPLATES, toDesign } from './templates';
 
 const cases = TEMPLATES.flatMap((template) =>

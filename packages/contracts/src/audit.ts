@@ -7,6 +7,8 @@ export const auditEntrySchema = z.object({
   actorUserId: idSchema.nullable(),
   /** Filled in when a player did this itself. */
   actorPlayerId: idSchema.nullable(),
+  /** Filled in when `actorUserId` did not do this in the dashboard, but a key of theirs did. */
+  actorApiKeyId: idSchema.nullable(),
   action: z.string(),
   resourceType: z.string(),
   resourceId: idSchema.nullable(),

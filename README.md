@@ -88,6 +88,16 @@ Een schermindeling begint leeg, met een sjabloon van DSignOS of met een eigen sj
 - Eigenaars en beheerders kunnen een deel vastzetten: enkel de tekst of het beeld kan nog anders, of niets. De API controleert dat.
 - Een kant-en-klare noodmelding maak je onder **Planning**, bij **Noodmelding**. Versturen is een aparte stap.
 
+### Hulp van AI
+
+Zet `ANTHROPIC_API_KEY` in `deploy/.env`. Zonder sleutel toont het dashboard er niets van.
+
+- Bij een nieuwe schermindeling kun je beschrijven wat je wilt. Je krijgt een voorstel dat je eerst bekijkt.
+- Bij teksten staat **Hulp van AI**: verbeteren, inkorten of vertalen. Niets verandert voor je het overneemt.
+- Elke klant mag `AI_MONTHLY_REQUESTS` keer per maand iets vragen. Het verbruik staat bij **Facturatie**, onder **AI-verbruik**.
+
+Los daarvan kan een klant zijn eigen AI-assistent schermen laten bedienen. Een eigenaar of beheerder maakt daarvoor een sleutel bij **Koppelingen**. Het adres is `/api/v1/mcp` (Model Context Protocol). Daarvoor is geen sleutel van Anthropic nodig.
+
 ### Planning
 
 Media komt op een scherm via een afspeellijst of een schermindeling. Een schermindeling verdeelt het scherm in zones met media, een afspeellijst of een app.
