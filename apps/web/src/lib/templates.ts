@@ -80,6 +80,16 @@ const text = (name: string, box: Box, words: string, look: TextLook): Zone => ({
   },
 });
 
+/** About the width of a letter in the widest of our fonts, as a part of its height. */
+const LETTER = 0.64;
+
+/** Smaller when it would not fit on one line, also with a wide font of the customer. */
+const title = (name: string, box: Box, words: string, look: TextLook): Zone =>
+  text(name, box, words, {
+    ...look,
+    size: Math.min(look.size, Math.floor(box[2] / (words.length * LETTER))),
+  });
+
 const shape = (
   name: string,
   box: Box,
@@ -107,7 +117,7 @@ const HORECA: Template[] = [
       zones: [
         zone('Foto', [0, 0, 960, 1080], 'cover'),
         logo(style, [1560, 60, 280, 150]),
-        text('Titel', [1040, 230, 800, 160], 'Dagschotel', {
+        title('Titel', [1040, 230, 800, 160], 'Dagschotel', {
           ...{ font: style.heading, size: 130, bold, color: style.onPrimary },
         }),
         shape('Lijn', [1040, 410, 200, 10], style.accent),
@@ -115,7 +125,7 @@ const HORECA: Template[] = [
           ...{ font: style.body, size: 68, color: style.onPrimary, ...top },
         }),
         shape('Vlak achter de prijs', [1040, 800, 420, 160], style.accent, { radius: 80 }),
-        text('Prijs', [1040, 800, 420, 160], '€ 19,50', {
+        title('Prijs', [1040, 800, 420, 160], '€ 19,50', {
           ...{ font: style.heading, size: 88, bold, color: style.onAccent, ...center },
         }),
       ],
@@ -130,7 +140,7 @@ const HORECA: Template[] = [
       zones: [
         zone('Sfeerfoto', [0, 0, 600, 1080], 'cover'),
         shape('Lijn', [600, 0, 12, 1080], style.accent),
-        text('Titel', [680, 40, 860, 150], 'Onze kaart', {
+        title('Titel', [680, 40, 860, 150], 'Onze kaart', {
           ...{ font: style.heading, size: 110, bold, color: style.onPrimary },
         }),
         logo(style, [1600, 40, 260, 150]),
@@ -149,7 +159,7 @@ const HORECA: Template[] = [
           ...{ shape: 'ellipse', opacity: 25 },
         }),
         shape('Kleine cirkel', [60, 60, 300, 300], style.accent, { shape: 'ellipse', opacity: 25 }),
-        text('Titel', [60, height / 2 - 320, width - 120, 280], 'Happy hour', {
+        title('Titel', [60, height / 2 - 320, width - 120, 280], 'Happy hour', {
           ...{ font: style.heading, size: width > height ? 220 : 170, color: style.onPrimary },
           ...center,
         }),
@@ -159,7 +169,7 @@ const HORECA: Template[] = [
         shape('Vlak achter de uren', [width / 2 - 340, height / 2 + 210, 680, 150], style.accent, {
           radius: 75,
         }),
-        text('Uren', [width / 2 - 340, height / 2 + 210, 680, 150], 'van 17 tot 19 uur', {
+        title('Uren', [width / 2 - 340, height / 2 + 210, 680, 150], 'van 17 tot 19 uur', {
           ...{ font: style.body, size: 64, bold, color: style.onAccent, ...center },
         }),
         logo(style, [width / 2 - 200, 50, 400, 150]),
@@ -175,7 +185,7 @@ const HORECA: Template[] = [
       zones: [
         shape('Bovenkant', [0, 0, 1080, 560], style.accent),
         logo(style, [390, 60, 300, 150]),
-        text('Titel', [60, 230, 960, 170], 'Gratis wifi', {
+        title('Titel', [60, 230, 960, 170], 'Gratis wifi', {
           ...{ font: style.heading, size: 140, bold, color: style.onAccent, ...center },
         }),
         text('Uitleg', [60, 400, 960, 100], 'Scan de code met je telefoon', {
@@ -198,14 +208,14 @@ const RETAIL: Template[] = [
     parts: (style, { width, height }) => ({
       background: style.primary,
       zones: [
-        text('Boven', [60, height / 2 - 470, width - 120, 110], 'Alleen deze week', {
+        title('Boven', [60, height / 2 - 470, width - 120, 110], 'Alleen deze week', {
           ...{ font: style.body, size: 72, bold, color: style.onPrimary, ...center },
         }),
-        text('Korting', [40, height / 2 - 370, width - 80, 480], '-20%', {
+        title('Korting', [40, height / 2 - 370, width - 80, 480], '-20%', {
           ...{ font: style.heading, size: 480, color: style.onPrimary, ...center },
         }),
         shape('Balk', [0, height / 2 + 150, width, 170], style.accent),
-        text('Waarop', [40, height / 2 + 150, width - 80, 170], 'op alle winterjassen', {
+        title('Waarop', [40, height / 2 + 150, width - 80, 170], 'op alle winterjassen', {
           ...{ font: style.body, size: 84, bold, color: style.onAccent, ...center },
         }),
         text('Geldig', [60, height / 2 + 360, width - 120, 80], 'Geldig tot en met zaterdag', {
@@ -224,7 +234,7 @@ const RETAIL: Template[] = [
         zone('Foto', [0, 0, 1080, 1920], 'cover'),
         shape('Vlak', [0, 1420, 1080, 500], style.primary, { opacity: 85 }),
         shape('Lijn', [80, 1490, 160, 8], style.accent),
-        text('Titel', [80, 1520, 920, 160], 'Nieuwe collectie', {
+        title('Titel', [80, 1520, 920, 160], 'Nieuwe collectie', {
           ...{ font: style.heading, size: 108, bold, color: style.onPrimary },
         }),
         text('Uitleg', [80, 1690, 920, 140], 'Nu in de winkel', {
@@ -241,7 +251,7 @@ const RETAIL: Template[] = [
     parts: (style) => ({
       background: style.primary,
       zones: [
-        text('Titel', [80, 40, 1300, 140], 'In de kijker', {
+        title('Titel', [80, 40, 1300, 140], 'In de kijker', {
           ...{ font: style.heading, size: 96, bold, color: style.onPrimary },
         }),
         logo(style, [1560, 40, 280, 140]),
@@ -253,7 +263,7 @@ const RETAIL: Template[] = [
               ...{ font: style.body, size: 52, color: style.onPrimary },
             }),
             shape(`Vlak achter prijs ${nth}`, [x, 900, 300, 110], style.accent, { radius: 16 }),
-            text(`Prijs ${nth}`, [x, 900, 300, 110], '€ 24,95', {
+            title(`Prijs ${nth}`, [x, 900, 300, 110], '€ 24,95', {
               ...{ font: style.heading, size: 60, bold, color: style.onAccent, ...center },
             }),
           ];
@@ -269,7 +279,7 @@ const RETAIL: Template[] = [
       background: style.primary,
       zones: [
         logo(style, [340, 80, 400, 200]),
-        text('Titel', [60, 320, 960, 170], 'Openingsuren', {
+        title('Titel', [60, 320, 960, 170], 'Openingsuren', {
           ...{ font: style.heading, size: 130, bold, color: style.onPrimary, ...center },
         }),
         shape('Lijn', [440, 520, 200, 10], style.accent),
@@ -323,7 +333,7 @@ const EVENTS: Template[] = [
       background: style.primary,
       zones: [
         shape('Bovenkant', [0, 0, 1080, 360], style.accent),
-        text('Titel', [60, 90, 660, 180], 'Programma', {
+        title('Titel', [60, 90, 660, 180], 'Programma', {
           ...{ font: style.heading, size: 130, bold, color: style.onAccent },
         }),
         logo(style, [740, 90, 280, 180]),
@@ -342,7 +352,7 @@ const EVENTS: Template[] = [
       background: style.primary,
       zones: [
         shape('Pijl', [1140, 270, 680, 540], style.accent, { shape: 'arrow' }),
-        text('Waarheen', [100, 320, 980, 240], 'Zaal 1', {
+        title('Waarheen', [100, 320, 980, 240], 'Zaal 1', {
           ...{ font: style.heading, size: 210, bold, color: style.onPrimary },
         }),
         text('Uitleg', [100, 580, 980, 170], 'Onthaal en vestiaire', {
@@ -359,7 +369,7 @@ const EVENTS: Template[] = [
       background: style.primary,
       zones: [
         shape('Bovenkant', [0, 0, 1920, 220], style.accent),
-        text('Titel', [80, 40, 1760, 140], 'Met dank aan onze sponsors', {
+        title('Titel', [80, 40, 1760, 140], 'Met dank aan onze sponsors', {
           ...{ font: style.heading, size: 92, bold, color: style.onAccent, ...center },
         }),
         zone('Logo’s (afspeellijst)', [160, 280, 1600, 740]),
@@ -430,9 +440,9 @@ export const TEMPLATES: readonly Template[] = [...HORECA, ...RETAIL, ...EVENTS, 
 export type HouseStyle = Pick<Brand, 'colors' | 'logo' | 'headingFont' | 'bodyFont'>;
 
 function styleOf({ primary, accent, heading, body }: Look, brand: HouseStyle | null): Style {
-  const { colors = [], logo = null, headingFont = 'inter', bodyFont = 'inter' } = brand ?? {};
+  const { colors = [], logo = null, headingFont = 'montserrat', bodyFont = 'inter' } = brand ?? {};
   // Nobody has chosen a font while both are what they were at first.
-  const hasFonts = headingFont !== 'inter' || bodyFont !== 'inter';
+  const hasFonts = headingFont !== 'montserrat' || bodyFont !== 'inter';
   const main = colors[0] ?? primary;
   // The second colour of a template might not go with the first one of the customer.
   const second = colors[1] ?? (colors[0] === undefined ? accent : readableOn(main));

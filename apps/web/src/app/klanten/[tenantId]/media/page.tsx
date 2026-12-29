@@ -280,7 +280,7 @@ function PlaylistOfFolder({ folder }: { folder: MediaFolder | undefined }) {
   if (!folder) return null;
   const pages = Math.ceil(MAX_PLAYLIST_ITEMS / PAGE_SIZE);
   return (
-    <p>
+    <div className="actions">
       <ConfirmButton
         harmless
         label="Afspeellijst maken van deze map"
@@ -300,6 +300,6 @@ function PlaylistOfFolder({ folder }: { folder: MediaFolder | undefined }) {
           router.push(`/klanten/${tenant.id}/afspeellijsten/${id}`);
         }}
       />
-    </p>
+    </div>
   );
 }

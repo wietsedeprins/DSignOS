@@ -33,7 +33,7 @@ test('an editor uploads, finds, tags, archives and deletes media', async ({ page
   await chooser.setInputFiles(film);
   const menu = card(page, `Menu ${id}`);
   await expect(menu.locator('img')).toBeVisible();
-  await expect(menu.getByText('wordt gecontroleerd')).toBeHidden();
+  await expect(menu.getByText('wordt verwerkt')).toBeHidden();
   await expect(card(page, `Film ${id}`).getByText('0:02')).toBeVisible();
   await expect(card(page, `Film ${id}`).locator('img')).toBeVisible();
 
@@ -94,11 +94,11 @@ test('says what is wrong with a file', async ({ page }) => {
   const uploads = page.getByRole('list', { name: 'Uploads' });
 
   await chooser.setInputFiles({
-    name: 'logo.svg',
-    mimeType: 'image/svg+xml',
-    buffer: Buffer.from('<svg/>'),
+    name: 'spel.exe',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from('MZ'),
   });
-  await expect(uploads.getByRole('alert')).toHaveText(/Alleen JPEG, PNG, WebP en MP4/);
+  await expect(uploads.getByRole('alert')).toHaveText(/Dit soort bestand/);
   await uploads.getByRole('button', { name: 'Sluiten' }).click();
 
   // Poses as a picture. Only the contents give it away.
@@ -106,7 +106,7 @@ test('says what is wrong with a file', async ({ page }) => {
   await chooser.setInputFiles(fake);
   await expect(card(page, `Vals ${id}`).getByText('geweigerd')).toBeVisible();
   await card(page, `Vals ${id}`).getByRole('link').click();
-  await expect(page.getByText('Dit is geen JPEG-, PNG-, WebP- of MP4-bestand')).toBeVisible();
+  await expect(page.getByText('Dit soort bestand kan DSignOS niet lezen')).toBeVisible();
   await deleteMedia(page);
 
   const buffer = png();

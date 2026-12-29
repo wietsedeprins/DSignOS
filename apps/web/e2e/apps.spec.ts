@@ -109,7 +109,7 @@ test('a screen shows apps, follows a change without publishing, and goes on offl
       { appId: agendaId, durationMs: 60_000 },
       { appId: textId, durationMs: 60_000 },
     ]);
-    const layout = await make('/layouts', { name: `Raam ${id}`, orientation: 'landscape' });
+    const layout = await make('/layouts', { name: `Raam ${id}`, width: 1920, height: 1080 });
     const zone = { x: 0, width: 1920, fit: 'contain' };
     await api.send('PATCH', `/layouts/${layout}`, {
       zones: [

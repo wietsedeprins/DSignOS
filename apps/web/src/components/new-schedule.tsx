@@ -18,7 +18,7 @@ export function NewSchedule({ title, level }: { title: string; level: ScheduleLe
     return <p role="alert">Je rol laat dit niet toe.</p>;
   }
   return (
-    <div className="narrow">
+    <>
       <p>
         <Link href={list}>Terug naar planning</Link>
       </p>
@@ -26,16 +26,18 @@ export function NewSchedule({ title, level }: { title: string; level: ScheduleLe
       {level === 'emergency' && can('content:manage') && (
         <EmergencyTemplates chosen={message} onChoose={setMessage} />
       )}
-      <ScheduleForm
-        // Another message starts the form again, with that message filled in.
-        key={message?.content.id}
-        level={level}
-        {...(message && { start: message })}
-        onSave={async (body) => {
-          await callApi('/schedules', 'POST', body, tenant.id);
-          router.push(list);
-        }}
-      />
-    </div>
+      <div className="narrow">
+        <ScheduleForm
+          // Another message starts the form again, with that message filled in.
+          key={message?.content.id}
+          level={level}
+          {...(message && { start: message })}
+          onSave={async (body) => {
+            await callApi('/schedules', 'POST', body, tenant.id);
+            router.push(list);
+          }}
+        />
+      </div>
+    </>
   );
 }
