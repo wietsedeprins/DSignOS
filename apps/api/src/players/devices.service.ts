@@ -20,6 +20,7 @@ import { DATABASE } from '../database.js';
 import type { PlayerContext } from '../identity/access.js';
 import { type Limit, RateLimiter } from '../identity/rate-limiter.js';
 import { createToken, hashToken, HOUR, inFuture, MINUTE } from '../identity/tokens.js';
+import { ManifestsService } from './manifests.service.js';
 import { createPairingCode, formatPairingCode } from './pairing-code.js';
 import { PlayerCredentials, ROTATE_AFTER } from './player-credentials.js';
 
@@ -42,6 +43,7 @@ export class DevicesService {
     private readonly credentials: PlayerCredentials,
     private readonly limiter: RateLimiter,
     private readonly audit: AuditService,
+    private readonly manifests: ManifestsService,
   ) {}
 
   /** Gives a device a code to show. Its credential opens nothing until the code is entered. */
@@ -57,6 +59,7 @@ export class DevicesService {
       code: formatPairingCode(code),
       credential: token,
       expiresInSeconds: OFFER_TTL / 1000,
+      manifestKey: this.manifests.publicKey,
     };
   }
 

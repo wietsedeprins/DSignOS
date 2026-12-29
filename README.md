@@ -2,21 +2,24 @@
 
 Eigen multi-tenant platform voor digitale schermen in horeca, winkels en evenementen, met offline afspelen op Raspberry Pi en geboekte advertenties met proof-of-play.
 
-De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2), de mediabibliotheek (sprint 3) en afspeellijsten, schermindelingen en planning (sprint 4). De software voor de Raspberry Pi en advertenties volgen in de sprints onder `prompts/`.
+De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2), de mediabibliotheek (sprint 3), afspeellijsten, schermindelingen en planning (sprint 4) en de software voor de Raspberry Pi (sprint 5). Advertenties en facturatie volgen in de sprints onder `prompts/`.
 
 ## Wat er staat
 
-| Map                   | Inhoud                                                                                                |
-| --------------------- | ----------------------------------------------------------------------------------------------------- |
-| `apps/web`            | Dashboard (Next.js). Inloggen en klanten, leden, locaties, players, media en planning beheren.        |
-| `apps/api`            | REST API (NestJS). De OpenAPI-beschrijving staat in `openapi.json`.                                   |
-| `apps/worker`         | Achtergrondtaken (NestJS, BullMQ). Controleert uploads en maakt miniaturen.                           |
-| `packages/contracts`  | Gedeelde API-schema's (zod) voor web, API en worker.                                                  |
-| `packages/scheduling` | Bepaalt wat wanneer speelt: tijdzones, herhaling en voorrang.                                         |
-| `packages/server-kit` | Gedeelde serverbouwstenen: configuratie, verbindingen, health, foutformaat.                           |
-| `deploy`              | Docker Compose, Caddy en het configuratievoorbeeld.                                                   |
-| `database`            | Prisma-schema, SQL-migraties en databaseclient. `schema.sql` is enkel het ontwerp uit het masterplan. |
-| `docs`, `CLAUDE.md`   | Architectuur, beslissingen en werkafspraken.                                                          |
+| Map                        | Inhoud                                                                                                |
+| -------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `apps/web`                 | Dashboard (Next.js). Inloggen en klanten, leden, locaties, players, media en planning beheren.        |
+| `apps/api`                 | REST API (NestJS). De OpenAPI-beschrijving staat in `openapi.json`.                                   |
+| `apps/worker`              | Achtergrondtaken (NestJS, BullMQ). Controleert uploads en maakt miniaturen.                           |
+| `apps/player-agent`        | Programma op de Raspberry Pi: koppelen, downloaden, plannen en terugmelden.                           |
+| `apps/player-renderer`     | De pagina die het scherm vult.                                                                        |
+| `packages/player-protocol` | Het ondertekende afspeelplan (manifest) tussen API en player.                                         |
+| `packages/contracts`       | Gedeelde API-schema's (zod) voor web, API en worker.                                                  |
+| `packages/scheduling`      | Bepaalt wat wanneer speelt: tijdzones, herhaling en voorrang.                                         |
+| `packages/server-kit`      | Gedeelde serverbouwstenen: configuratie, verbindingen, health, foutformaat.                           |
+| `deploy`                   | Docker Compose, Caddy en het configuratievoorbeeld.                                                   |
+| `database`                 | Prisma-schema, SQL-migraties en databaseclient. `schema.sql` is enkel het ontwerp uit het masterplan. |
+| `docs`, `CLAUDE.md`        | Architectuur, beslissingen en werkafspraken.                                                          |
 
 ## Lokaal starten
 
@@ -43,15 +46,24 @@ pnpm dev          # web, API en worker, met automatisch herladen
 
 `pnpm infra:down` stopt alles en bewaart de gegevens. Is een poort al bezet, pas dan in `deploy/.env` zowel de `*_HOST_PORT` als de bijbehorende URL aan.
 
-### Een player nabootsen
+### Een player zonder Raspberry Pi
 
-Start een testplayer, maak in het dashboard een player en geef daar de code in die de testplayer toont:
+Dit start de echte playersoftware op je eigen computer, met een browservenster als scherm:
 
 ```bash
-pnpm player:test
+pnpm player:dev                          # met je lokale DSignOS
+pnpm player:dev https://jouw-adres:8444  # met een andere server
 ```
 
-Die meldt zich elke 30 seconden met verzonnen metingen en bevestigt opdrachten zonder ze uit te voeren. De echte software voor de Raspberry Pi komt in sprint 5.
+Open <http://127.0.0.1:8750>, maak in het dashboard een player en geef daar de code in die in het venster staat. Zet daarna een afspeellijst klaar als standaardinhoud of in de planning. Stop de API en je ziet dat de inhoud blijft spelen. De player onthoudt alles in `.player/`; verwijder die map om opnieuw te beginnen.
+
+Heeft de server een certificaat dat hij zelf ondertekent, zet dan `NODE_EXTRA_CA_CERTS=/pad/naar/root.crt` voor de opdracht.
+
+`pnpm player:test` is een kleinere nabootsing die alleen metingen stuurt en niets afspeelt.
+
+### Een echte Raspberry Pi
+
+Zie [docs/PLAYER_INSTALLATIE.md](docs/PLAYER_INSTALLATIE.md). De techniek en de tests op hardware staan in [docs/PLAYER.md](docs/PLAYER.md).
 
 ### Media
 
@@ -134,7 +146,10 @@ De oorzaak van een fout staat in de log en niet in het antwoord. Caddy maakt de 
 
 ## Bekende beperkingen
 
-- Er is nog geen software voor de Raspberry Pi. Je kunt alles plannen, maar er speelt nog niets op een echt scherm. Een schermafdruk vragen kan via de API, maar het dashboard toont dat pas in sprint 6.
+- De playersoftware is nog niet op een echte Raspberry Pi getest, alleen op een nagebootste. Voer eerst de tests uit `docs/PLAYER.md` uit.
+- Een schermafdruk maken kan de player nog niet, en het dashboard toont nog niet welke inhoud op welke player staat. Dat is sprint 6.
+- Een player bijwerken gaat met de hand: het installatiescript opnieuw uitvoeren.
+- Verandert `MANIFEST_SIGNING_SECRET`, dan moet elke player opnieuw gekoppeld worden.
 - Deze stack is voor ontwikkeling. Productie vraagt nog back-ups, monitoring, geheimenbeheer en beheerde S3-opslag.
 - Het auditlog van een klant lees je nog enkel via de API. Een klant opschorten of afsluiten kan nog niet.
 - Tweestapsverificatie voor platformbeheerders ontbreekt nog. `docs/SECURITY_GDPR.md` vraagt die voor productie.

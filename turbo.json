@@ -10,7 +10,13 @@
     "test:integration": { "dependsOn": ["^build"], "cache": false },
     "@dsignos/database#test:integration": { "dependsOn": ["build"], "cache": false },
     "test:e2e": {
-      "dependsOn": ["^build", "@dsignos/api#build", "@dsignos/worker#build"],
+      "dependsOn": [
+        "^build",
+        "@dsignos/api#build",
+        "@dsignos/worker#build",
+        "@dsignos/player-agent#build",
+        "@dsignos/player-renderer#build"
+      ],
       "cache": false,
       "passThroughEnv": ["CI", "PLAYWRIGHT_*"]
     },

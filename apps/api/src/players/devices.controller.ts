@@ -9,27 +9,63 @@ import {
   heartbeatSchema,
   type PairingOffer,
   pairingOfferSchema,
+  type PlaybackBatch,
+  playbackBatchSchema,
+  type PlaybackReceipt,
+  playbackReceiptSchema,
 } from '@dsignos/contracts';
+import {
+  MAX_MANIFEST_VERSION,
+  type ManifestReply,
+  manifestReplySchema,
+} from '@dsignos/player-protocol';
 import { Public, toOpenApiSchema } from '@dsignos/server-kit';
-import { Body, Controller, HttpCode, HttpStatus, Ip, Param, Post } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Ip,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import {
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiHeader,
   ApiNoContentResponse,
   ApiOkResponse,
+  ApiQuery,
   ApiTags,
   ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
+import { z } from 'zod';
 import { CurrentPlayer, type PlayerContext, RequirePlayer } from '../identity/access.js';
 import { ApiZodBody, idPipe, ZodPipe } from '../validation.js';
 import { DevicesService } from './devices.service.js';
+import { ManifestsService } from './manifests.service.js';
+import { PlaybackService } from './playback.service.js';
+
+const IDEMPOTENCY_HEADER = 'Idempotency-Key';
+
+const manifestQuerySchema = z.strictObject({
+  have: z.coerce.number().int().min(1).max(MAX_MANIFEST_VERSION).optional(),
+});
 
 /** Endpoints for the player software. The dashboard does not use these. */
 @ApiTags('player software')
 @Controller('players')
 @RequirePlayer()
 export class DevicesController {
-  constructor(private readonly devices: DevicesService) {}
+  constructor(
+    private readonly devices: DevicesService,
+    private readonly manifests: ManifestsService,
+    private readonly playback: PlaybackService,
+  ) {}
 
   @Post('pairing-codes')
   @Public()
@@ -58,6 +94,43 @@ export class DevicesController {
     return this.devices.heartbeat(player, body);
   }
 
+  @Get('manifest')
+  @ApiQuery({
+    name: 'have',
+    required: false,
+    description: 'The version that the player shows. Leave it out to get the manifest anyway.',
+    schema: { type: 'integer', minimum: 1, maximum: MAX_MANIFEST_VERSION },
+  })
+  @ApiOkResponse({
+    description:
+      'What this player shows, now and later. Check the signature, get every file, and only then switch over.',
+    schema: toOpenApiSchema(manifestReplySchema),
+  })
+  manifest(
+    @CurrentPlayer() player: PlayerContext,
+    @Query(new ZodPipe(manifestQuerySchema)) { have }: z.infer<typeof manifestQuerySchema>,
+  ): Promise<ManifestReply> {
+    return this.manifests.forPlayer(player, have);
+  }
+
+  @Post('events/playback')
+  @HttpCode(HttpStatus.OK)
+  @ApiHeader({
+    name: IDEMPOTENCY_HEADER,
+    required: true,
+    description: 'A new UUID for every batch. Events are counted once by their own eventId.',
+    schema: { type: 'string', format: 'uuid' },
+  })
+  @ApiZodBody(playbackBatchSchema)
+  @ApiOkResponse({ schema: toOpenApiSchema(playbackReceiptSchema) })
+  storePlayback(
+    @CurrentPlayer() player: PlayerContext,
+    @Headers(IDEMPOTENCY_HEADER) key: string | undefined,
+    @Body(new ZodPipe(playbackBatchSchema)) body: PlaybackBatch,
+  ): Promise<PlaybackReceipt> {
+    return this.playback.store(player, requireKey(key), body);
+  }
+
   @Post('credential')
   @ApiCreatedResponse({
     description: 'A new credential. The current one works until the new one is used.',
@@ -79,4 +152,10 @@ export class DevicesController {
   ): Promise<void> {
     await this.devices.acknowledge(player, id, body);
   }
+}
+
+function requireKey(value: string | undefined): string {
+  const key = z.uuid().safeParse(value);
+  if (key.success) return key.data;
+  throw new BadRequestException(`The ${IDEMPOTENCY_HEADER} header must hold a UUID.`);
 }

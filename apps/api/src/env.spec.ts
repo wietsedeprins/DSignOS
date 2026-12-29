@@ -13,6 +13,7 @@ const valid = {
   WEB_ORIGIN: 'https://app.example.com/',
   SMTP_URL: 'smtps://mail.example.com',
   MAIL_FROM: 'no-reply@example.com',
+  MANIFEST_SIGNING_SECRET: 'x'.repeat(32),
 };
 
 it('reduces WEB_ORIGIN to the form that browsers send', () => {

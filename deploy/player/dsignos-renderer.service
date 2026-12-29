@@ -1,0 +1,50 @@
+[Unit]
+Description=DSignOS screen (Chromium)
+Documentation=https://github.com/wietsedeprins/DSignOS/blob/main/docs/PLAYER.md
+Wants=dsignos-agent.service
+After=dsignos-agent.service systemd-user-sessions.service systemd-logind.service dbus.socket
+# Both want the first console.
+Conflicts=getty@tty1.service
+After=getty@tty1.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+# Another user than the agent, so the browser cannot read the credential of the player.
+User=dsignos-screen
+Group=dsignos-screen
+SupplementaryGroups=video render input audio
+EnvironmentFile=/etc/dsignos/player.env
+ExecStart=/opt/dsignos/node/bin/node /opt/dsignos/agent/kiosk.mjs
+# The login session keeps the browser outside the reach of systemd. When the launcher itself is
+# killed, a browser that stays behind would hold on to the screen.
+ExecStopPost=-/usr/bin/pkill -KILL -u dsignos-screen -f "^cage |chrom"
+Restart=always
+RestartSec=3
+TimeoutStopSec=15
+# The profile of the browser lives in memory and starts clean every time.
+RuntimeDirectory=dsignos-screen
+RuntimeDirectoryMode=0700
+
+# A login session on the console gives access to the screen without root.
+PAMName=dsignos-screen
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+# The login session has its own unit in the journal. This name finds the lines anyway.
+SyslogIdentifier=dsignos-renderer
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+# Not RestrictNamespaces: the sandbox of Chromium needs them.
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,47 @@
+[Unit]
+Description=DSignOS player agent
+Documentation=https://github.com/wietsedeprins/DSignOS/blob/main/docs/PLAYER.md
+After=network.target
+# A screen must keep trying, however often it goes wrong.
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+# systemd-notify is a separate process.
+NotifyAccess=all
+WatchdogSec=90
+User=dsignos-agent
+Group=dsignos-agent
+EnvironmentFile=/etc/dsignos/player.env
+Environment=NODE_ENV=production DSIGNOS_ALLOW_REBOOT=1
+ExecStart=/opt/dsignos/node/bin/node --disable-warning=ExperimentalWarning /opt/dsignos/agent/agent.mjs
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+StateDirectory=dsignos
+StateDirectoryMode=0700
+UMask=0077
+SyslogIdentifier=dsignos-agent
+MemoryMax=512M
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

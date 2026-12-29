@@ -1,0 +1,10 @@
+// Lets the player agent restart the device, and nothing else.
+polkit.addRule(function (action, subject) {
+  if (
+    subject.user === 'dsignos-agent' &&
+    (action.id === 'org.freedesktop.login1.reboot' ||
+      action.id === 'org.freedesktop.login1.reboot-multiple-sessions')
+  ) {
+    return polkit.Result.YES;
+  }
+});

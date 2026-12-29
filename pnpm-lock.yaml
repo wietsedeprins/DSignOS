@@ -60,6 +60,9 @@ importers:
       '@dsignos/database':
         specifier: workspace:*
         version: link:../../database
+      '@dsignos/player-protocol':
+        specifier: workspace:*
+        version: link:../../packages/player-protocol
       '@dsignos/scheduling':
         specifier: workspace:*
         version: link:../../packages/scheduling
@@ -118,6 +121,30 @@ importers:
       supertest:
         specifier: ^7.3.2
         version: 7.3.2(supports-color@11.0.0)
+
+  apps/player-agent:
+    dependencies:
+      '@dsignos/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@dsignos/player-protocol':
+        specifier: workspace:*
+        version: link:../../packages/player-protocol
+      '@dsignos/scheduling':
+        specifier: workspace:*
+        version: link:../../packages/scheduling
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  apps/player-renderer:
+    dependencies:
+      '@dsignos/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@dsignos/player-protocol':
+        specifier: workspace:*
+        version: link:../../packages/player-protocol
 
   apps/web:
     dependencies:
@@ -229,6 +256,15 @@ importers:
 
   packages/contracts:
     dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  packages/player-protocol:
+    dependencies:
+      '@dsignos/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       zod:
         specifier: ^4.6.7
         version: 4.6.7

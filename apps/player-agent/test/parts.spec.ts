@@ -1,0 +1,185 @@
+import { randomUUID } from 'node:crypto';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import type { PlaybackEvent } from '@dsignos/contracts';
+import type { Manifest, ScreenState } from '@dsignos/player-protocol';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { readConfig } from '../src/config.js';
+import { Program } from '../src/program.js';
+import { parseRange, ScreenServer } from '../src/server.js';
+import { defaultInterface, wifiSignal } from '../src/telemetry.js';
+
+describe('configuration', () => {
+  it('needs https, except for this machine', () => {
+    const read = (server: string) => readConfig({ DSIGNOS_SERVER: server }).server;
+    expect(read('https://192.168.1.2:8444/')).toBe('https://192.168.1.2:8444');
+    expect(read('http://localhost:4000')).toBe('http://localhost:4000');
+    expect(() => read('http://192.168.1.2')).toThrow('https');
+    expect(() => readConfig({})).toThrow('DSIGNOS_SERVER');
+  });
+
+  it('never restarts a device unless that was switched on', () => {
+    expect(readConfig({ DSIGNOS_SERVER: 'https://a.test' }).allowReboot).toBe(false);
+  });
+});
+
+describe('program', () => {
+  const [lunch, always] = [randomUUID(), randomUUID()];
+  const [layoutId, playlistId] = [randomUUID(), randomUUID()];
+  const media = (letter: string) => ({
+    ...{ mediaId: randomUUID(), mimeType: 'video/mp4' as const, sha256: letter.repeat(64) },
+    ...{ sizeBytes: 1, width: 1, height: 1 },
+  });
+  const zone = { name: 'Zone', x: 0, y: 0, width: 100, height: 100, fit: 'cover' as const };
+  const manifest: Manifest = {
+    ...{ schemaVersion: 1, playerId: randomUUID(), version: 1 },
+    ...{ issuedAt: '2026-01-01T00:00:00.000Z', timezone: 'Europe/Brussels' },
+    program: [
+      {
+        ...{ id: always, level: 'fallback', priority: 1, createdAt: '2026-01-01T00:00:00.000Z' },
+        ...{ rule: null, content: { type: 'layout', id: layoutId } },
+      },
+      {
+        ...{ id: lunch, level: 'scheduled', priority: 2, createdAt: '2026-01-01T00:00:00.000Z' },
+        rule: {
+          timezone: 'Europe/Brussels',
+          // Half past eleven to two, in winter.
+          ...{ startsAt: '2026-01-05T10:30:00.000Z', endsAt: '2026-01-05T13:00:00.000Z' },
+          recurrence: { weekdays: [1, 2, 3, 4, 5], until: null },
+        },
+        content: { type: 'playlist', id: playlistId },
+      },
+    ],
+    playlists: {
+      [playlistId]: { schemaVersion: 1, items: [{ ...media('a'), durationMs: 5_000 }] },
+    },
+    layouts: {
+      [layoutId]: {
+        ...{ schemaVersion: 1, width: 1920, height: 1080, background: '#112233' },
+        zones: [
+          { ...zone, content: { type: 'media', media: media('b') } },
+          { ...zone, content: { type: 'playlist', playlistId } },
+          { ...zone, content: { type: 'app', app: 'clock' } },
+        ],
+      },
+    },
+  };
+  const typeAt = (time: string) => new Program(manifest).at(Date.parse(time))?.content.type;
+
+  it('follows the schedule offline, also when summer time begins', () => {
+    expect(typeAt('2026-01-06T10:29:59Z')).toBe('layout');
+    expect(typeAt('2026-01-06T10:30:00Z')).toBe('playlist');
+    expect(typeAt('2026-01-06T13:00:00Z')).toBe('layout');
+    // A Saturday.
+    expect(typeAt('2026-01-10T11:00:00Z')).toBe('layout');
+    // In summer, half past eleven is an hour earlier in UTC.
+    expect(typeAt('2026-07-01T09:30:00Z')).toBe('playlist');
+    expect(typeAt('2026-07-01T12:30:00Z')).toBe('layout');
+  });
+
+  it('turns a layout into zones, and gives only a full screen sound', () => {
+    const program = new Program(manifest);
+    const layout = program.at(Date.parse('2026-01-10T11:00:00Z'))?.content;
+    expect(layout?.canvas).toEqual({ width: 1920, height: 1080, background: '#112233' });
+    expect(layout?.zones.map(({ muted }) => muted)).toEqual([true, true, true]);
+    expect(layout?.zones.map(({ content }) => content)).toMatchObject([
+      { items: [{ kind: 'video', durationMs: null }] },
+      { items: [{ kind: 'video', durationMs: 5_000 }] },
+      { type: 'clock' },
+    ]);
+    const playlist = program.at(Date.parse('2026-01-06T11:00:00Z'))?.content;
+    expect(playlist).toMatchObject({ canvas: null, zones: [{ muted: false }] });
+  });
+
+  it('refuses a manifest that refers to something it does not hold', () => {
+    expect(() => new Program({ ...manifest, playlists: {} })).toThrow('does not hold');
+  });
+});
+
+describe('local server', () => {
+  let directory: string;
+  let server: ScreenServer;
+  let address: string;
+  const played: PlaybackEvent[] = [];
+  const state = { build: 'one' } as ScreenState;
+  const sha256 = 'c'.repeat(64);
+
+  beforeAll(async () => {
+    directory = await mkdtemp(path.join(os.tmpdir(), 'dsignos-'));
+    await writeFile(path.join(directory, 'index.html'), '<p>page</p>');
+    await writeFile(path.join(directory, 'video'), '0123456789');
+    await writeFile(path.join(directory, 'secret.db'), 'secret');
+    server = new ScreenServer(
+      {
+        state: () => state,
+        media: (id) =>
+          id === sha256 ? { file: path.join(directory, 'video'), mimeType: 'video/mp4' } : null,
+        pulse: () => undefined,
+        silence: () => null,
+        played: (event) => played.push(event),
+      },
+      directory,
+    );
+    address = await server.listen(0);
+  });
+  afterAll(async () => {
+    server.close();
+    await rm(directory, { recursive: true });
+  });
+
+  it('gives the page and nothing around it', async () => {
+    const page = await fetch(address);
+    expect(await page.text()).toBe('<p>page</p>');
+    expect(page.headers.get('content-security-policy')).toContain("default-src 'none'");
+    for (const other of ['/secret.db', '/..%2fsecret.db', '/none.js', '/media/x', '/api/none']) {
+      expect((await fetch(address + other)).status).toBe(404);
+    }
+  });
+
+  it('sends parts of a video', async () => {
+    const get = (range?: string) =>
+      fetch(`${address}/media/${sha256}`, { headers: range ? { Range: range } : {} });
+    const all = await get();
+    expect([all.status, all.headers.get('content-type')]).toEqual([200, 'video/mp4']);
+    expect(await all.text()).toBe('0123456789');
+    const part = await get('bytes=2-4');
+    expect([part.status, part.headers.get('content-range')]).toEqual([206, 'bytes 2-4/10']);
+    expect(await part.text()).toBe('234');
+    expect((await get('bytes=10-')).status).toBe(416);
+    expect(parseRange('bytes=-3', 10)).toEqual({ start: 7, end: 9 });
+    expect(parseRange('bytes=5-99', 10)).toEqual({ start: 5, end: 9 });
+  });
+
+  it('accepts events only in the right form', async () => {
+    const post = (body: string, type = 'application/json') =>
+      fetch(`${address}/api/playback`, {
+        method: 'POST',
+        headers: { 'Content-Type': type },
+        body,
+      }).then(({ status }) => status);
+    expect(await post('{}')).toBe(400);
+    expect(await post('nonsense')).toBe(400);
+    expect(await post('{}', 'text/plain')).toBe(415);
+    expect(await post(`"${'x'.repeat(100_000)}"`)).toBe(413);
+    expect(played).toEqual([]);
+  });
+
+  it('tells the page about a change', async () => {
+    const stream = await fetch(`${address}/api/events`);
+    const reader = stream.body?.pipeThrough(new TextDecoderStream()).getReader();
+    expect((await reader?.read())?.value).toContain('"build":"one"');
+    state.build = 'two';
+    server.refresh();
+    expect((await reader?.read())?.value).toContain('"build":"two"');
+    await reader?.cancel();
+  });
+});
+
+it('reads the network details of Linux', () => {
+  const routes = 'Iface\tDestination\tGateway\nwlan0\t0011A8C0\t0\nwlan0\t00000000\t0111A8C0\n';
+  expect(defaultInterface(routes)).toBe('wlan0');
+  expect(defaultInterface('')).toBeNull();
+  expect(wifiSignal(' face | status\n wlan0: 0000   56.  -54.  -256', 'wlan0')).toBe(80);
+  expect(wifiSignal('', 'eth0')).toBeUndefined();
+});

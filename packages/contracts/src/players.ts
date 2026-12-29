@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { idSchema, nameSchema } from './common.js';
+import { contentTypeSchema } from './content.js';
 
 // ---- Dashboard: managing players and groups -------------------------------------------------
 
@@ -102,6 +103,8 @@ export const pairingOfferSchema = z.object({
   credential: z.string(),
   /** A duration, because the clock of a new device may be wrong. */
   expiresInSeconds: z.number().int(),
+  /** The Ed25519 key that signs manifests, in base64. Accept only manifests signed with it. */
+  manifestKey: z.string(),
 });
 export type PairingOffer = z.infer<typeof pairingOfferSchema>;
 
@@ -147,6 +150,44 @@ export const commandResultSchema = z.strictObject({
   error: z.string().trim().min(1).max(200).optional(),
 });
 export type CommandResult = z.infer<typeof commandResultSchema>;
+
+/** One item that was on the screen, or that should have been. */
+export const playbackEventSchema = z
+  .object({
+    /** Made by the player. The same event can be sent again without being counted twice. */
+    eventId: idSchema,
+    manifestVersion: z.number().int().min(1).max(2_147_483_647),
+    /** The playlist or layout that was planned, and the media in it. */
+    contentType: contentTypeSchema,
+    contentId: idSchema,
+    mediaId: idSchema,
+    startedAt: z.iso.datetime(),
+    endedAt: z.iso.datetime(),
+    /** interrupted: other content took over before the end. */
+    result: z.enum(['completed', 'interrupted', 'error']),
+    errorCode: z
+      .string()
+      .regex(/^[a-z_]{1,50}$/)
+      .nullable(),
+  })
+  .refine(({ startedAt, endedAt }) => Date.parse(endedAt) >= Date.parse(startedAt), {
+    path: ['endedAt'],
+    message: 'The end must not be before the start',
+  });
+export type PlaybackEvent = z.infer<typeof playbackEventSchema>;
+
+export const MAX_EVENT_BATCH = 100;
+
+export const playbackBatchSchema = z.strictObject({
+  events: z.array(playbackEventSchema).min(1).max(MAX_EVENT_BATCH),
+});
+export type PlaybackBatch = z.infer<typeof playbackBatchSchema>;
+
+export const playbackReceiptSchema = z.object({
+  /** How many were new. The others had already arrived. */
+  stored: z.number().int(),
+});
+export type PlaybackReceipt = z.infer<typeof playbackReceiptSchema>;
 
 export const playerDetailSchema = playerSchema.extend({
   /** From the last heartbeat. */

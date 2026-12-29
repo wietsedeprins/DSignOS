@@ -15,6 +15,7 @@
   "dependencies": {
     "@dsignos/contracts": "workspace:*",
     "@dsignos/database": "workspace:*",
+    "@dsignos/player-protocol": "workspace:*",
     "@dsignos/scheduling": "workspace:*",
     "@dsignos/server-kit": "workspace:*",
     "@nestjs/common": "^12.7.6",

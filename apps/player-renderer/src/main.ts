@@ -1,0 +1,117 @@
+import type { PlaybackEvent } from '@dsignos/contracts';
+import type { Pulse, ScreenState } from '@dsignos/player-protocol';
+import { countFrames } from './media';
+import { Stage } from './stage';
+import './style.css';
+
+const PULSE_EVERY = 5_000;
+const RETRY_EVERY = 2_000;
+const MAX_WAITING = 1_000;
+
+const NOTICES = {
+  downloading: 'Inhoud wordt gedownload…',
+  nothing_planned: 'Dit scherm is gekoppeld. Er is nog niets gepland.',
+};
+
+const byId = (id: string): HTMLElement => {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`No element ${id}`);
+  return element;
+};
+const [screen, notice, pairing] = [byId('screen'), byId('notice'), byId('pairing')];
+
+let state: ScreenState | undefined;
+const now = () => Date.now() + (state?.clockOffsetMs ?? 0);
+
+const post = async (path: string, body: object): Promise<number> => {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return response.status;
+};
+
+// ---- Playback log. The agent stores it; here it waits only while the agent restarts. ----------
+
+const waiting: PlaybackEvent[] = [];
+let sending = false;
+
+async function sendEvents(): Promise<void> {
+  if (sending) return;
+  sending = true;
+  try {
+    for (let event = waiting[0]; event; event = waiting[0]) {
+      const status = await post('/api/playback', event);
+      // Refused for good. Anything else can go better later.
+      if (status >= 500) break;
+      waiting.shift();
+    }
+  } catch {
+    // The agent is restarting. The timer below tries again.
+  } finally {
+    sending = false;
+  }
+}
+
+const stage = new Stage(byId('stage'), {
+  now,
+  timezone: () => state?.timezone ?? 'Europe/Brussels',
+  report: (event) => {
+    waiting.push({ ...event, eventId: crypto.randomUUID(), manifestVersion: lastVersion });
+    if (waiting.length > MAX_WAITING) waiting.shift();
+    void sendEvents();
+  },
+});
+/** Of what is on the screen. The end of the last item is reported after the state has changed. */
+let lastVersion = 0;
+
+// ---- What the agent says ---------------------------------------------------------------------
+
+function apply(next: ScreenState): void {
+  if (state && state.build !== next.build) {
+    location.reload();
+    return;
+  }
+  state = next;
+  screen.style.setProperty('--rotation', `${next.rotation}deg`);
+  screen.classList.toggle('sideways', next.rotation % 180 !== 0);
+
+  stage.show(next.playing);
+  if (next.playing) lastVersion = next.playing.manifestVersion;
+
+  // Nothing about the state of the system over content that a customer has chosen.
+  const message = next.pairing || !next.notice ? '' : NOTICES[next.notice];
+  notice.textContent = message;
+  notice.hidden = message === '';
+  showPairing(next);
+}
+
+function showPairing({ pairing: wanted, playing }: ScreenState): void {
+  // Without a code there is nothing to do at the screen, so content stays undisturbed.
+  pairing.hidden = !wanted || (playing !== null && wanted.code === null);
+  if (!wanted || pairing.hidden) return;
+  pairing.classList.toggle('corner', playing !== null);
+  const line = (tag: string, text: string) =>
+    Object.assign(document.createElement(tag), { textContent: text });
+  if (wanted.code === null) {
+    pairing.replaceChildren(line('p', 'Geen verbinding met DSignOS. Controleer het netwerk.'));
+  } else if (playing) {
+    pairing.replaceChildren(line('p', 'Opnieuw koppelen'), line('strong', wanted.code));
+  } else {
+    pairing.replaceChildren(
+      line('p', 'Geef deze code in het dashboard in, bij de player van dit scherm.'),
+      line('strong', wanted.code),
+    );
+  }
+}
+
+// The browser connects again by itself when the agent restarts.
+new EventSource('/api/events').onmessage = ({ data }: MessageEvent<string>) =>
+  apply(JSON.parse(data) as ScreenState);
+
+setInterval(() => void sendEvents(), RETRY_EVERY);
+setInterval(() => {
+  const pulse: Pulse = { playing: stage.isPlaying, frames: countFrames() };
+  void post('/api/pulse', pulse).catch(() => undefined);
+}, PULSE_EVERY);

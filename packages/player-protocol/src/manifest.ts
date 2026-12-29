@@ -1,0 +1,85 @@
+import {
+  contentRefSchema,
+  idSchema,
+  layoutSnapshotSchema,
+  type MediaSnapshot,
+  playlistSnapshotSchema,
+  programLevelSchema,
+  recurrenceSchema,
+} from '@dsignos/contracts';
+import { z } from 'zod';
+
+/** Room to raise it when a restored back-up makes the API forget versions. */
+export const MAX_MANIFEST_VERSION = 1_000_000_000;
+
+/** One thing that may play, for `program` in @dsignos/scheduling. */
+const programEntrySchema = z.object({
+  id: idSchema,
+  level: programLevelSchema,
+  priority: z.number().int(),
+  createdAt: z.iso.datetime(),
+  /** Null when it is always available. */
+  rule: z
+    .object({
+      timezone: z.string(),
+      startsAt: z.iso.datetime(),
+      endsAt: z.iso.datetime().nullable(),
+      recurrence: recurrenceSchema.nullable(),
+    })
+    .nullable(),
+  content: contentRefSchema,
+});
+
+/** What the API freezes together for one player. */
+export const manifestContentSchema = z.object({
+  schemaVersion: z.literal(1),
+  playerId: idSchema,
+  /** For the clock on the screen. A schedule has its own. */
+  timezone: z.string(),
+  program: z.array(programEntrySchema),
+  /** Everything that the program refers to, by id. */
+  playlists: z.record(idSchema, playlistSnapshotSchema),
+  layouts: z.record(idSchema, layoutSnapshotSchema),
+});
+export type ManifestContent = z.infer<typeof manifestContentSchema>;
+
+export const manifestSchema = manifestContentSchema.extend({
+  /** Goes up with every change, so a player can refuse an old one. */
+  version: z.number().int().min(1).max(MAX_MANIFEST_VERSION),
+  issuedAt: z.iso.datetime(),
+});
+export type Manifest = z.infer<typeof manifestSchema>;
+
+/** The manifest travels as text, because the signature covers exactly these bytes. */
+export const signedManifestSchema = z.object({
+  payload: z.string(),
+  /** Ed25519, in base64. */
+  signature: z.string(),
+});
+export type SignedManifest = z.infer<typeof signedManifestSchema>;
+
+export const manifestReplySchema = z.object({
+  /** Null when the player already has the latest version. */
+  manifest: signedManifestSchema
+    .extend({
+      /**
+       * Where to get each file, by SHA-256. These addresses work for about a quarter of an hour.
+       * They need no signature: the manifest says what the files must contain.
+       */
+      downloads: z.record(z.string(), z.url()),
+    })
+    .nullable(),
+});
+export type ManifestReply = z.infer<typeof manifestReplySchema>;
+
+/** Every file that the manifest needs, once. */
+export function assetsOf({
+  playlists,
+  layouts,
+}: Pick<ManifestContent, 'playlists' | 'layouts'>): MediaSnapshot[] {
+  const inPlaylists = Object.values(playlists).flatMap(({ items }) => items);
+  const inLayouts = Object.values(layouts).flatMap(({ zones }) =>
+    zones.flatMap(({ content }) => (content.type === 'media' ? [content.media] : [])),
+  );
+  return [...new Map([...inPlaylists, ...inLayouts].map((it) => [it.sha256, it])).values()];
+}

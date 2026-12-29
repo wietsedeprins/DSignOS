@@ -96,3 +96,23 @@ Schedules have no draft: they apply when saved, and can be switched off. Only pu
 ## ADR-030 — Limits of the scheduler MVP
 Decision: only playlists and layouts can be planned; a single image is a playlist with one item. The only app for a zone is a clock. An emergency needs the permission `emergency:manage`, which owners and admins have and editors do not. Overlap is a warning and not an error, because ADR-027 always gives one answer.
 Sprint 4 added no external dependencies: the calendar and the layout editor are our own components.
+
+## ADR-031 — A manifest per player, signed with Ed25519
+Decision: sprint 6 lists the manifest builder, but a player cannot play without one, so its core was built in sprint 5. Status per player in the dashboard, rollback and screenshots stay in sprint 6.
+A manifest holds the whole plan of a player, not one timeline: all schedules and defaults that may apply, with the playlists and layouts frozen in it. The player decides offline with `@dsignos/scheduling` (ADR-027). The API signs the exact text, so there is no difference of opinion about how JSON is written. Download addresses are outside the signature, because they change and the manifest already says which hash a file must have.
+A new version is stored only when the content differs. The last 20 per player are kept. The version only goes up; after restoring a back-up it jumps past the version that the player reports.
+
+## ADR-032 — The signing key comes from one secret
+Decision: `MANIFEST_SIGNING_SECRET` in the environment of the API, from which the key is derived with HKDF. The player receives the public key while pairing and trusts only that one. This protects against somebody who can change answers or storage, not against somebody who has taken over the API itself. Changing the secret means pairing every player again. A key that can be replaced step by step, in a key management service, is needed before large numbers of players are in use.
+
+## ADR-033 — Playback events are a record of the past
+Decision: `playback_events` has the tenant, the player and the event id as its key, and no foreign keys to player or media: a report must stay correct after those are deleted. The device sends at most 100 at a time with an `Idempotency-Key`. An event is refused when it lies in the future; an old one is accepted, because a player can be offline for weeks. There is no retention period yet; sprint 7 decides that together with the reports. The table holds no personal data.
+
+## ADR-034 — Node.js with its own SQLite, in one file
+Decision: the agent runs on Node.js 24 and uses the built-in `node:sqlite`, bundled into one file. No package has to be compiled or installed on the device. Node calls this module a release candidate, so the installer pins one version of Node.js with its checksum. Sprint 5 added no external dependencies to the repository. The installer adds `cage` (MIT) and `chromium` (BSD) from Raspberry Pi OS.
+
+## ADR-035 — The browser is a separate service with its own user
+Decision: Chromium runs in `cage` as `dsignos-screen`, the agent as `dsignos-agent`. A fault in the browser therefore gives no access to the credential. The page only loads from the device itself, and its Content Security Policy allows no other address. Content is only images and video, never HTML from a customer.
+
+## ADR-036 — Playing on is more important than being up to date
+Decision: without a connection, without access, or with a manifest that cannot be used, the last good content keeps playing. After losing access, a new code appears in the corner instead of over the content. The consequence is that a stolen or revoked player keeps showing what it already has. When the device is paired as another player, the old content is removed.

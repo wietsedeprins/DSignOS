@@ -68,25 +68,23 @@ Start with 1080p H.264 and support 4K HEVC only after device-level tests.
 11. Agent sends heartbeat and playback logs; queues events offline.
 12. On new manifest, repeat download/verify/activate.
 
-## 7. Manifest contract (illustrative)
+## 7. Manifest contract
+The schema is in `packages/player-protocol/src/manifest.ts`, the reasons in ADR-031 and ADR-032.
 ```json
 {
   "schemaVersion": 1,
+  "version": 42,
+  "issuedAt": "2026-01-01T10:00:00.000Z",
   "playerId": "uuid",
-  "manifestVersion": 42,
-  "generatedAt": "2026-01-01T10:00:00Z",
   "timezone": "Europe/Brussels",
-  "activeScheduleId": "uuid",
-  "assets": [
-    {"id":"uuid","sha256":"...","sizeBytes":123456,"mimeType":"video/mp4","url":"short-lived-signed-url"}
+  "program": [
+    {"id": "uuid", "level": "schedule", "priority": 0, "createdAt": "...", "rule": {}, "content": {"type": "playlist", "id": "uuid"}}
   ],
-  "timeline": [
-    {"type":"media","assetId":"uuid","durationSeconds":15}
-  ],
-  "signature": "base64-signature"
+  "playlists": {"uuid": {"items": []}},
+  "layouts": {}
 }
 ```
-The real implementation must sign canonicalized manifest bytes and verify signatures on player. Never trust a manifest merely because it arrived over HTTPS.
+It travels as text with an Ed25519 signature over exactly that text, and separately a short-lived signed address per file. The player never trusts a manifest merely because it arrived over HTTPS.
 
 ## 8. Scheduling precedence
 1. Emergency takeover (authorized tenant/platform role).
@@ -104,8 +102,8 @@ Tie-break by explicit priority, then the newest, then the id. Schedules store UT
 - POST `/api/v1/players/:id/pair` (dashboard)
 - POST `/api/v1/players/heartbeat` (the answer carries waiting commands)
 - POST `/api/v1/players/credential`
-- GET `/api/v1/players/:id/manifest`
-- POST `/api/v1/players/:id/events/playback`
+- GET `/api/v1/players/manifest` (device)
+- POST `/api/v1/players/events/playback` (device)
 - POST `/api/v1/players/commands/:id/ack`
 - CRUD `/api/v1/media`, with POST `/api/v1/media/:id/complete` after an upload
 - CRUD `/api/v1/playlists`, with POST `/api/v1/playlists/:id/publish`

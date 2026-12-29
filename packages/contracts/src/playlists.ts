@@ -58,7 +58,8 @@ export type UpdatePlaylist = z.infer<typeof updatePlaylistSchema>;
 export const mediaSnapshotSchema = z.object({
   mediaId: idSchema,
   mimeType: mediaMimeTypeSchema,
-  sha256: z.string(),
+  /** Players use it as a file name, so nothing else may pass. */
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
   sizeBytes: z.number().int(),
   width: z.number().int(),
   height: z.number().int(),

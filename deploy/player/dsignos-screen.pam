@@ -1,0 +1,5 @@
+# Opens a session for the user of dsignos-renderer.service. Nobody can log in with it.
+auth     required pam_deny.so
+account  required pam_unix.so
+session  required pam_unix.so
+session  required pam_systemd.so class=user type=wayland

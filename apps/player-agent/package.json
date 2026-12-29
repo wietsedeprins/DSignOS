@@ -1,0 +1,19 @@
+{
+  "name": "@dsignos/player-agent",
+  "version": "0.5.0",
+  "private": true,
+  "description": "Daemon on the Raspberry Pi: pairing, downloads, offline schedule and playback log",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "start": "node --disable-warning=ExperimentalWarning dist/agent.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@dsignos/contracts": "workspace:*",
+    "@dsignos/player-protocol": "workspace:*",
+    "@dsignos/scheduling": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

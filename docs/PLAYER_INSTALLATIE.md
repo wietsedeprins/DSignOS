@@ -1,0 +1,94 @@
+# Een player installeren
+
+Deze handleiding maakt van een Raspberry Pi een scherm van DSignOS.
+
+> De software is nog niet op een echte Raspberry Pi getest. Reken bij de eerste installatie op bijsturen, en gebruik ze nog niet bij een klant.
+
+## Nodig
+
+- Raspberry Pi 5 met 4 GB, een actieve koeler en de officiële voeding van 27 W.
+- Een microSD-kaart van minstens 32 GB, liefst "high endurance".
+- Een scherm met HDMI, en liefst een netwerkkabel.
+- Een DSignOS-server op minstens deze versie, bereikbaar met `https://`.
+
+## 1. Het pakket maken
+
+Doe dit op de server of op een andere computer met Docker, in de map van DSignOS:
+
+```bash
+docker build -f apps/player-agent/Dockerfile --output release .
+```
+
+Je krijgt `release/dsignos-player.tar.gz`. Met Node.js en pnpm kan het ook met `pnpm player:package`.
+
+## 2. Het certificaat van de server
+
+Sla dit over als je server een gewoon publiek certificaat heeft.
+
+Ondertekent Caddy het certificaat zelf, zoals op een eigen netwerk, dan moet de player dat vertrouwen. Haal het op in de map `deploy` van de server:
+
+```bash
+docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ../release/dsignos-ca.crt
+```
+
+Dit bestand is niet geheim. Kopieer nooit `root.key`, die ernaast staat.
+
+## 3. De kaart klaarmaken
+
+1. Open Raspberry Pi Imager en kies **Raspberry Pi OS Lite (64-bit)**.
+2. Stel een computernaam, een gebruiker en de tijdzone in, en wifi als er geen kabel is.
+3. Zet SSH aan met een sleutel, niet met een wachtwoord.
+4. Schrijf de kaart, steek ze in de Pi en start hem op.
+
+## 4. Installeren
+
+Kopieer de bestanden naar de Pi en log in. Vervang de naam en het adres door die van jou:
+
+```bash
+scp release/dsignos-player.tar.gz release/dsignos-ca.crt gebruiker@scherm-1.local:
+ssh gebruiker@scherm-1.local
+```
+
+En op de Pi:
+
+```bash
+tar xzf dsignos-player.tar.gz
+sudo ./dsignos-player/install.sh --server https://192.168.1.10:8444 --ca dsignos-ca.crt
+```
+
+- Laat `--ca` weg bij een publiek certificaat.
+- Hangt het scherm verticaal, voeg dan `--rotate 90` of `--rotate 270` toe.
+
+## 5. Koppelen
+
+Op het scherm staat een code. Maak in het dashboard bij **Players** een player, en geef daar de code in. Binnen een minuut speelt de inhoud die voor dat scherm gepland is. Staat er "Er is nog niets gepland", kies dan standaardinhoud of maak een planning.
+
+## 6. Nakijken
+
+1. Trek de netwerkkabel uit. De inhoud moet blijven spelen.
+2. Trek de stroom uit en steek ze terug in, zonder netwerk. De inhoud moet vanzelf terugkomen.
+3. Steek het netwerk terug in. In het dashboard staat de player weer online.
+
+De uitgebreide tests, zoals 72 uur spelen, staan in [PLAYER.md](PLAYER.md#hardware-tests).
+
+Zet SSH daarna uit met `sudo systemctl disable --now ssh`, of laat het alleen toe op je eigen netwerk. Maak een player nooit rechtstreeks bereikbaar vanaf het internet. De player zelf maakt alleen uitgaande verbindingen.
+
+## Bijwerken
+
+Maak een nieuw pakket, kopieer het naar de Pi, pak het uit en voer `sudo ./dsignos-player/install.sh` uit. Adres, koppeling en inhoud blijven bewaard. Werk altijd eerst de server bij en dan de players.
+
+## Als het niet werkt
+
+```bash
+systemctl status dsignos-agent dsignos-renderer
+journalctl -t dsignos-agent -t dsignos-renderer -n 100
+```
+
+| Wat je ziet | Wat je kunt doen |
+| --- | --- |
+| `Server: ... certificate` in de log | Voer het installatiescript opnieuw uit met `--ca` en het certificaat uit stap 2. |
+| Geen code op het scherm | Kijk of de Pi het adres van de server bereikt: `curl -I <adres>`. |
+| Zwart scherm | Kijk in de log van `dsignos-renderer`. Steek HDMI in de poort naast de voeding en start opnieuw op. |
+| Een code in de hoek terwijl de inhoud speelt | De toegang is ingetrokken. Geef de code in bij de player om opnieuw te koppelen. |
+
+Helemaal opnieuw beginnen: `sudo systemctl stop dsignos-agent`, `sudo rm -r /var/lib/dsignos/state /var/lib/dsignos/cache` en `sudo systemctl start dsignos-agent`.

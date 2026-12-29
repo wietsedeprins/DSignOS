@@ -33,6 +33,9 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      # The package that installs a Raspberry Pi.
+      - run: pnpm player:package
+      - run: shellcheck deploy/player/install.sh
       # The worker reads videos with it.
       - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg
       - run: pnpm env:init

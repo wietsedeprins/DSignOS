@@ -1,67 +1,110 @@
 # DSignOS Raspberry Pi Player
 
-## Software composition
-- Raspberry Pi OS Lite 64-bit.
-- `dsignos-agent`: Node.js/TypeScript daemon supervised by systemd.
-- `dsignos-renderer`: local web application served on loopback.
-- Chromium in kiosk mode renders the local player UI.
-- SQLite stores device state, manifest versions, cache index and offline event queue.
-- Media cache on local SSD/microSD.
-- Watchdog checks renderer health and restarts failed process.
+Installing one is described in Dutch in `PLAYER_INSTALLATIE.md`. The reasons behind the choices are ADR-031 to ADR-036.
 
-## Local directories
-- `/opt/dsignos/agent`
-- `/opt/dsignos/renderer`
-- `/var/lib/dsignos/cache`
-- `/var/lib/dsignos/state/player.db`
-- `/var/log/dsignos`
+## Software composition
+- Raspberry Pi OS Lite 64-bit. No Docker on the player.
+- `dsignos-agent`: Node.js daemon supervised by systemd. It talks to the cloud, keeps the cache and decides what plays.
+- `dsignos-renderer`: Chromium in kiosk mode inside `cage`, a compositor for one window. It shows the page that the agent serves on `127.0.0.1:8750`.
+- SQLite (built into Node.js) holds the credential, the manifests, handled commands and the queue of playback events.
+
+`pnpm player:dev [address]` runs the same agent and page on an ordinary computer. `pnpm player:package` makes the package for a Pi; so does `docker build -f apps/player-agent/Dockerfile --output release .` without Node.js.
+
+## Files on the device
+- `/opt/dsignos`: `node`, `agent` and `renderer`, owned by root.
+- `/etc/dsignos/player.env`: address of the server and rotation. `/etc/dsignos/ca.crt`: optional own authority.
+- `/var/lib/dsignos/state/player.db` and `/var/lib/dsignos/cache/sha256/<hash>`: only readable by `dsignos-agent`.
+- Logs are in the journal and not in `/var/log/dsignos`: persistent, at most 100 MB. `journalctl -t dsignos-agent -t dsignos-renderer`.
 
 ## systemd services
-Create separate `dsignos-agent.service` and `dsignos-renderer.service`.
-Use `Restart=always`, restricted service user, `NoNewPrivileges=true`, `ProtectSystem=strict`, `ProtectHome=true`, writable paths only where required. Do not run player as root.
+Two services with two users, so that the browser cannot read the credential. Neither is root. The agent has no writable path but its state directory. A polkit rule lets it restart the device and nothing more.
+
+What recovers from what:
+
+| Fault | Reaction |
+| --- | --- |
+| Agent crashes | Restarts after 3 seconds. The page keeps playing and reconnects. |
+| Agent hangs | It pulses to systemd; after 90 seconds of silence it is restarted. |
+| Browser crashes | The launcher ends and systemd starts both again. |
+| Page hangs | The page pulses to the agent; after 60 seconds of silence the launcher ends the browser. |
+| System hangs | The hardware watchdog restarts the device after 15 seconds. |
+| Database damaged | Put aside, and the device asks for a new pairing code. |
 
 ## Cache algorithm
-1. Manifest received and signature verified.
-2. Compare asset hashes with local SQLite cache.
-3. Download missing assets to `.part` files.
-4. Validate byte size and SHA-256.
-5. Rename atomically into content-addressed path (`cache/sha256/<hash>`).
-6. Confirm every required asset is present.
-7. Persist manifest version and switch active pointer atomically.
-8. Retain previous working manifest until new manifest is fully activated.
-9. Evict unused assets only after successful activation and retention window.
+1. Receive the manifest. Verify its signature, its player and that its version is newer.
+2. Compare the hashes with the files in the cache.
+3. Download what is missing to `.part` files, two at a time. A broken download continues where it stopped.
+4. Validate size and SHA-256, and rename into `cache/sha256/<hash>`.
+5. Only when every file is present, store the manifest as the active one in one transaction.
+6. Keep the previous manifest. Remove files that nothing used for 8 days, and sooner when the disk is full. 200 MB always stays free.
 
-## Playback events
-Store events locally with UUID event_id, player_id, manifest_version, content_id, campaign_id nullable, started_at, ended_at, outcome, error_code. Retry upload with exponential backoff. API deduplicates on event_id.
+A download that fails is tried again after 5 seconds, and then ever longer up to 30 minutes. Meanwhile the current content plays on. A newer manifest replaces one that is still downloading.
 
 ## Device management
-The device shows a one-time short-lived code, and its credential works once that is entered in the dashboard. Rotate credentials periodically. Never put shared fleet-wide secrets in the image. Commands must be signed/authorized and acknowledged.
+The device shows a one-time short-lived code, and its credential works once that is entered in the dashboard. Rotate credentials periodically. Never put shared fleet-wide secrets in the image. Commands must be authorized and acknowledged.
 
-### Protocol (sprint 2)
-The schemas are in `packages/contracts/src/players.ts`. `scripts/test-player.mjs` is a small working example.
+### Protocol
+The schemas are in `packages/contracts/src/players.ts`. The agent implements it in `apps/player-agent/src/cloud.ts`.
 
 1. **Pair**: `POST /api/v1/players/pairing-codes` gives a code and a credential. Show the code, and store the credential on disk, readable only by the service user. Send it as `Authorization: Bearer <credential>` with a heartbeat every few seconds: 401 until somebody enters the code in the dashboard, anything else means paired. After `expiresInSeconds`, try once more and then ask for a new code.
 2. **Heartbeat**: `POST /api/v1/players/heartbeat` at the interval from the previous answer (30 seconds). `sentAt` must be newer than that of the previous heartbeat, also after a restart. On 409, take the time from the `Date` header of the answer and send a new heartbeat; a Pi has no battery-backed clock by default.
 3. **Commands** come with the answer to a heartbeat and are repeated until acknowledged at `POST /api/v1/players/commands/:id/ack`. Remember handled ids on disk and acknowledge a reboot before rebooting, or the device keeps restarting.
 4. **Rotate**: when the answer says `rotateCredential`, call `POST /api/v1/players/credential`, store the new credential, then use it. The old one works until the new one is used, so a lost answer does no harm.
 5. **401** means that access was revoked or the tenant is suspended. Keep playing cached content and keep the credential, because a suspension can end; show a new pairing code, but replace the stored credential only once the new one works.
+6. **Manifest**: pairing also gives `manifestKey`, the public Ed25519 key that the device trusts from then on. `GET /api/v1/players/manifest?have=<version>` after every heartbeat gives `manifest: null` when nothing changed. Otherwise `payload` is the exact text that `signature` covers, after the prefix `dsignos manifest v1` and a line feed. `downloads` has a signed address per SHA-256 that works for about a quarter of an hour; ask again when one has expired. The schemas and `openManifest` are in `@dsignos/player-protocol`.
+7. **Playback events**: `POST /api/v1/players/events/playback` with at most 100 events and a UUID as `Idempotency-Key`. Remove events from the queue only after the answer. An event that arrives twice counts once, because of its own id.
 
-## Hardware test matrix
-- Pi 5 4GB and 8GB.
-- 1080p H.264 30/60fps.
-- 4K HEVC 30/60fps (only if needed).
-- Long-running 72-hour soak test.
-- Network loss/recovery.
-- Power interruption during asset download.
-- Corrupt media and full disk.
-- Renderer crash and agent restart.
-- DST changes and Europe/Brussels scheduling.
-- HDMI disconnect/reconnect and CEC support where applicable.
+## Playback events
+One event per item that was on the screen: event id, manifest version, playlist or layout, media, start, end, outcome (`completed`, `interrupted` or `failed`) and an error code. The queue keeps the newest 300,000 events, which is over a month of ten-second images. The event says what the browser played. It does not say whether the television was on.
 
-## Acceptance targets
-- Boot to playback without user interaction.
-- Cached playlist continues through internet outage.
-- No partial manifest activation.
-- Playback event queue survives reboot.
-- Agent auto-recovers from renderer crash.
-- 72-hour soak test without memory leak or playback stall.
+## Hardware tests
+**None of these has been done yet: there was no Raspberry Pi during sprint 5.** Software tests cover the protocol, downloads, damaged files, restarts and loss of the connection. The installer and the services ran on Ubuntu with systemd, on x64 and with a virtual screen. Raspberry Pi OS, the real display, sound and hardware decoding are untested.
+
+Record for each test: model, memory, storage, OS version (`/etc/os-release`), Chromium version, screen and result.
+
+### 1080p H.264
+1. Make two files, 30 and 60 frames per second, and publish each as the only item of a playlist:
+   ```bash
+   ffmpeg -f lavfi -i testsrc2=size=1920x1080:rate=60 -f lavfi -i sine -t 120 \
+     -c:v libx264 -profile:v high -pix_fmt yuv420p -b:v 12M -c:a aac test-60.mp4
+   ```
+   Test real footage as well, because a test pattern is easy to decode.
+2. Let it play for 15 minutes, and measure every 10 seconds:
+   ```bash
+   while sleep 10; do
+     echo "$(date +%T) $(vcgencmd measure_temp) $(vcgencmd get_throttled) $(uptime)"
+   done | tee benchmark.txt
+   ```
+3. Watch the moving parts for stutter, the loop for a black frame, and sound for drift.
+
+The `Health:` line of the agent (every 10 minutes) also gives `video_frames` and `dropped`.
+
+Pass: no visible stutter, less than 1% dropped frames, `throttled=0x0`, below 80 °C, and load below 3 on the four cores. The Pi 5 has no hardware decoder for H.264, so the processor does the work. When 60 frames per second fails, advise 30.
+
+### 72 hours
+1. A playlist with at least five images and three videos, a layout with a clock, and a schedule that switches between them every hour.
+2. Every 10 minutes the agent logs a line that starts with `Health:`. Save them, with the memory of the browser:
+   ```bash
+   while sleep 600; do
+     echo "$(date -Is) $(free -m | awk '/Mem/{print $3}') MB $(systemctl show -P NRestarts dsignos-agent dsignos-renderer | xargs)"
+   done | tee -a soak.txt
+   journalctl -t dsignos-agent --since -72h | grep Health: > health.txt
+   ```
+3. During the test: unplug the network for an hour, pull the power once while playing and once during a download, and unplug HDMI for a minute.
+4. Compare the number of playback events in the database with what the playlist should have given.
+
+Pass: `NRestarts` only goes up through what you did, memory after the first hour does not keep growing (less than 10% between hour 1 and hour 72), the picture never freezes, the queue empties after the network returns and no event is missing or double.
+
+### Other
+- Pi 5 with 4 GB and 8 GB, microSD and NVMe.
+- Full disk and a damaged file in the cache.
+- `pkill -STOP chromium`: the picture must be back within about two minutes.
+- Start without network, and with a clock that is wrong.
+- The change to and from daylight saving time.
+- 4K HEVC only when it is needed. The media library refuses it now (ADR-023).
+
+## Known limits
+- A manifest becomes active as a whole. An emergency message therefore waits until large new content of another schedule has arrived.
+- Sound comes only from a playlist that fills the screen. Zones of a layout are silent.
+- Taking a screenshot answers "failed" until sprint 6. Volume, HDMI-CEC, and updating the player from the dashboard do not exist yet.
+- When `MANIFEST_SIGNING_SECRET` changes, every player has to be paired again. Until then they keep playing what they have.

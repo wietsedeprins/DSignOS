@@ -4,6 +4,10 @@ dist/
 .turbo/
 coverage/
 test-results/
+
+# Player for this computer (pnpm player:dev) and packages for the Raspberry Pi
+/.player/
+/release/
 next-env.d.ts
 *.tsbuildinfo
 *.log
