@@ -1,4 +1,6 @@
 import type {
+  AppType,
+  FeedProblem,
   AdvertiserStatus,
   BillingOverview,
   Booking,
@@ -215,6 +217,39 @@ export const REJECTION_TEXTS: Record<RejectionReason, string> = {
 export const SCAN_LABELS: Record<ScanResult, string> = {
   clean: 'niets gevonden',
   not_scanned: 'niet uitgevoerd',
+};
+
+export const APP_LABELS: Record<AppType, string> = {
+  clock: 'Klok en datum',
+  countdown: 'Aftellen',
+  text: 'Tekst',
+  ticker: 'Lichtkrant',
+  qr: 'QR-code',
+  wifi: 'Wifi delen',
+  weather: 'Weer',
+  agenda: 'Agenda',
+};
+
+export const APP_DESCRIPTIONS: Record<AppType, string> = {
+  clock: 'De tijd, de datum of allebei, met cijfers of wijzers.',
+  countdown: 'Hoelang nog tot een moment, of hoelang al sinds dan.',
+  text: 'Een titel met een korte boodschap.',
+  ticker: 'Een of meer berichten die over het scherm lopen.',
+  qr: 'Een code die bezoekers scannen, bijvoorbeeld voor je kaart.',
+  wifi: 'Een code waarmee gasten meteen op je wifi zitten.',
+  weather: 'Het weer van nu, de komende uren of de komende dagen.',
+  agenda: 'Wat er op je Google- of Outlook-agenda staat.',
+};
+
+export const FEED_PROBLEM_TEXTS: Record<FeedProblem, string> = {
+  unreachable: 'De bron antwoordt niet. We blijven het proberen.',
+  refused:
+    'De bron weigert, of kent dit adres niet. Controleer het adres, en of de agenda gedeeld is.',
+  not_allowed: 'Dit adres mag niet. Gebruik een openbaar adres dat begint met https.',
+  not_a_calendar:
+    'Op dit adres staat geen agenda. Kopieer het adres in iCal-formaat, dat meestal eindigt op .ics.',
+  too_large: 'Deze agenda is te groot om te lezen.',
+  not_configured: 'Het weer is op deze server nog niet ingeschakeld. Vraag het aan de beheerder.',
 };
 
 export const ORIENTATION_LABELS: Record<Orientation, string> = {

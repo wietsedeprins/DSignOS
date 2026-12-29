@@ -10,6 +10,7 @@ import { Clock } from './clock.js';
 import { Cloud } from './cloud.js';
 import { Commands, rebootDevice } from './commands.js';
 import type { Config } from './config.js';
+import { Feeds } from './feeds.js';
 import { log, reasonOf } from './log.js';
 import type { Program } from './program.js';
 import { ScreenServer } from './server.js';
@@ -29,6 +30,7 @@ export class Agent {
   private readonly cache: Cache;
   private readonly ads: Ads;
   private readonly sync: Sync;
+  private readonly feeds: Feeds;
   private readonly cloud: Cloud;
   private readonly server: ScreenServer;
   private readonly build: string;
@@ -57,6 +59,7 @@ export class Agent {
     this.ads = new Ads(this.store);
     const api = new Api(config.server, this.clock);
     this.sync = new Sync(this.store, this.cache, api);
+    this.feeds = new Feeds(this.store, api);
     const commands = new Commands(this.store, api, {
       refresh: () => {
         this.refreshes++;
@@ -70,7 +73,7 @@ export class Agent {
       screenshot: () => this.server.screenshot(),
     });
     const telemetry = () => measure(config.stateDir, version, this.current());
-    this.cloud = new Cloud(this.store, api, this.clock, this.sync, commands, telemetry);
+    this.cloud = new Cloud(this.store, api, this.clock, this.sync, this.feeds, commands, telemetry);
     this.server = new ScreenServer(
       {
         state: () => this.state(),
@@ -90,6 +93,7 @@ export class Agent {
     const address = await this.server.listen(this.config.port);
     const refresh = () => this.server.refresh();
     this.sync.on('change', refresh);
+    this.feeds.on('change', refresh);
     this.cloud.on('change', refresh);
     // Notices when the next item of the schedule begins.
     this.tick = setInterval(refresh, 1_000);
@@ -138,6 +142,7 @@ export class Agent {
       timezone: program?.manifest.timezone ?? 'Europe/Brussels',
       clockOffsetMs: this.clock.offsetMs,
       volume: this.store.volume,
+      appData: this.feeds.apps,
       pairing: this.cloud.pairing,
       playing: program && now && { ...now, manifestVersion: program.manifest.version },
       notice: now

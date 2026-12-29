@@ -94,7 +94,7 @@ Media in a draft or in the latest version, and playlists or layouts that are in 
 Schedules have no draft: they apply when saved, and can be switched off. Only published content can be planned.
 
 ## ADR-030 — Limits of the scheduler MVP
-Decision: only playlists and layouts can be planned; a single image is a playlist with one item. The only app for a zone is a clock. An emergency needs the permission `emergency:manage`, which owners and admins have and editors do not. Overlap is a warning and not an error, because ADR-027 always gives one answer.
+Decision: only playlists and layouts can be planned; a single image is a playlist with one item. The only app for a zone is a clock (until ADR-055). An emergency needs the permission `emergency:manage`, which owners and admins have and editors do not. Overlap is a warning and not an error, because ADR-027 always gives one answer.
 Sprint 4 added no external dependencies: the calendar and the layout editor are our own components.
 
 ## ADR-031 — A manifest per player, signed with Ed25519
@@ -185,3 +185,22 @@ Tracing with OpenTelemetry is left out: there are two services and one database,
 
 ## ADR-054 — Scans on every pull request
 Decision: CI fails on a known vulnerability of level high or critical in production packages (`pnpm audit`) and in our images (grype), when a fix exists. The contents of the images are kept as an SBOM in CycloneDX. The scanners are pinned by digest. An accepted risk goes in `deploy/grype.yaml` with a reason and a date.
+
+## ADR-055 — Apps are our own programs with settings
+Decision: an app such as a clock, a ticker or the weather is a row that belongs to a customer: a type from a fixed list, and settings that are checked against a schema. A customer never brings code, HTML or an address that a player opens, so ADR-035 stays true. `packages/app-views` draws the apps, with plain DOM and without a framework, for the player and for the dashboard. A preview is therefore the same drawing as on a screen.
+An app has no draft. Like a schedule, a change applies when it is saved, everywhere the app is shown. Playlists and layouts refer to it by id, so its place still follows ADR-029. An app in use cannot be deleted.
+In a published playlist or layout, apps are a separate list (`apps`, `appZones`) with their place in the complete order. Players older than 0.9 do not read it and play the rest. The same holds for a type of app that a player does not know yet. The clock that a layout could hold before became an app of its own; versions that were already published keep the old one.
+Apps are not in the playback log, because an event is about a file.
+
+## ADR-056 — Data for apps travels apart from the manifest
+Decision: the server fetches the weather and calendars, and the player gets the result, signed, from `GET /players/app-data`. In the manifest it would give every player a new version with every change of temperature. The answer only has the apps in the manifest of that player, and is empty when nothing changed. The player checks the signature, refuses data that is older or meant for another player, and keeps the last data on disk. So a screen without a connection goes on with the weather for about two days, and with an agenda for two weeks beyond what it shows. After that the app shows nothing, and a playlist skips it: no information is better than wrong information.
+The place or address where data comes from never goes to a player. The address of a private calendar gives access to all of it, so only people who may change the app can read it in the dashboard, and it is in no log.
+
+## ADR-057 — Fetching an address that a customer typed
+Decision: the worker stands next to the database, so a calendar address must not make it reach something inside (SSRF). It only uses https on port 443, looks up the name itself, refuses every address that is not on the public internet, and connects to exactly the address that it checked. A redirect is checked again, at most three times. A calendar can be 5 MB and gets 15 seconds. Reading it runs with a time limit too, because a rule such as "every 31 February" never ends in the library.
+A calendar in the local network of a customer therefore does not work.
+Of an event, only the title, the time and the place are kept. Descriptions and guests are dropped, and events that are marked as private or confidential are left out. New dependency: `ical.js` 2.2.1 (MPL-2.0, no dependencies of its own, used by Thunderbird), because repetitions, exceptions and time zones of calendars are easy to get wrong. The licence asks to share changes to that library itself; we make none.
+
+## ADR-058 — Weather from MET Norway
+Decision: the weather comes from the Norwegian Meteorological Institute (`api.met.no`), which covers the whole world, needs no key and allows commercial use under CC BY 4.0 with its name on the screen (checked on 2026-12-29: api.met.no/doc/FAQ and /doc/License). Its terms ask for an address to reach whoever runs the server. That is `WEATHER_CONTACT`; without it, weather apps stay empty and say why. The worker asks once per place for all customers together, rounded to about a kilometre, and not before the answer expires. There is no guarantee that the service stays available. Another source only has to implement `WeatherProvider`. This choice is made by Claude and awaits confirmation by the product owner.
+A place is looked up in the dashboard in a list of our own with 20,000 places in Belgium, the Netherlands, Luxembourg, France and Germany (GeoNames, CC BY 4.0, made with `scripts/build-places.mjs`), so nobody else sees what is typed.

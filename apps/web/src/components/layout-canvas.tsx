@@ -1,7 +1,8 @@
 'use client';
 
 import { CANVAS, type Orientation, type Zone } from '@dsignos/contracts';
-import { type CSSProperties, useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
+import { AppView } from './app-view';
 
 /** Where a zone stands, as a part of the canvas, so that it scales along. */
 export function placeOf(zone: Zone, orientation: Orientation): CSSProperties {
@@ -16,7 +17,9 @@ export function placeOf(zone: Zone, orientation: Orientation): CSSProperties {
 }
 
 export function ZoneView({ zone: { content, fit, name } }: { zone: Zone }) {
-  if (content?.type === 'app') return <Clock />;
+  if (content?.type === 'app') {
+    return <AppView app={content.app.app} feed={content.app.feed} empty={content.app.name} />;
+  }
   const media = content?.type === 'media' ? content.media : content?.cover;
   if (!media?.thumbnailUrl) return <span className="empty">{name}</span>;
   return (
@@ -24,15 +27,6 @@ export function ZoneView({ zone: { content, fit, name } }: { zone: Zone }) {
     // eslint-disable-next-line @next/next/no-img-element
     <img src={media.thumbnailUrl} alt="" draggable={false} style={{ objectFit: fit }} />
   );
-}
-
-function Clock() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1_000);
-    return () => clearInterval(timer);
-  }, []);
-  return <time className="clock">{now.toLocaleTimeString('nl-BE', { timeStyle: 'short' })}</time>;
 }
 
 interface PreviewProps {

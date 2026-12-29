@@ -1,0 +1,305 @@
+/* Every size is in em: the script chooses the size of the letters, and the rest follows. */
+.app {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  /* Of the zone or screen around it. */
+  padding: 5cqmin;
+  line-height: 1.2;
+  font-family: system-ui, 'Noto Sans', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.app > * {
+  flex: none;
+  width: 100%;
+  text-align: center;
+}
+
+.app svg {
+  display: block;
+  flex: none;
+}
+
+.app-title {
+  color: var(--app-accent);
+  font-weight: 600;
+}
+
+.app-clock .app-title {
+  font-size: 0.4em;
+}
+
+.app-time {
+  white-space: nowrap;
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+.app-date {
+  white-space: nowrap;
+}
+
+.app-both .app-date {
+  font-size: 0.3em;
+}
+
+.app-face {
+  width: 4em;
+  height: 4em;
+  margin: 0.1em auto;
+}
+
+.app-countdown .app-title {
+  margin-bottom: 0.3em;
+  font-size: 0.5em;
+}
+
+.app-parts {
+  display: flex;
+  justify-content: center;
+  gap: 0.5em;
+}
+
+.app-number {
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.app-unit {
+  font-size: 0.28em;
+  opacity: 0.8;
+}
+
+.app-message {
+  font-weight: 600;
+}
+
+.app-text.app-left {
+  text-align: left;
+}
+
+.app-text.app-right {
+  text-align: right;
+}
+
+.app-text .app-title {
+  font-size: 1.5em;
+}
+
+.app-text .app-body {
+  white-space: pre-line;
+}
+
+.app-text .app-title + .app-body {
+  margin-top: 0.4em;
+}
+
+.app .app-ticker {
+  position: absolute;
+  left: 0;
+  display: flex;
+  width: max-content;
+  white-space: pre;
+  will-change: transform;
+}
+
+.app-ticker .app-part {
+  flex: none;
+  padding-right: 2em;
+}
+
+.app-qr .app-title,
+.app-wifi .app-title {
+  margin-bottom: 0.4em;
+}
+
+.app-code {
+  width: 9em;
+  height: 9em;
+  margin: 0 auto;
+}
+
+.app-join {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+}
+
+.app-join .app-code {
+  margin: 0;
+}
+
+.app-details {
+  text-align: left;
+}
+
+.app-label {
+  font-size: 0.7em;
+  opacity: 0.8;
+}
+
+.app-value {
+  margin-bottom: 0.4em;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+/* A narrow place: the words go under the code. */
+@container (max-aspect-ratio: 1 / 1) {
+  .app-join {
+    flex-direction: column;
+  }
+
+  .app-details {
+    text-align: center;
+  }
+}
+
+.app-weather .app-title {
+  white-space: nowrap;
+}
+
+.app-current {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+}
+
+.app-current .app-icon {
+  width: 4em;
+  height: 4em;
+}
+
+.app-temperature {
+  font-size: 3em;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.app-columns {
+  display: flex;
+  justify-content: center;
+  gap: 1em;
+  margin-top: 0.4em;
+}
+
+.app-column .app-icon {
+  width: 2.6em;
+  height: 2.6em;
+  margin: 0.1em auto;
+}
+
+.app-strong {
+  font-size: 1.2em;
+  font-weight: 700;
+}
+
+.app-soft {
+  white-space: nowrap;
+  opacity: 0.8;
+}
+
+.app-source {
+  margin-top: 0.8em;
+  font-size: 0.4em;
+  opacity: 0.7;
+}
+
+.app-agenda {
+  text-align: left;
+}
+
+.app-agenda .app-title {
+  margin-bottom: 0.3em;
+  font-size: 1.4em;
+}
+
+.app-day {
+  margin-top: 0.5em;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.app-event {
+  display: flex;
+  gap: 0.7em;
+  margin-top: 0.15em;
+}
+
+.app-event .app-when {
+  flex: none;
+  color: var(--app-accent);
+}
+
+.app-what {
+  min-width: 0;
+}
+
+.app-where {
+  font-size: 0.7em;
+  opacity: 0.8;
+}
+
+/* A tall place, such as a column beside a video. */
+@container (max-aspect-ratio: 2 / 3) {
+  .app-columns {
+    flex-direction: column;
+    gap: 0.2em;
+  }
+
+  .app-column {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+  }
+
+  .app-column .app-icon {
+    margin: 0;
+  }
+}
+
+/* A strip along the top or the bottom. */
+@container (min-aspect-ratio: 4 / 1) {
+  .app-clock,
+  .app-countdown,
+  .app-qr,
+  .app-wifi,
+  .app-weather {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8em;
+  }
+
+  .app .app-title,
+  .app .app-source {
+    margin: 0;
+  }
+
+  .app-code,
+  .app-face,
+  .app-columns {
+    margin: 0;
+  }
+
+  .app-qr .app-title,
+  .app-wifi .app-title {
+    font-size: 1.8em;
+  }
+
+  .app-current .app-icon {
+    width: 2.6em;
+    height: 2.6em;
+  }
+
+  .app-temperature {
+    font-size: 2em;
+  }
+}

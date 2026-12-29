@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { idSchema, nameSchema } from './common.js';
+import { appSchema } from './apps.js';
+import { colorSchema, idSchema, nameSchema } from './common.js';
 import { publicationSchema, usageSchema } from './content.js';
 import { mediaSchema } from './media.js';
 import { mediaSnapshotSchema } from './playlists.js';
@@ -15,14 +16,10 @@ export const CANVAS: Readonly<Record<Orientation, { width: number; height: numbe
 export const MAX_ZONES = 10;
 export const MIN_ZONE_SIZE = 40;
 
-/** Small programs of our own. A customer can never bring code to a player. */
-export const zoneAppSchema = z.enum(['clock']);
-export type ZoneApp = z.infer<typeof zoneAppSchema>;
-
 export const saveZoneContentSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('media'), id: idSchema }),
   z.strictObject({ type: z.literal('playlist'), id: idSchema }),
-  z.strictObject({ type: z.literal('app'), app: zoneAppSchema }),
+  z.strictObject({ type: z.literal('app'), id: idSchema }),
 ]);
 export type SaveZoneContent = z.infer<typeof saveZoneContentSchema>;
 
@@ -52,14 +49,12 @@ export const zoneContentSchema = z.discriminatedUnion('type', [
     /** Its first picture, to give an idea of the zone. */
     cover: mediaSchema.nullable(),
   }),
-  z.object({ type: z.literal('app'), app: zoneAppSchema }),
+  z.object({ type: z.literal('app'), app: appSchema }),
 ]);
 export type ZoneContent = z.infer<typeof zoneContentSchema>;
 
 export const zoneSchema = z.object({ ...zoneFields, content: zoneContentSchema.nullable() });
 export type Zone = z.infer<typeof zoneSchema>;
-
-const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/, 'Use a colour such as #1a2b3c');
 
 export const layoutSchema = publicationSchema.extend({
   id: idSchema,
@@ -96,7 +91,8 @@ export type UpdateLayout = z.infer<typeof updateLayoutSchema>;
 
 /**
  * A published version. It is stored once and never changes. A playlist in a zone is a reference:
- * publishing that playlist again also changes what this layout shows.
+ * publishing that playlist again also changes what this layout shows. An app is one too, and changes
+ * when it is saved.
  */
 export const layoutSnapshotSchema = z.object({
   schemaVersion: z.literal(1),
@@ -109,9 +105,18 @@ export const layoutSnapshotSchema = z.object({
       content: z.discriminatedUnion('type', [
         z.object({ type: z.literal('media'), media: mediaSnapshotSchema }),
         z.object({ type: z.literal('playlist'), playlistId: idSchema }),
-        z.object({ type: z.literal('app'), app: zoneAppSchema }),
+        /** The only app that existed before sprint 9. Versions from that time still have it. */
+        z.object({ type: z.literal('app'), app: z.literal('clock') }),
       ]),
     }),
   ),
+  /**
+   * Zones with an app, each with its index `at` among all zones, in ascending order. They are apart
+   * from the others, so that older players just skip them.
+   */
+  appZones: z
+    .array(z.object({ ...zoneFields, at: z.number().int().min(0), appId: idSchema }))
+    .min(1)
+    .optional(),
 });
 export type LayoutSnapshot = z.infer<typeof layoutSnapshotSchema>;

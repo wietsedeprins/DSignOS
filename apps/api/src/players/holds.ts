@@ -14,8 +14,26 @@ function pick(content: ManifestContent, program: Program): ManifestContent {
     zones.flatMap(({ content: it }) => (it.type === 'playlist' ? [it.playlistId] : [])),
   );
   const playlists = subset(content.playlists, [...idsOf('playlist'), ...inLayouts]);
-  return { ...content, program, playlists, layouts };
+  const { apps, ...rest } = content;
+  const picked = { ...rest, program, playlists, layouts };
+  return apps ? { ...picked, ...appsPart(subset(apps, appIdsIn(picked))) } : picked;
 }
+
+/** The apps that these playlists and layouts show. */
+export function appIdsIn({
+  playlists,
+  layouts,
+}: Pick<ManifestContent, 'playlists' | 'layouts'>): string[] {
+  const slots = [
+    ...Object.values(playlists).flatMap(({ apps = [] }) => apps),
+    ...Object.values(layouts).flatMap(({ appZones = [] }) => appZones),
+  ];
+  return [...new Set(slots.map(({ appId }) => appId))];
+}
+
+/** Left out when there are none, so that players without apps do not get a new manifest. */
+export const appsPart = (apps: NonNullable<ManifestContent['apps']>) =>
+  Object.keys(apps).length > 0 ? { apps } : {};
 
 function subset<T>(all: Record<string, T>, ids: string[]): Record<string, T> {
   const wanted = new Set(ids);
@@ -43,11 +61,14 @@ export function withHold(planned: ManifestContent, held: ManifestContent, now: D
     held,
     held.program.filter(({ rule }) => rule === null || !isFinished(toRule(rule), now)),
   );
+  const rest = { ...planned };
+  delete rest.apps;
   return {
-    ...planned,
+    ...rest,
     program: [...urgent.program, ...kept.program].sort((a, b) => (a.id < b.id ? -1 : 1)),
     playlists: { ...kept.playlists, ...urgent.playlists },
     layouts: { ...kept.layouts, ...urgent.layouts },
+    ...appsPart({ ...kept.apps, ...urgent.apps }),
   } satisfies ManifestContent;
 }
 

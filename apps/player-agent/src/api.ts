@@ -8,7 +8,7 @@ import {
   type PlaybackEvent,
   volumeSchema,
 } from '@dsignos/contracts';
-import { manifestReplySchema } from '@dsignos/player-protocol';
+import { appFeedsReplySchema, manifestReplySchema } from '@dsignos/player-protocol';
 import { z } from 'zod';
 import type { Clock } from './clock.js';
 
@@ -61,6 +61,11 @@ export class Api {
   manifest(credential: string, have: number | null) {
     const query = have === null ? '' : `?have=${have}`;
     return this.call(manifestReplySchema, 'GET', `/manifest${query}`, { credential });
+  }
+
+  feeds(credential: string, have: string | null) {
+    const query = have === null ? '' : `?have=${have}`;
+    return this.call(appFeedsReplySchema, 'GET', `/app-data${query}`, { credential });
   }
 
   async sendEvents(credential: string, events: PlaybackEvent[]): Promise<void> {

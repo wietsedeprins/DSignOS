@@ -1,6 +1,8 @@
 'use client';
 
 import {
+  type App,
+  appSchema,
   CANVAS,
   type LayoutDetail,
   MAX_ZONES,
@@ -14,9 +16,10 @@ import {
   type Zone,
   type ZoneContent,
 } from '@dsignos/contracts';
+import Link from 'next/link';
 import { type KeyboardEvent, type PointerEvent, useCallback, useRef, useState } from 'react';
 import { callApi, fetchAll } from '../lib/api';
-import { byName, ORIENTATION_LABELS } from '../lib/labels';
+import { APP_LABELS, byName, ORIENTATION_LABELS } from '../lib/labels';
 import { LayoutPreview, placeOf, ZoneView } from './layout-canvas';
 import { MediaPicker } from './media-picker';
 import { PublishBar } from './publish-bar';
@@ -26,6 +29,7 @@ import { useTenant } from './tenant';
 /** Dragging and the arrow keys move in steps, so that edges line up. */
 const STEP = 10;
 const playlistPages = pageSchema(playlistSchema);
+const appPages = pageSchema(appSchema);
 
 type Place = Pick<Zone, 'x' | 'y' | 'width' | 'height'>;
 
@@ -48,7 +52,8 @@ function fitOnCanvas({ x, y, width, height }: Place, orientation: Orientation): 
 function toSave(content: ZoneContent | null): SaveZoneContent | null {
   if (content?.type === 'media') return { type: 'media', id: content.media.id };
   if (content?.type === 'playlist') return { type: 'playlist', id: content.id };
-  return content;
+  if (content?.type === 'app') return { type: 'app', id: content.app.id };
+  return null;
 }
 
 /** Changes when the draft does. A new name or a renewed address of a picture makes no difference. */
@@ -107,7 +112,7 @@ export function LayoutEditor({ layout, path, onChange }: Props) {
         publication={layout}
         dirty={dirty}
         errors={{
-          400: 'Controleer de zones. Misschien is media of een afspeellijst intussen verwijderd.',
+          400: 'Controleer de zones. Misschien is media, een app of een afspeellijst intussen verwijderd.',
           409: 'Elke zone moet inhoud hebben, en een afspeellijst in een zone moet zelf al gepubliceerd zijn. Je concept is wel opgeslagen.',
         }}
         onSave={async () => {
@@ -307,6 +312,7 @@ function ZoneFields({ zone, index, count, onChange, onReorder, onRemove }: Field
   const playlists = useResource(
     useCallback(() => fetchAll('/playlists', playlistPages, tenant.id), [tenant.id]),
   );
+  const apps = useResource(useCallback(() => fetchAll('/apps', appPages, tenant.id), [tenant.id]));
   return (
     <>
       <label>
@@ -324,13 +330,13 @@ function ZoneFields({ zone, index, count, onChange, onReorder, onRemove }: Field
           onChange={({ target }) => {
             setKind(target.value);
             setChoosing(true);
-            onChange({ content: target.value === 'app' ? { type: 'app', app: 'clock' } : null });
+            onChange({ content: null });
           }}
         >
           <option value="">Nog niets</option>
           <option value="media">Afbeelding of video</option>
           <option value="playlist">Afspeellijst</option>
-          <option value="app">Klok</option>
+          <option value="app">App</option>
         </select>
       </label>
       {kind === 'playlist' && (
@@ -349,6 +355,17 @@ function ZoneFields({ zone, index, count, onChange, onReorder, onRemove }: Field
                   },
                 })
               }
+            />
+          )}
+        </Loaded>
+      )}
+      {kind === 'app' && (
+        <Loaded resource={apps}>
+          {(all) => (
+            <AppChoice
+              apps={all}
+              value={content?.type === 'app' ? content.app.id : ''}
+              onChange={(app) => onChange({ content: app && { type: 'app', app } })}
             />
           )}
         </Loaded>
@@ -458,5 +475,37 @@ function PlaylistChoice({ playlists, value, onChange }: ChoiceProps) {
         ))}
       </select>
     </label>
+  );
+}
+
+interface AppChoiceProps {
+  apps: App[];
+  value: string;
+  onChange: (app: App | null) => void;
+}
+
+function AppChoice({ apps, value, onChange }: AppChoiceProps) {
+  const { tenant } = useTenant();
+  const base = `/klanten/${tenant.id}/apps`;
+  return (
+    <>
+      <label>
+        Welke app
+        <select
+          value={value}
+          onChange={({ target }) => onChange(apps.find(({ id }) => id === target.value) ?? null)}
+        >
+          <option value="">Kies een app</option>
+          {byName(apps, ({ name }) => name).map(({ id, name, app }) => (
+            <option key={id} value={id}>
+              {name} ({APP_LABELS[app.type].toLowerCase()})
+            </option>
+          ))}
+        </select>
+      </label>
+      <Link href={value ? `${base}/${value}` : `${base}/nieuw`} target="_blank">
+        {value ? 'Deze app aanpassen (nieuw tabblad)' : 'Een app maken (nieuw tabblad)'}
+      </Link>
+    </>
   );
 }

@@ -88,6 +88,16 @@ test('from media to a screen: playlist, layout, schedule and emergency', async (
   await remove(page, 'Verwijderen');
   await expect(page.getByText('Dit bestand wordt nog gebruikt.')).toBeVisible();
 
+  // A clock in colours of its own. The preview is what screens show.
+  await tab(page, 'Apps');
+  await page.getByRole('link', { name: 'App maken' }).click();
+  await page.getByRole('button', { name: 'Klok en datum' }).click();
+  await page.getByRole('textbox', { name: /^Naam Alleen/ }).fill(`Klok ${id}`);
+  await page.getByLabel('Titel op het scherm').fill('Welkom');
+  await expect(page.getByRole('region', { name: 'Voorbeeld' }).getByText('Welkom')).toHaveCount(2);
+  await page.getByRole('button', { name: 'App opslaan' }).click();
+  await expect(page.getByRole('heading', { name: `Klok ${id}` })).toBeVisible();
+
   // Layout: a playlist with a clock on top, moved with the mouse and with the keyboard.
   await tab(page, 'Schermindelingen');
   await page.getByRole('textbox', { name: 'Naam' }).fill(`Menubord ${id}`);
@@ -99,7 +109,10 @@ test('from media to a screen: playlist, layout, schedule and emergency', async (
   await page.getByRole('combobox', { name: 'Welke afspeellijst' }).selectOption(`Lunch ${id}`);
   await page.getByRole('button', { name: 'Zone toevoegen' }).click();
   await page.getByLabel('Naam van de zone').fill('Klok');
-  await page.getByRole('combobox', { name: 'Inhoud' }).selectOption('Klok');
+  await page.getByRole('combobox', { name: 'Inhoud' }).selectOption('App');
+  await page
+    .getByRole('combobox', { name: 'Welke app' })
+    .selectOption(`Klok ${id} (klok en datum)`);
   await page.getByLabel('Breedte').fill('400');
   await page.getByLabel('Hoogte').fill('200');
   await page.getByLabel('Hoogte').blur();
@@ -199,6 +212,10 @@ test('from media to a screen: playlist, layout, schedule and emergency', async (
   await page.getByRole('link', { name: `Menubord ${id}` }).click();
   await remove(page, 'Schermindeling verwijderen');
   await expect(page.getByRole('heading', { name: 'Schermindelingen' })).toBeVisible();
+  await tab(page, 'Apps');
+  await page.getByRole('link', { name: `Klok ${id}` }).click();
+  await remove(page, 'App verwijderen');
+  await expect(page.getByRole('heading', { name: 'Apps' })).toBeVisible();
   await tab(page, 'Afspeellijsten');
   await page.getByRole('link', { name: `Lunch ${id}` }).click();
   await remove(page, 'Afspeellijst verwijderen');
@@ -222,6 +239,8 @@ test('an editor plans, but cannot take over screens', async ({ page }) => {
 
 test('a viewer sees playlists, layouts and planning without controls', async ({ page }) => {
   await open(page, 'viewer@winkel-demo.test', 'Winkel Demo');
+  await tab(page, 'Apps');
+  await expect(page.getByRole('link', { name: 'App maken' })).toBeHidden();
   for (const [name, button] of [
     ['Afspeellijsten', 'Afspeellijst maken'],
     ['Schermindelingen', 'Schermindeling maken'],

@@ -3,6 +3,7 @@ import type { PrismaClient } from '@dsignos/database';
 import { assetsOf, manifestContentSchema } from '@dsignos/player-protocol';
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
+import { requireApps } from '../content/apps.service.js';
 import { requireMedia } from '../content/usage.js';
 import { DATABASE } from '../database.js';
 import type { TenantContext } from '../identity/access.js';
@@ -65,7 +66,9 @@ export class VersionsService {
       }
       const mediaIds = [...new Set(assetsOf(content).map(({ mediaId }) => mediaId))];
       await requireMedia(tx, tenantId, mediaIds);
-      const hold = { fromVersion: version, content, mediaIds, createdAt: new Date() };
+      const appIds = Object.keys(content.apps ?? {});
+      await requireApps(tx, tenantId, appIds);
+      const hold = { fromVersion: version, content, mediaIds, appIds, createdAt: new Date() };
       await tx.playerHold.upsert({
         where: { tenantId_playerId: { tenantId, playerId } },
         create: { tenantId, playerId, ...hold },

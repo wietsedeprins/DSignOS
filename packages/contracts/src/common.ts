@@ -4,6 +4,8 @@ export const idSchema = z.uuid();
 
 export const nameSchema = z.string().trim().min(1).max(120);
 
+export const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/, 'Use a colour such as #1a2b3c');
+
 /** Addresses are compared without case, so they are also stored in lower case. */
 export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
 

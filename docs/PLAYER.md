@@ -55,6 +55,14 @@ The schemas are in `packages/contracts/src/players.ts`. The agent implements it 
 5. **401** means that access was revoked or the tenant is suspended. Keep playing cached content and keep the credential, because a suspension can end; show a new pairing code, but replace the stored credential only once the new one works.
 6. **Manifest**: pairing also gives `manifestKey`, the public Ed25519 key that the device trusts from then on. `GET /api/v1/players/manifest?have=<version>` after every heartbeat gives `manifest: null` when nothing changed. Otherwise `payload` is the exact text that `signature` covers, after the prefix `dsignos manifest v1` and a line feed. `downloads` has a signed address per SHA-256 that works for about a quarter of an hour; ask again when one has expired. The schemas and `openManifest` are in `@dsignos/player-protocol`.
 7. **Playback events**: `POST /api/v1/players/events/playback` with at most 100 events and a UUID as `Idempotency-Key`. Remove events from the queue only after the answer. An event that arrives twice counts once, because of its own id.
+8. **Data for apps**: `GET /api/v1/players/app-data?have=<digest>` gives `feeds: null` when nothing changed. Otherwise `payload` is the text that `signature` covers, after the prefix `dsignos app data v1` and a line feed. Ask every five minutes, and with every heartbeat while an app has no data yet. Do not ask when the manifest has no app that needs data. Refuse data for another player and data with an older `issuedAt`.
+
+## Apps
+The page draws the apps itself, with `packages/app-views`. Their settings are in the manifest and their data comes apart (ADR-055, ADR-056). Both are on disk, so apps work without a connection.
+
+- An app that has nothing to show is skipped in a playlist, and leaves its zone empty: weather or an agenda that is too old, or a countdown that is over.
+- The letters become as large as the zone allows. That is measured again only when the text changes its shape, not every second.
+- A clock follows the time of the server, in the time zone of the screen or in its own.
 
 ## Playback events
 One event per item that was on the screen: event id, manifest version, playlist or layout, media, start, end, outcome (`completed`, `interrupted` or `failed`) and an error code. The queue keeps the newest 300,000 events, which is over a month of ten-second images. The event says what the browser played. It does not say whether the television was on.
@@ -94,7 +102,7 @@ The `Health:` line of the agent (every 10 minutes) also gives `video_frames` and
 Pass: no visible stutter, less than 1% dropped frames, `throttled=0x0`, below 80 °C, and load below 3 on the four cores. The Pi 5 has no hardware decoder for H.264, so the processor does the work. When 60 frames per second fails, advise 30.
 
 ### 72 hours
-1. A playlist with at least five images and three videos, a layout with a clock, and a schedule that switches between them every hour.
+1. A playlist with at least five images and three videos, a layout with a clock app and a ticker, and a schedule that switches between them every hour.
 2. Every 10 minutes the agent logs a line that starts with `Health:`. Save them, with the memory of the browser:
    ```bash
    while sleep 600; do
@@ -119,9 +127,12 @@ Pass: `NRestarts` only goes up through what you did, memory after the first hour
 - Start without network, and with a clock that is wrong.
 - The change to and from daylight saving time.
 - An advertisement between two videos: no black moment, and the report has the same number of plays as somebody counted.
+- A ticker beside a video: both must move evenly. Try the three speeds, on 1080p.
 - 4K HEVC only when it is needed. The media library refuses it now (ADR-023).
 
 ## Known limits
+- Apps need software 0.9. Older players skip them, and leave their zone in a layout empty.
+- Apps are not in the playback log and not in reports.
 - A manifest becomes active as a whole. An emergency message therefore waits until large new content of another schedule has arrived.
 - Sound comes only from a playlist that fills the screen. Zones of a layout are silent.
 - A screenshot is drawn by the page itself. It does not show whether the television is on (ADR-038).

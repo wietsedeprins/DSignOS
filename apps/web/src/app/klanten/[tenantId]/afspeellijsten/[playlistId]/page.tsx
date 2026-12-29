@@ -2,6 +2,9 @@
 
 import {
   adPlacementSchema,
+  type App,
+  appSchema,
+  DEFAULT_APP_MS,
   DEFAULT_IMAGE_MS,
   MAX_PLAYLIST_ITEMS,
   type Media,
@@ -12,6 +15,7 @@ import {
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
+import { AppView } from '../../../../../components/app-view';
 import { ApiForm, field } from '../../../../../components/api-form';
 import { ConfirmButton } from '../../../../../components/confirm-button';
 import { MediaPicker } from '../../../../../components/media-picker';
@@ -24,6 +28,7 @@ import { callApi, fetchAll } from '../../../../../lib/api';
 import { byName, playingTime } from '../../../../../lib/labels';
 
 const placementPages = pageSchema(adPlacementSchema);
+const appPages = pageSchema(appSchema);
 
 export default function PlaylistPage() {
   const { playlistId } = useParams<{ playlistId: string }>();
@@ -101,7 +106,7 @@ function PlaylistScreen({ playlistId }: { playlistId: string }) {
 /** Changes when the draft does. */
 const draftKey = ({ items, published, hasChanges }: PlaylistDetail) =>
   JSON.stringify([
-    items.map((it) => [(it.media ?? it.placement)?.id, it.durationMs]),
+    items.map((it) => [(it.media ?? it.app ?? it.placement)?.id, it.durationMs]),
     published,
     hasChanges,
   ]);
@@ -113,13 +118,19 @@ interface MediaItem {
   durationMs: number | null;
 }
 
+interface AppItem {
+  key: number;
+  app: App;
+  durationMs: number | null;
+}
+
 /** A place where a booked advertisement comes. Without one, screens skip it. */
 interface AdItem {
   key: number;
   placement: { id: string; name: string };
 }
 
-type Item = MediaItem | AdItem;
+type Item = MediaItem | AppItem | AdItem;
 
 interface ItemsProps {
   playlist: PlaylistDetail;
@@ -127,17 +138,29 @@ interface ItemsProps {
   onChange: () => void;
 }
 
-const lengthOf = (item: Item) =>
-  'media' in item ? (item.durationMs ?? item.media.durationMs ?? DEFAULT_IMAGE_MS) : 0;
-const nameOf = (item: Item) => ('media' in item ? item.media.name : item.placement.name);
+/** Without a choice of somebody. */
+const usualLength = (item: MediaItem | AppItem) =>
+  'app' in item ? DEFAULT_APP_MS : (item.media.durationMs ?? DEFAULT_IMAGE_MS);
+const lengthOf = (item: Item) => ('placement' in item ? 0 : (item.durationMs ?? usualLength(item)));
+const nameOf = (item: Item) => {
+  if ('media' in item) return item.media.name;
+  return 'app' in item ? item.app.name : item.placement.name;
+};
+
+function toSave(item: Item): object {
+  if ('media' in item) return { mediaId: item.media.id, durationMs: item.durationMs };
+  if ('app' in item) return { appId: item.app.id, durationMs: item.durationMs };
+  return { placementId: item.placement.id };
+}
 
 function Items({ playlist, path, onChange }: ItemsProps) {
   const { tenant, can } = useTenant();
   const manage = can('content:manage');
   const nextKey = useRef(playlist.items.length);
   const [items, setItems] = useState<Item[]>(() =>
-    playlist.items.flatMap(({ media, placement, durationMs }, key): Item[] => {
+    playlist.items.flatMap(({ media, app, placement, durationMs }, key): Item[] => {
       if (media) return [{ key, media, durationMs }];
+      if (app) return [{ key, app, durationMs }];
       return placement ? [{ key, placement }] : [];
     }),
   );
@@ -161,17 +184,10 @@ function Items({ playlist, path, onChange }: ItemsProps) {
           dirty={dirty}
           errors={{
             400: 'Een speeltijd klopt niet, of iets in de lijst is intussen verwijderd.',
-            409: 'Voeg eerst een eigen afbeelding of video toe. Alleen reclame is niet genoeg.',
+            409: 'Voeg eerst een eigen afbeelding, video of app toe. Alleen reclame is niet genoeg.',
           }}
           onSave={async () => {
-            const body = {
-              items: items.map((item) =>
-                'media' in item
-                  ? { mediaId: item.media.id, durationMs: item.durationMs }
-                  : { placementId: item.placement.id },
-              ),
-            };
-            await callApi(path, 'PATCH', body, tenant.id);
+            await callApi(path, 'PATCH', { items: items.map(toSave) }, tenant.id);
             setDirty(false);
           }}
           onPublish={async () => {
@@ -206,15 +222,11 @@ function Items({ playlist, path, onChange }: ItemsProps) {
             }}
             onDrop={(event) => event.preventDefault()}
           >
-            {'media' in item ? (
-              <MediaThumbnail media={item.media} />
-            ) : (
-              <span className="thumbnail ad">Reclame</span>
-            )}
+            <Thumbnail item={item} />
             <span className="file">{nameOf(item)}</span>
             {manage ? (
               <>
-                {'media' in item && (
+                {!('placement' in item) && (
                   <Seconds
                     item={item}
                     onChange={(durationMs) =>
@@ -252,7 +264,7 @@ function Items({ playlist, path, onChange }: ItemsProps) {
                 </span>
               </>
             ) : (
-              'media' in item && <span>{playingTime(lengthOf(item))}</span>
+              !('placement' in item) && <span>{playingTime(lengthOf(item))}</span>
             )}
           </li>
         ))}
@@ -269,6 +281,11 @@ function Items({ playlist, path, onChange }: ItemsProps) {
                   change([...items, { key: nextKey.current++, media, durationMs: null }])
                 }
               />
+              <AppPicker
+                onPick={(app) =>
+                  change([...items, { key: nextKey.current++, app, durationMs: null }])
+                }
+              />
               {can('ads:read') && (
                 <AdPlacePicker
                   onPick={(placement) => change([...items, { key: nextKey.current++, placement }])}
@@ -278,6 +295,50 @@ function Items({ playlist, path, onChange }: ItemsProps) {
           )}
         </section>
       )}
+    </>
+  );
+}
+
+function Thumbnail({ item }: { item: Item }) {
+  if ('media' in item) return <MediaThumbnail media={item.media} />;
+  if ('placement' in item) return <span className="thumbnail ad">Reclame</span>;
+  return (
+    <span className="thumbnail app-thumbnail">
+      <AppView app={item.app.app} feed={item.app.feed} empty="App" />
+    </span>
+  );
+}
+
+function AppPicker({ onPick }: { onPick: (app: App) => void }) {
+  const { tenant } = useTenant();
+  const apps = useResource(useCallback(() => fetchAll('/apps', appPages, tenant.id), [tenant.id]));
+  return (
+    <>
+      <h2>App toevoegen</h2>
+      <p>
+        Een klok, het weer, je agenda en meer.{' '}
+        <Link href={`/klanten/${tenant.id}/apps`}>Beheer de apps</Link>
+      </p>
+      <Loaded resource={apps}>
+        {(all) =>
+          all.length === 0 ? (
+            <p>Er zijn nog geen apps.</p>
+          ) : (
+            <div className="actions">
+              {byName(all, ({ name }) => name).map((app) => (
+                <button
+                  key={app.id}
+                  type="button"
+                  className="secondary"
+                  onClick={() => onPick(app)}
+                >
+                  {app.name} toevoegen
+                </button>
+              ))}
+            </div>
+          )
+        }
+      </Loaded>
     </>
   );
 }
@@ -318,16 +379,24 @@ function AdPlacePicker({ onPick }: { onPick: (placement: AdItem['placement']) =>
   );
 }
 
-function Seconds({ item, onChange }: { item: MediaItem; onChange: (ms: number | null) => void }) {
-  const usual = item.media.durationMs ?? DEFAULT_IMAGE_MS;
+function Seconds({
+  item,
+  onChange,
+}: {
+  item: MediaItem | AppItem;
+  onChange: (ms: number | null) => void;
+}) {
+  const usual = usualLength(item);
+  // Only a video has an end.
+  const longest = 'media' in item ? item.media.durationMs : null;
   return (
     <label className="seconds">
       Seconden
       <input
         type="number"
         min={1}
-        max={item.media.durationMs === null ? 3600 : Math.floor(item.media.durationMs / 1000)}
-        aria-label={`Seconden voor ${item.media.name}`}
+        max={longest === null ? 3600 : Math.floor(longest / 1000)}
+        aria-label={`Seconden voor ${nameOf(item)}`}
         placeholder={`${Math.round(usual / 1000)}`}
         value={item.durationMs === null ? '' : item.durationMs / 1000}
         onChange={({ target }) =>

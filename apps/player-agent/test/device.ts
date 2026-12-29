@@ -7,6 +7,7 @@ import { Cache } from '../src/cache.js';
 import { Clock } from '../src/clock.js';
 import { Cloud } from '../src/cloud.js';
 import { Commands } from '../src/commands.js';
+import { Feeds } from '../src/feeds.js';
 import { Store } from '../src/store.js';
 import { Sync } from '../src/sync.js';
 import { FakeCloud } from './fake-cloud.js';
@@ -28,6 +29,7 @@ export class Device {
   store!: Store;
   cache!: Cache;
   sync!: Sync;
+  feeds!: Feeds;
   cloud!: Cloud;
 
   private constructor(readonly directory: string) {}
@@ -52,6 +54,7 @@ export class Device {
     this.cache = new Cache(this.directory, () => Promise.resolve(this.freeBytes));
     const api = new Api(this.fake.address, this.clock);
     this.sync = new Sync(this.store, this.cache, api);
+    this.feeds = new Feeds(this.store, api);
     const commands = new Commands(this.store, api, {
       refresh: () => this.refreshes++,
       reboot: () => Promise.resolve(void this.reboots++),
@@ -65,7 +68,7 @@ export class Device {
       const manifestVersion = this.version ?? null;
       return Promise.resolve({ ...TELEMETRY, manifestVersion });
     };
-    this.cloud = new Cloud(this.store, api, this.clock, this.sync, commands, measure);
+    this.cloud = new Cloud(this.store, api, this.clock, this.sync, this.feeds, commands, measure);
     await this.sync.start();
   }
 

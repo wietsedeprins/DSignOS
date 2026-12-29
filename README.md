@@ -2,25 +2,26 @@
 
 Eigen multi-tenant platform voor digitale schermen in horeca, winkels en evenementen, met offline afspelen op Raspberry Pi en geboekte advertenties met proof-of-play.
 
-De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2), de mediabibliotheek (sprint 3), afspeellijsten, schermindelingen en planning (sprint 4), de software voor de Raspberry Pi (sprint 5), opvolging op afstand (sprint 6), advertenties (sprint 7), en facturatie, back-ups en bewaking (sprint 8).
+De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2), de mediabibliotheek (sprint 3), afspeellijsten, schermindelingen en planning (sprint 4), de software voor de Raspberry Pi (sprint 5), opvolging op afstand (sprint 6), advertenties (sprint 7), facturatie, back-ups en bewaking (sprint 8), en apps zoals een klok, het weer en een agenda (sprint 9).
 
 ## Wat er staat
 
-| Map                        | Inhoud                                                                                                |
-| -------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `apps/web`                 | Dashboard (Next.js). Inloggen en klanten, leden, locaties, players, media en planning beheren.        |
-| `apps/api`                 | REST API (NestJS). De OpenAPI-beschrijving staat in `openapi.json`.                                   |
-| `apps/worker`              | Achtergrondtaken (NestJS, BullMQ). Controleert uploads en mailt over schermen die offline zijn.       |
-| `apps/player-agent`        | Programma op de Raspberry Pi: koppelen, downloaden, plannen en terugmelden.                           |
-| `apps/player-renderer`     | De pagina die het scherm vult.                                                                        |
-| `packages/player-protocol` | Het ondertekende afspeelplan (manifest) tussen API en player.                                         |
-| `packages/contracts`       | Gedeelde API-schema's (zod) voor web, API en worker.                                                  |
-| `packages/scheduling`      | Bepaalt wat wanneer speelt: tijdzones, herhaling en voorrang.                                         |
-| `packages/billing`         | Wat klanten verschuldigd zijn, en de koppeling met Mollie.                                            |
-| `packages/server-kit`      | Gedeelde serverbouwstenen: configuratie, verbindingen, health, foutformaat.                           |
-| `deploy`                   | Docker Compose, Caddy en het configuratievoorbeeld.                                                   |
-| `database`                 | Prisma-schema, SQL-migraties en databaseclient. `schema.sql` is enkel het ontwerp uit het masterplan. |
-| `docs`, `CLAUDE.md`        | Architectuur, beslissingen en werkafspraken.                                                          |
+| Map                        | Inhoud                                                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `apps/web`                 | Dashboard (Next.js). Inloggen en klanten, leden, locaties, players, media en planning beheren.                           |
+| `apps/api`                 | REST API (NestJS). De OpenAPI-beschrijving staat in `openapi.json`.                                                      |
+| `apps/worker`              | Achtergrondtaken (NestJS, BullMQ). Controleert uploads, mailt over schermen die offline zijn, haalt weer en agenda's op. |
+| `apps/player-agent`        | Programma op de Raspberry Pi: koppelen, downloaden, plannen en terugmelden.                                              |
+| `apps/player-renderer`     | De pagina die het scherm vult.                                                                                           |
+| `packages/player-protocol` | Het ondertekende afspeelplan (manifest) tussen API en player.                                                            |
+| `packages/app-views`       | Tekent de apps, voor de player en voor het voorbeeld in het dashboard.                                                   |
+| `packages/contracts`       | Gedeelde API-schema's (zod) voor web, API en worker.                                                                     |
+| `packages/scheduling`      | Bepaalt wat wanneer speelt: tijdzones, herhaling en voorrang.                                                            |
+| `packages/billing`         | Wat klanten verschuldigd zijn, en de koppeling met Mollie.                                                               |
+| `packages/server-kit`      | Gedeelde serverbouwstenen: configuratie, verbindingen, health, foutformaat.                                              |
+| `deploy`                   | Docker Compose, Caddy en het configuratievoorbeeld.                                                                      |
+| `database`                 | Prisma-schema, SQL-migraties en databaseclient. `schema.sql` is enkel het ontwerp uit het masterplan.                    |
+| `docs`, `CLAUDE.md`        | Architectuur, beslissingen en werkafspraken.                                                                             |
 
 ## Lokaal starten
 
@@ -77,12 +78,21 @@ De browser stuurt een bestand rechtstreeks naar de mediaopslag. Daarna bekijkt d
 
 ### Planning
 
-Media komt op een scherm via een afspeellijst of een schermindeling. Een schermindeling verdeelt het scherm in zones met media, een afspeellijst of een klok.
+Media komt op een scherm via een afspeellijst of een schermindeling. Een schermindeling verdeelt het scherm in zones met media, een afspeellijst of een app.
 
 - Wat je bewaart is een concept. Pas na publiceren krijgen schermen de nieuwe versie. Een gepubliceerde versie verandert nooit meer.
 - Een planning geldt voor schermen en schermgroepen, eenmalig of elke week op gekozen dagen, en gaat in zodra je ze bewaart. Ze volgt haar eigen tijdzone, ook bij de overgang naar zomer- of winteruur.
 - Voorrang: noodmelding, planning, standaardinhoud van het scherm, van de groep, van de klant. Bij gelijke voorrang telt de prioriteit en dan de nieuwste.
 - Media, afspeellijsten en schermindelingen die in gebruik zijn, kun je niet verwijderen.
+
+### Apps
+
+Een klok, aftellen, tekst, een lichtkrant, een QR-code, wifi delen, het weer of een agenda, in eigen kleuren. Een app staat in een afspeellijst of in een zone.
+
+- Een app heeft geen concept: wat je bewaart, komt meteen op elk scherm dat ze toont.
+- De worker haalt het weer op bij MET Norway, en agenda's via een ICS-link. Vul voor het weer `WEATHER_CONTACT` in `deploy/.env` in.
+- Zonder internet gaat een scherm verder met de laatste gegevens. Zijn die te oud, dan slaat een afspeellijst de app over.
+- Plaatsnamen komen van [GeoNames](https://www.geonames.org) (CC BY 4.0), het weer van MET Norway (CC BY 4.0).
 
 ### Schermen opvolgen
 
@@ -163,6 +173,7 @@ CI voert deze controles uit op elke pull request, bouwt de Docker-images en test
 | `/klanten/<id>/players/groepen`   | Schermgroepen beheren en opdrachten geven aan een groep             |
 | `/klanten/<id>/players/meldingen` | Kiezen wie een mail krijgt over schermen die offline zijn           |
 | `/klanten/<id>/media`             | Media uploaden, zoeken, taggen, bekijken, archiveren en verwijderen |
+| `/klanten/<id>/apps`              | Apps maken en aanpassen, met voorbeeld                              |
 | `/klanten/<id>/afspeellijsten`    | Afspeellijsten samenstellen en publiceren                           |
 | `/klanten/<id>/schermindelingen`  | Zones tekenen, voorbeeld bekijken en publiceren                     |
 | `/klanten/<id>/planning`          | Kalender per dag of week, noodmelding en standaardinhoud            |
@@ -185,6 +196,7 @@ De oorzaak van een fout staat in de log en niet in het antwoord. Caddy maakt de 
 ## Bekende beperkingen
 
 - De playersoftware is nog niet op een echte Raspberry Pi getest, alleen op een nagebootste. Voer eerst de tests uit `docs/PLAYER.md` uit.
+- Apps vragen playersoftware 0.9. Oudere players slaan ze over.
 - Reclame vraagt playersoftware 0.7. Oudere players spelen alleen de eigen inhoud. Zonder internet speelt ingetrokken reclame door tot de verbinding terug is.
 - Er zijn nog geen prijzen of facturen voor reclame, en DSignOS waarschuwt niet als je een plaats te vol boekt.
 - Een schermafdruk toont wat de player tekent. Of de televisie aan staat, weet DSignOS niet.

@@ -42,7 +42,7 @@ const publish = <T>(client: Client, path: string) =>
 
 const zone = (changes: Partial<SaveZone> = {}): SaveZone => ({
   ...{ name: 'Hoofdzone', x: 0, y: 0, width: 1920, height: 1080, fit: 'contain' },
-  content: { type: 'app', app: 'clock' },
+  content: null,
   ...changes,
 });
 
@@ -138,16 +138,18 @@ describe('layouts', () => {
     const playlist = await newPlaylist(owner);
     await setItems(owner, playlist, [{ mediaId: media }]);
     const id = await newLayout(owner);
+    const clock = await harness.newApp(owner);
+    const corner = { name: 'Klok', x: 1720, y: 980, width: 200, height: 100 };
     const zones = [
       zone({ content: { type: 'playlist', id: playlist } }),
       zone({ name: 'Logo', width: 200, height: 100, content: { type: 'media', id: media } }),
-      zone({ name: 'Klok', x: 1720, y: 980, width: 200, height: 100 }),
+      zone({ ...corner, content: { type: 'app', id: clock } }),
     ];
     const saved = await setZones(owner, id, zones);
     expect(saved.zones).toMatchObject([
       { content: { type: 'playlist', id: playlist, name: 'Lunch', cover: { id: media } } },
       { name: 'Logo', content: { type: 'media', media: { id: media } } },
-      { name: 'Klok', content: { type: 'app', app: 'clock' } },
+      { name: 'Klok', content: { type: 'app', app: { id: clock, app: { type: 'clock' } } } },
     ]);
 
     // Screens cannot show a playlist that was never published.
@@ -161,8 +163,8 @@ describe('layouts', () => {
       zones: [
         { content: { type: 'playlist', playlistId: playlist } },
         { content: { type: 'media', media: { mediaId: media } } },
-        { content: { type: 'app', app: 'clock' } },
       ],
+      appZones: [{ at: 2, ...corner, appId: clock }],
     });
     const recoloured = await bodyOf<LayoutDetail>(
       owner.patch(`/layouts/${id}`, { background: '#ffffff' }).expect(200),
@@ -174,22 +176,25 @@ describe('layouts', () => {
     expect(renamed).toMatchObject({ name: 'Raam', hasChanges: false });
   });
 
-  it('refuse zones outside the canvas and unknown apps', async () => {
+  it('refuse zones outside the canvas and code', async () => {
     const { owner } = await newOwner();
     const id = await newLayout(owner, 'portrait');
     const save = (value: object) => owner.patch(`/layouts/${id}`, { zones: [value] });
     await save(zone()).expect(400);
     await save(zone({ width: 1080, height: 1920 })).expect(200);
     await save(zone({ x: 1, width: 1080, height: 1920 })).expect(400);
-    await save({ ...zone({ width: 1080 }), content: { type: 'app', app: 'html' } }).expect(400);
+    await save({ ...zone({ width: 1080 }), content: { type: 'app', id: randomUUID() } }).expect(
+      400,
+    );
     await save({ ...zone({ width: 1080 }), html: '<script>' }).expect(400);
   });
 
   it('cannot be published while a zone is empty', async () => {
-    const { owner } = await newOwner();
+    const { tenantId, owner } = await newOwner();
     const id = await newLayout(owner);
     await owner.post(`/layouts/${id}/publish`).expect(409);
-    await setZones(owner, id, [zone(), zone({ content: null })]);
+    const media = await harness.readyMedia(tenantId);
+    await setZones(owner, id, [zone({ content: { type: 'media', id: media } }), zone()]);
     await owner.post(`/layouts/${id}/publish`).expect(409);
   });
 });
@@ -241,7 +246,8 @@ describe('deleting', () => {
     await setZones(owner, layout, [zone({ content: { type: 'playlist', id: playlist } })]);
     await owner.delete(`/playlists/${playlist}`).expect(409);
     await publish(owner, `/layouts/${layout}`);
-    await setZones(owner, layout, [zone()]);
+    const other = { type: 'app' as const, id: await harness.newApp(owner) };
+    await setZones(owner, layout, [zone({ content: other })]);
     const { usedIn } = await bodyOf<PlaylistDetail>(owner.get(`/playlists/${playlist}`));
     expect(usedIn).toEqual([{ type: 'layout', id: layout, name: 'Toog' }]);
     await owner.delete(`/playlists/${playlist}`).expect(409);
@@ -302,7 +308,7 @@ describe('access', () => {
     const playlist = await newPlaylist(owner);
     await setItems(owner, playlist, [{ mediaId: media }]);
     const layout = await newLayout(owner);
-    await setZones(owner, layout, [zone()]);
+    await setZones(owner, layout, [zone({ content: { type: 'media', id: media } })]);
     const allowed = (status: number) => (manage ? status : 403);
     for (const path of [`/playlists/${playlist}`, `/layouts/${layout}`]) {
       await client.get(path).expect(read);

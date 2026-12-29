@@ -1,0 +1,32 @@
+{
+  "name": "@dsignos/app-views",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Draws apps such as the clock and the weather. The player and the dashboard use the same code, so a preview is what a screen shows",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./style.css": "./src/style.css"
+  },
+  "files": [
+    "dist",
+    "src/style.css"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@dsignos/contracts": "workspace:*",
+    "@dsignos/scheduling": "workspace:*",
+    "uqr": "0.1.3"
+  }
+}

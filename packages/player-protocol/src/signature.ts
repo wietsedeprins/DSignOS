@@ -6,15 +6,23 @@ import {
   sign,
   verify,
 } from 'node:crypto';
-import { type Manifest, manifestSchema, type SignedManifest } from './manifest.js';
+import {
+  type AppFeeds,
+  appFeedsSchema,
+  type Manifest,
+  manifestSchema,
+  type SignedManifest,
+} from './manifest.js';
 
 /** Keeps a signature from being valid for anything but a manifest. */
 const CONTEXT = 'dsignos manifest v1';
+const FEEDS_CONTEXT = 'dsignos app data v1';
 
 /** The fixed start of an Ed25519 private key in PKCS #8. The 32 bytes of the key follow. */
 const PKCS8_PREFIX = Buffer.from('302e020100300506032b657004220420', 'hex');
 
-const signedBytes = (payload: string) => Buffer.from(`${CONTEXT}\n${payload}`, 'utf8');
+const signedBytes = (context: string, payload: string) =>
+  Buffer.from(`${context}\n${payload}`, 'utf8');
 
 export class ManifestSigner {
   /** For the player, in base64. */
@@ -35,13 +43,30 @@ export class ManifestSigner {
   }
 
   sign(payload: string): SignedManifest {
-    const signature = sign(null, signedBytes(payload), this.privateKey).toString('base64');
-    return { payload, signature };
+    return this.signAs(CONTEXT, payload);
+  }
+
+  signFeeds(payload: string): SignedManifest {
+    return this.signAs(FEEDS_CONTEXT, payload);
+  }
+
+  private signAs(context: string, payload: string): SignedManifest {
+    const bytes = signedBytes(context, payload);
+    return { payload, signature: sign(null, bytes, this.privateKey).toString('base64') };
   }
 }
 
 /** Reads a manifest only after checking its signature. Throws when anything is wrong with it. */
-export function openManifest({ payload, signature }: SignedManifest, publicKey: string): Manifest {
+export function openManifest(signed: SignedManifest, publicKey: string): Manifest {
+  return manifestSchema.parse(open(CONTEXT, signed, publicKey));
+}
+
+/** The same for the data of apps. */
+export function openFeeds(signed: SignedManifest, publicKey: string): AppFeeds {
+  return appFeedsSchema.parse(open(FEEDS_CONTEXT, signed, publicKey));
+}
+
+function open(context: string, { payload, signature }: SignedManifest, publicKey: string): unknown {
   const key = createPublicKey({
     key: Buffer.from(publicKey, 'base64'),
     format: 'der',
@@ -49,9 +74,9 @@ export function openManifest({ payload, signature }: SignedManifest, publicKey: 
   });
   if (
     key.asymmetricKeyType !== 'ed25519' ||
-    !verify(null, signedBytes(payload), key, Buffer.from(signature, 'base64'))
+    !verify(null, signedBytes(context, payload), key, Buffer.from(signature, 'base64'))
   ) {
     throw new Error('The signature of the manifest is wrong');
   }
-  return manifestSchema.parse(JSON.parse(payload));
+  return JSON.parse(payload);
 }
