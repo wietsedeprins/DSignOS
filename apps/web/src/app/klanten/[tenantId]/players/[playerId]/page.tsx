@@ -12,6 +12,7 @@ import { useCallback, useState } from 'react';
 import { ApiForm, field } from '../../../../../components/api-form';
 import { ConfirmButton } from '../../../../../components/confirm-button';
 import { PlayerForm } from '../../../../../components/player-form';
+import { PlayerProgram } from '../../../../../components/player-program';
 import { PLAYER_POLL_MS, PlayerStatus } from '../../../../../components/player-status';
 import { Loaded, useResource } from '../../../../../components/resource';
 import { useTenant } from '../../../../../components/tenant';
@@ -61,6 +62,7 @@ function PlayerScreen({ playerId }: { playerId: string }) {
               </button>
             </div>
             <Facts player={player} />
+            {can('schedules:read') && <PlayerProgram player={player} />}
             {can('players:manage') && (
               <>
                 <Pairing player={player} path={path} onChange={resource.reload} />

@@ -56,6 +56,7 @@ apps/
   player-renderer/     # HTML/Chromium signage renderer
 packages/
   contracts/           # shared DTOs, schemas, API types
+  scheduling/          # time zones, recurrence, precedence (ADR-027)
   server-kit/          # shared Nest modules for api and worker (ADR-009)
   ui/                  # shared dashboard components
   player-protocol/     # signed manifests and command contracts

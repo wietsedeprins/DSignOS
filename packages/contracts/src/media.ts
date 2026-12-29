@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { idSchema, nameSchema, pageQuerySchema } from './common.js';
+import { usageSchema } from './content.js';
 
 const MB = 1024 * 1024;
 
@@ -83,6 +84,8 @@ export const mediaDetailSchema = mediaSchema.extend({
   /** Signed addresses of the original: to show it, and to save it under its own name. */
   previewUrl: z.url().nullable(),
   downloadUrl: z.url().nullable(),
+  /** The playlists and layouts that show it. It cannot be deleted while there are any. */
+  usedIn: z.array(usageSchema),
 });
 export type MediaDetail = z.infer<typeof mediaDetailSchema>;
 

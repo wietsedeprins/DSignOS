@@ -111,8 +111,9 @@ export class AccessGuard implements CanActivate {
       if (!OPEN_TENANT_STATUSES.includes(membership.tenant.status)) {
         throw new ForbiddenException('This organisation is not active.');
       }
-      requirePermission(ROLE_PERMISSIONS[role], permission);
-      return { tenantId, userId: user.id, role, supportReason: null };
+      const permissions = ROLE_PERMISSIONS[role];
+      requirePermission(permissions, permission);
+      return { tenantId, userId: user.id, role, permissions, supportReason: null };
     }
 
     const support = await this.db.supportSession.findFirst({
@@ -127,8 +128,10 @@ export class AccessGuard implements CanActivate {
     // The same answer for a tenant that does not exist, so ids cannot be probed.
     if (!support) throw new ForbiddenException('You do not have access to this organisation.');
     // The role is read again here: support mode ends when someone stops being staff.
-    requirePermission(SUPPORT_PERMISSIONS[user.platformRole], permission);
-    const tenant = { tenantId, userId: user.id, role: null, supportReason: support.reason };
+    const permissions = SUPPORT_PERMISSIONS[user.platformRole];
+    requirePermission(permissions, permission);
+    const supportReason = support.reason;
+    const tenant = { tenantId, userId: user.id, role: null, permissions, supportReason };
     // The customer can see everything staff looked at, not only what they changed.
     await this.audit.record(this.db, tenant, {
       action: 'support.request',

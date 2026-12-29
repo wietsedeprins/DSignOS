@@ -92,9 +92,9 @@ The real implementation must sign canonicalized manifest bytes and verify signat
 1. Emergency takeover (authorized tenant/platform role).
 2. Active booked campaign / reserved ad slot according to policy.
 3. Active scheduled layout or playlist.
-4. Screen default content.
-5. Platform/tenant fallback content.
-Tie-break by explicit priority, then deterministic creation/version ordering. All schedule evaluation uses the player's configured IANA timezone and UTC timestamps.
+4. Default content of the screen, then of its group.
+5. Tenant fallback content.
+Tie-break by explicit priority, then the newest, then the id. Schedules store UTC timestamps and their own IANA timezone (ADR-028). `@dsignos/scheduling` implements this order for the API, the dashboard and the player (ADR-027); step 2 follows in sprint 7.
 
 ## 9. Suggested API endpoints
 - POST `/api/v1/auth/login`
@@ -108,9 +108,13 @@ Tie-break by explicit priority, then deterministic creation/version ordering. Al
 - POST `/api/v1/players/:id/events/playback`
 - POST `/api/v1/players/commands/:id/ack`
 - CRUD `/api/v1/media`, with POST `/api/v1/media/:id/complete` after an upload
-- CRUD `/api/v1/playlists`
-- CRUD `/api/v1/layouts`
+- CRUD `/api/v1/playlists`, with POST `/api/v1/playlists/:id/publish`
+- CRUD `/api/v1/layouts`, with POST `/api/v1/layouts/:id/publish`
 - CRUD `/api/v1/schedules`
+- POST `/api/v1/schedules/check` (warnings before saving)
+- GET `/api/v1/schedules/calendar`
+- GET `/api/v1/players/:id/program` (what plays when)
+- GET/PUT `/api/v1/default-content`
 - CRUD `/api/v1/advertisers`
 - CRUD `/api/v1/ad-campaigns`
 - GET `/api/v1/reports/proof-of-play`

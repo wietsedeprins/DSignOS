@@ -60,6 +60,9 @@ importers:
       '@dsignos/database':
         specifier: workspace:*
         version: link:../../database
+      '@dsignos/scheduling':
+        specifier: workspace:*
+        version: link:../../packages/scheduling
       '@dsignos/server-kit':
         specifier: workspace:*
         version: link:../../packages/server-kit
@@ -121,6 +124,9 @@ importers:
       '@dsignos/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@dsignos/scheduling':
+        specifier: workspace:*
+        version: link:../../packages/scheduling
       next:
         specifier: ^16.5.3
         version: 16.5.3(@babel/core@7.29.21(supports-color@11.0.0))(@playwright/test@1.63.0)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -226,6 +232,8 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+
+  packages/scheduling: {}
 
   packages/server-kit:
     dependencies:

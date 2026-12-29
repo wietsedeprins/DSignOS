@@ -36,6 +36,7 @@ export class Client {
 
   get = (path: string) => this.send('get', path);
   post = (path: string, body?: object) => this.send('post', path, body);
+  put = (path: string, body?: object) => this.send('put', path, body);
   patch = (path: string, body?: object) => this.send('patch', path, body);
   delete = (path: string) => this.send('delete', path);
 
@@ -46,7 +47,7 @@ export class Client {
     return client;
   }
 
-  private send(method: 'get' | 'post' | 'patch' | 'delete', path: string, body?: object) {
+  private send(method: 'get' | 'post' | 'put' | 'patch' | 'delete', path: string, body?: object) {
     const call: SuperTest = request(this.app.getHttpServer())
       [method](`/api/v1${path}`)
       .set('Origin', this.origin)
@@ -132,6 +133,20 @@ export class Harness {
   async staff(role: PlatformRole): Promise<Client & { account: Account }> {
     const account = await this.createUser(role);
     return Object.assign(await this.login(account), { account });
+  }
+
+  /** Media as the worker leaves it, but without files in storage. */
+  async readyMedia(tenantId: string, data: object = {}): Promise<string> {
+    const id = randomUUID();
+    await this.db.mediaAsset.create({
+      data: {
+        ...{ id, tenantId, name: 'Menu', mimeType: 'image/png', status: 'ready' },
+        ...{ sizeBytes: 100, width: 1920, height: 1080 },
+        sha256: id.replaceAll('-', '').repeat(2),
+        ...data,
+      },
+    });
+    return id;
   }
 
   /** The token from the newest mail to this address. Mail is sent in the background. */

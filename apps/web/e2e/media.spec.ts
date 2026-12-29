@@ -1,32 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
-import { deflateSync, crc32 } from 'node:zlib';
 import { expect, type Page, test } from '@playwright/test';
-import { login, unique } from './support';
-
-/** A PNG of random pixels, so that no other run has uploaded the same file. */
-function png(width = 320, height = 180): Buffer {
-  const chunk = (type: string, data: Buffer) => {
-    const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
-    const [length, checksum] = [Buffer.alloc(4), Buffer.alloc(4)];
-    length.writeUInt32BE(data.length);
-    checksum.writeUInt32BE(crc32(body));
-    return Buffer.concat([length, body, checksum]);
-  };
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header.set([8, 2], 8);
-  const rows = Array.from({ length: height }, () =>
-    Buffer.concat([Buffer.alloc(1), randomBytes(width * 3)]),
-  );
-  return Buffer.concat([
-    Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'),
-    chunk('IHDR', header),
-    chunk('IDAT', deflateSync(Buffer.concat(rows))),
-    chunk('IEND', Buffer.alloc(0)),
-  ]);
-}
+import { login, png, unique } from './support';
 
 function mp4(file: string): void {
   const source = 'testsrc=size=640x360:rate=25:duration=2';

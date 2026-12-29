@@ -70,10 +70,29 @@ Decision: the browser sends a file with a signed address straight to `uploads/<t
 Decision: JPEG, PNG, WebP and MP4, recognised by content. Video must be H.264 (Baseline, Main or High, 8-bit 4:2:0) with AAC, MP3 or no sound, up to 1080p, 60 fps and one hour. The assignment says "H.264 baseline"; that is read as the basic codec and not only the Baseline profile, because nearly all software exports Main or High. Nothing is transcoded: a file outside the limits is rejected with the reason. The same file twice within a tenant is refused; between tenants nothing is compared or revealed.
 
 ## ADR-024 — BullMQ, with the database as the truth
-Decision: BullMQ runs the jobs. The status in PostgreSQL says what must happen, and maintenance every five minutes queues again what Redis lost. After four attempts media gets status `failed` and its job stays in the failed set for a week, which together are the dead letters. Deleting hides media at once; the worker removes the files and then the row. Unfinished uploads are removed after a day, rejected and failed media after 30 days. When playlists refer to media (sprint 4), deleting must first check for that use, because a foreign key does not stop a change of status.
+Decision: BullMQ runs the jobs. The status in PostgreSQL says what must happen, and maintenance every five minutes queues again what Redis lost. After four attempts media gets status `failed` and its job stays in the failed set for a week, which together are the dead letters. Deleting hides media at once; the worker removes the files and then the row. Unfinished uploads are removed after a day, rejected and failed media after 30 days. A foreign key does not stop a change of status, so deleting first checks whether a playlist, a layout or a published version uses the media (ADR-029).
 
 ## ADR-025 — Virus scanner behind an interface
 Decision: the worker calls a `MalwareScanner`, with an implementation for ClamAV that is used when `CLAMD_URL` is set. Without it, media is stored and shown as not scanned. ClamAV is not in the development stack because it needs over 1 GB of memory.
 
 ## ADR-026 — Dependencies added in sprint 3
 `bullmq` (MIT, named in the masterplan), `@aws-sdk/s3-request-presigner` (Apache-2.0, same source as the S3 client), `sharp` (Apache-2.0, with prebuilt libvips under LGPL-3.0; Next.js already installs it) for images, and the programs `ffmpeg` and `ffprobe` (GPL builds, run as separate processes) for video.
+
+## ADR-027 — One package decides what plays
+Decision: `@dsignos/scheduling` holds time zones, recurrence and precedence. It has no dependencies and does no I/O, so the API, the calendar in the dashboard and the offline player (sprint 5) reach the same answer.
+Order: emergency, then schedule, then the default of the player, then the default of its group, then the fallback of the tenant. Within a level: priority (low, normal, high), then the newest, then the id. Booked campaigns join in sprint 7.
+
+## ADR-028 — A schedule has its own time zone
+Decision: a schedule stores its first start and end in UTC, its IANA time zone and its weekdays. Repeats keep their clock time when daylight saving changes. A start or end in the skipped hour moves to the moment of the change; one in the repeated hour takes the first of the two. A first start or end typed in the skipped hour is refused.
+This differs from the original architecture, which used the time zone of the player. One schedule can target screens in several zones, and one moment is easier to show in a calendar and to check for overlap. The dashboard warns when the clock of a screen differs. Revisit when customers have locations in several countries.
+Repeats are weekly on chosen weekdays, with an optional last day. An exception is a second schedule with a higher priority.
+
+## ADR-029 — Drafts and immutable versions
+Decision: playlists and layouts are drafts. Publishing adds a row with a JSON snapshot to `playlist_versions` or `layout_versions`. Triggers refuse to change or remove such a row; it goes only together with its playlist or layout. Schedules refer to a playlist or layout, and screens get its latest version.
+A layout snapshot names its playlists by id, so publishing a playlist also changes the layouts that show it. The signed manifest of sprint 5 is what freezes everything together.
+Media in a draft or in the latest version, and playlists or layouts that are in use, cannot be deleted. Row locks keep a simultaneous change from getting past that check.
+Schedules have no draft: they apply when saved, and can be switched off. Only published content can be planned.
+
+## ADR-030 — Limits of the scheduler MVP
+Decision: only playlists and layouts can be planned; a single image is a playlist with one item. The only app for a zone is a clock. An emergency needs the permission `emergency:manage`, which owners and admins have and editors do not. Overlap is a warning and not an error, because ADR-027 always gives one answer.
+Sprint 4 added no external dependencies: the calendar and the layout editor are our own components.

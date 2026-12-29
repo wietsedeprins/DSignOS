@@ -2,16 +2,17 @@
 
 Eigen multi-tenant platform voor digitale schermen in horeca, winkels en evenementen, met offline afspelen op Raspberry Pi en geboekte advertenties met proof-of-play.
 
-De repository bevat de technische basis (sprint 0) inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2) en de mediabibliotheek (sprint 3). Afspeellijsten, planning en de software voor de Raspberry Pi volgen in de sprints onder `prompts/`.
+De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2), de mediabibliotheek (sprint 3) en afspeellijsten, schermindelingen en planning (sprint 4). De software voor de Raspberry Pi en advertenties volgen in de sprints onder `prompts/`.
 
 ## Wat er staat
 
 | Map                   | Inhoud                                                                                                |
 | --------------------- | ----------------------------------------------------------------------------------------------------- |
-| `apps/web`            | Dashboard (Next.js). Inloggen en klanten, leden, locaties, players en media beheren.                  |
+| `apps/web`            | Dashboard (Next.js). Inloggen en klanten, leden, locaties, players, media en planning beheren.        |
 | `apps/api`            | REST API (NestJS). De OpenAPI-beschrijving staat in `openapi.json`.                                   |
 | `apps/worker`         | Achtergrondtaken (NestJS, BullMQ). Controleert uploads en maakt miniaturen.                           |
 | `packages/contracts`  | Gedeelde API-schema's (zod) voor web, API en worker.                                                  |
+| `packages/scheduling` | Bepaalt wat wanneer speelt: tijdzones, herhaling en voorrang.                                         |
 | `packages/server-kit` | Gedeelde serverbouwstenen: configuratie, verbindingen, health, foutformaat.                           |
 | `deploy`              | Docker Compose, Caddy en het configuratievoorbeeld.                                                   |
 | `database`            | Prisma-schema, SQL-migraties en databaseclient. `schema.sql` is enkel het ontwerp uit het masterplan. |
@@ -60,6 +61,15 @@ De browser stuurt een bestand rechtstreeks naar de mediaopslag. Daarna bekijkt d
 - Een taak die mislukt, wordt nog drie keer geprobeerd. Daarna staat de media op "controle mislukt" en kan een gebruiker het opnieuw proberen.
 - Virusscan: zet `CLAMD_URL` in `deploy/.env` op het adres van een ClamAV-daemon. Zonder scanner staat bij elk bestand dat er niet gescand is.
 
+### Planning
+
+Media komt op een scherm via een afspeellijst of een schermindeling. Een schermindeling verdeelt het scherm in zones met media, een afspeellijst of een klok.
+
+- Wat je bewaart is een concept. Pas na publiceren krijgen schermen de nieuwe versie. Een gepubliceerde versie verandert nooit meer.
+- Een planning geldt voor schermen en schermgroepen, eenmalig of elke week op gekozen dagen, en gaat in zodra je ze bewaart. Ze volgt haar eigen tijdzone, ook bij de overgang naar zomer- of winteruur.
+- Voorrang: noodmelding, planning, standaardinhoud van het scherm, van de groep, van de klant. Bij gelijke voorrang telt de prioriteit en dan de nieuwste.
+- Media, afspeellijsten en schermindelingen die in gebruik zijn, kun je niet verwijderen.
+
 ### Alles in Docker
 
 ```bash
@@ -95,16 +105,19 @@ CI voert deze controles uit op elke pull request, bouwt de Docker-images en test
 
 ## Schermen
 
-| Adres                           | Wat                                                                 |
-| ------------------------------- | ------------------------------------------------------------------- |
-| `/klanten`                      | Alle klanten, voor medewerkers van het platform                     |
-| `/klanten/nieuw`                | Klant toevoegen, voor platformbeheerders                            |
-| `/klanten/<id>`                 | Gegevens van de organisatie. Medewerkers starten hier supportmodus  |
-| `/klanten/<id>/locaties`        | Locaties bekijken, toevoegen, wijzigen en verwijderen               |
-| `/klanten/<id>/players`         | Players toevoegen, koppelen, opdrachten geven en toegang intrekken  |
-| `/klanten/<id>/players/groepen` | Schermgroepen beheren                                               |
-| `/klanten/<id>/media`           | Media uploaden, zoeken, taggen, bekijken, archiveren en verwijderen |
-| `/klanten/<id>/leden`           | Leden toevoegen, hun rol wijzigen en verwijderen                    |
+| Adres                            | Wat                                                                 |
+| -------------------------------- | ------------------------------------------------------------------- |
+| `/klanten`                       | Alle klanten, voor medewerkers van het platform                     |
+| `/klanten/nieuw`                 | Klant toevoegen, voor platformbeheerders                            |
+| `/klanten/<id>`                  | Gegevens van de organisatie. Medewerkers starten hier supportmodus  |
+| `/klanten/<id>/locaties`         | Locaties bekijken, toevoegen, wijzigen en verwijderen               |
+| `/klanten/<id>/players`          | Players toevoegen, koppelen, opdrachten geven en toegang intrekken  |
+| `/klanten/<id>/players/groepen`  | Schermgroepen beheren                                               |
+| `/klanten/<id>/media`            | Media uploaden, zoeken, taggen, bekijken, archiveren en verwijderen |
+| `/klanten/<id>/afspeellijsten`   | Afspeellijsten samenstellen en publiceren                           |
+| `/klanten/<id>/schermindelingen` | Zones tekenen, voorbeeld bekijken en publiceren                     |
+| `/klanten/<id>/planning`         | Kalender per dag of week, noodmelding en standaardinhoud            |
+| `/klanten/<id>/leden`            | Leden toevoegen, hun rol wijzigen en verwijderen                    |
 
 De schermen tonen alleen wat je rol toelaat. De API controleert dat bij elk verzoek opnieuw.
 
@@ -121,7 +134,7 @@ De oorzaak van een fout staat in de log en niet in het antwoord. Caddy maakt de 
 
 ## Bekende beperkingen
 
-- Er is nog geen software voor de Raspberry Pi. Een schermafdruk vragen kan via de API, maar het dashboard toont dat pas in sprint 6.
+- Er is nog geen software voor de Raspberry Pi. Je kunt alles plannen, maar er speelt nog niets op een echt scherm. Een schermafdruk vragen kan via de API, maar het dashboard toont dat pas in sprint 6.
 - Deze stack is voor ontwikkeling. Productie vraagt nog back-ups, monitoring, geheimenbeheer en beheerde S3-opslag.
 - Het auditlog van een klant lees je nog enkel via de API. Een klant opschorten of afsluiten kan nog niet.
 - Tweestapsverificatie voor platformbeheerders ontbreekt nog. `docs/SECURITY_GDPR.md` vraagt die voor productie.

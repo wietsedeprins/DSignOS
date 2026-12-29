@@ -1,0 +1,151 @@
+import type { ContentRef, MediaSnapshot, Usage } from '@dsignos/contracts';
+import type { Database, Prisma } from '@dsignos/database';
+import { BadRequestException, ConflictException } from '@nestjs/common';
+
+const NAME = { id: true, name: true } as const;
+
+/** Where media is shown: in a draft, or in the version that screens show now. */
+export async function mediaUsage(db: Database, tenantId: string, id: string): Promise<Usage[]> {
+  const published = { published: { mediaIds: { has: id } } };
+  const playlists = await db.playlist.findMany({
+    where: { tenantId, OR: [{ items: { some: { mediaId: id } } }, published] },
+    select: NAME,
+    orderBy: { name: 'asc' },
+  });
+  const layouts = await db.layout.findMany({
+    where: { tenantId, OR: [{ zones: { some: { mediaId: id } } }, published] },
+    select: NAME,
+    orderBy: { name: 'asc' },
+  });
+  return [
+    ...playlists.map((row) => ({ type: 'playlist' as const, ...row })),
+    ...layouts.map((row) => ({ type: 'layout' as const, ...row })),
+  ];
+}
+
+/** Everything that would break without this playlist or layout. */
+export async function contentUsage(
+  db: Database,
+  tenantId: string,
+  content: ContentRef,
+): Promise<Usage[]> {
+  const { id } = content;
+  const layouts =
+    content.type === 'layout'
+      ? []
+      : await db.layout.findMany({
+          where: {
+            tenantId,
+            OR: [
+              { zones: { some: { playlistId: id } } },
+              { published: { playlistIds: { has: id } } },
+            ],
+          },
+          select: NAME,
+          orderBy: { name: 'asc' },
+        });
+  const where = { tenantId, ...contentColumns(content) };
+  const schedules = await db.schedule.findMany({ where, select: NAME, orderBy: { name: 'asc' } });
+  const defaults = await db.defaultContent.findMany({
+    where,
+    select: {
+      id: true,
+      player: { select: { name: true } },
+      screenGroup: { select: { name: true } },
+    },
+  });
+  return [
+    ...layouts.map((row) => ({ type: 'layout' as const, ...row })),
+    ...schedules.map((row) => ({ type: 'schedule' as const, ...row })),
+    ...defaults.map(({ id, player, screenGroup }) => ({
+      type: 'default' as const,
+      id,
+      name: player?.name ?? screenGroup?.name ?? null,
+    })),
+  ];
+}
+
+/** The columns of a row that refers to a playlist or a layout. */
+export function contentColumns({ type, id }: ContentRef) {
+  return type === 'playlist'
+    ? { playlistId: id, layoutId: null }
+    : { playlistId: null, layoutId: id };
+}
+
+/**
+ * Checks that media can be shown, and keeps it from being deleted until this transaction ends. The
+ * foreign key is not enough, because deleting media only changes its status.
+ */
+export async function requireMedia(tx: Database, tenantId: string, ids: string[]): Promise<void> {
+  const wanted = [...new Set(ids)];
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM media_assets
+    WHERE tenant_id = ${tenantId}::uuid AND id = ANY(${wanted}::uuid[]) AND status = 'ready'
+    ORDER BY id FOR SHARE`;
+  if (rows.length < wanted.length) {
+    throw new BadRequestException('Some of this media does not exist or is not ready.');
+  }
+}
+
+/** Screens only show published versions, so only what has one can be planned. */
+export async function requirePublished(
+  tx: Database,
+  tenantId: string,
+  { type, id }: ContentRef,
+): Promise<void> {
+  // The lock makes somebody who is deleting it at this moment wait, and then see the new use.
+  const [row] =
+    type === 'playlist'
+      ? await tx.$queryRaw<{ published: boolean }[]>`
+          SELECT published_id IS NOT NULL AS published FROM playlists
+          WHERE tenant_id = ${tenantId}::uuid AND id = ${id}::uuid FOR KEY SHARE`
+      : await tx.$queryRaw<{ published: boolean }[]>`
+          SELECT published_id IS NOT NULL AS published FROM layouts
+          WHERE tenant_id = ${tenantId}::uuid AND id = ${id}::uuid FOR KEY SHARE`;
+  if (!row) throw new BadRequestException(`This ${type} does not exist.`);
+  if (!row.published) throw new ConflictException(`Publish this ${type} first.`);
+}
+
+export const SNAPSHOT_MEDIA = {
+  id: true,
+  mimeType: true,
+  sha256: true,
+  sizeBytes: true,
+  width: true,
+  height: true,
+  durationMs: true,
+} satisfies Prisma.MediaAssetSelect;
+
+type SnapshotMedia = Prisma.MediaAssetGetPayload<{ select: typeof SNAPSHOT_MEDIA }>;
+
+export function toMediaSnapshot(media: SnapshotMedia): MediaSnapshot {
+  const { id, mimeType, sha256, sizeBytes, width, height } = media;
+  // A CHECK constraint guarantees these for media that is ready.
+  if (sha256 === null || width === null || height === null) throw new Error('Media is not ready');
+  return {
+    mediaId: id,
+    mimeType: mimeType as MediaSnapshot['mimeType'],
+    sha256,
+    sizeBytes: Number(sizeBytes),
+    width,
+    height,
+  };
+}
+
+export const PUBLISHED = {
+  published: { select: { version: true, createdAt: true } },
+} as const;
+
+export function toPublication(row: {
+  hasChanges: boolean;
+  published: { version: number; createdAt: Date } | null;
+}) {
+  const { hasChanges, published } = row;
+  return {
+    hasChanges,
+    published: published && {
+      version: published.version,
+      publishedAt: published.createdAt.toISOString(),
+    },
+  };
+}
