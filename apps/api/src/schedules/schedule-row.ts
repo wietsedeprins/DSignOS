@@ -41,7 +41,12 @@ export function toCandidate<
   return { id, level: row.level as ScheduleLevel, priority, createdAt, rule: toRule(row), row };
 }
 
-export function toTargets({ targets }: ScheduleRow): (Target & { name: string })[] {
+/** The screens and groups of a schedule or booking, by name. */
+export function toTargets({
+  targets,
+}: {
+  targets: { player: Reference; screenGroup: Reference }[];
+}): (Target & { name: string })[] {
   return targets
     .flatMap(({ player, screenGroup }) => [
       ...(player ? [{ type: 'player' as const, ...player }] : []),

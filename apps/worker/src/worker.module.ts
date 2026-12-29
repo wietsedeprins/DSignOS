@@ -17,6 +17,7 @@ import { MediaMaintenance } from './media/media-maintenance.js';
 import { MediaProcessor } from './media/media-processor.js';
 import { MediaWorker } from './media/media-worker.js';
 import { OutageMonitor } from './outages/outage-monitor.js';
+import { PlaybackRetention } from './playback/playback-retention.js';
 
 /** Hosts background jobs. */
 @Module({})
@@ -43,6 +44,7 @@ export class WorkerModule {
         MediaMaintenance,
         MediaWorker,
         OutageMonitor,
+        PlaybackRetention,
       ],
     };
   }

@@ -1,7 +1,9 @@
 # DSignOS — Advertentieplatform
 
+Dit is het ontwerp uit het masterplan. Wat er sinds sprint 7 staat en wat bewust ontbreekt, staat in ADR-042 tot en met ADR-046 van [DECISIONS.md](DECISIONS.md). De opbrengstverdeling en de goedkeuring door het platform zijn geschrapt: elke klant verkoopt en keurt zijn eigen reclame.
+
 ## Doel
-Derden kunnen advertentieruimte boeken op geselecteerde schermen of schermgroepen. Tenant-eigenaar behoudt controle over toegelaten adverteerders, categorieën, content en inkomstenverdeling.
+Derden kunnen advertentieruimte boeken op geselecteerde schermen of schermgroepen. Tenant-eigenaar behoudt controle over toegelaten adverteerders, categorieën en content.
 
 ## Datamodel
 - Advertiser: bedrijf dat advertentieruimte koopt.
@@ -10,7 +12,6 @@ Derden kunnen advertentieruimte boeken op geselecteerde schermen of schermgroepe
 - Placement: beschikbare advertentieruimte op scherm/layout.
 - Booking: gereserveerde inventory per periode/screen group.
 - Proof of play: geverifieerde afspeelgebeurtenis.
-- Revenue share: afgesproken verdeling tussen platform, tenant en eventueel verhuurder.
 
 ## Targeting MVP
 - Tenant / locatie / schermgroep.
@@ -41,7 +42,7 @@ Een play telt alleen als de renderer een creative daadwerkelijk startte en de in
 - Limieten op bestandsgrootte, resolutie, duur en bitrate.
 - Malware scan en transcode.
 - Geen executable HTML, JS of onbekende embedded content.
-- Tenant/platform approval voor externe adverteerders.
+- Goedkeuring door de tenant voor externe adverteerders.
 - Audit trail bij goedkeuring, afwijzing en wijziging.
 
 ## Commerciële uitbreidingen

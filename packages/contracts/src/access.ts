@@ -25,6 +25,11 @@ export const permissionSchema = z.enum([
   'schedules:manage',
   /** Takes over screens at once, so an editor may not do it. */
   'emergency:manage',
+  /** Advertisers, their campaigns and what was played. */
+  'ads:read',
+  'ads:manage',
+  /** Decides which advertisers, campaigns and images may be shown. */
+  'ads:approve',
   'audit:read',
 ]);
 export type Permission = z.infer<typeof permissionSchema>;
@@ -37,6 +42,7 @@ const READ_CONTENT: Permission[] = [
   'media:read',
   'content:read',
   'schedules:read',
+  'ads:read',
 ];
 
 /**
@@ -46,17 +52,20 @@ const READ_CONTENT: Permission[] = [
 export const ROLE_PERMISSIONS: Readonly<Record<TenantRole, readonly Permission[]>> = {
   owner: ALL,
   admin: ALL,
-  editor: [...READ_CONTENT, 'media:manage', 'content:manage', 'schedules:manage'],
+  editor: [...READ_CONTENT, 'media:manage', 'content:manage', 'schedules:manage', 'ads:manage'],
   viewer: READ_CONTENT,
   advertiser: ['tenant:read'],
 };
 
 /**
  * What platform staff may do in support mode. Managing members is left out on purpose: staff could
- * otherwise make themselves a permanent member and outlive the support session.
+ * otherwise make themselves a permanent member and outlive the support session. Approving
+ * advertisements is left out too: a customer decides that without DSignOS (ADR-042).
  */
 export const SUPPORT_PERMISSIONS: Readonly<Record<PlatformRole, readonly Permission[]>> = {
-  platform_admin: ALL.filter((permission) => permission !== 'members:manage'),
+  platform_admin: ALL.filter(
+    (permission) => permission !== 'members:manage' && permission !== 'ads:approve',
+  ),
   support_agent: [...READ_CONTENT, 'members:read', 'audit:read'],
   user: [],
 };

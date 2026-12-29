@@ -133,3 +133,24 @@ Owners get the mails unless changed. Settings are per customer, with a switch pe
 
 ## ADR-041 — One measurement per five minutes
 Decision: of the heartbeats, the first in every five minutes is stored in `player_measurements` for 30 days: about 8,600 small rows per player. Longer periods are combined when they are read, with the highest temperature and the lowest signal, so that a peak does not disappear. The graphs are our own SVG component. Sprint 6 added no external dependencies; `nodemailer` moved from the API to `packages/server-kit`, because the worker sends mail too.
+
+## ADR-042 — Every customer sells and approves its own advertisements
+Decision: advertisers, campaigns and bookings belong to one tenant. The platform takes no share of the revenue and approves nothing, so the masterplan's revenue share and platform approval are left out. Decided by the product owner on 2026-12-29. Editors prepare campaigns; only owners and admins have `ads:approve`. A platform admin in support mode never has it.
+A campaign, its advertiser and every image or video each need approval, and each can be withdrawn. Somebody with `ads:approve` approves an advertiser by adding it. Media is never approved by accident together with a campaign. Bookings of an approved campaign can only be changed by somebody who may approve, and a change to a submitted campaign makes it a draft again.
+
+## ADR-043 — A place in a playlist, not a level in the schedule
+Decision: this replaces the remark in ADR-027 that campaigns join the order of precedence. A customer puts a named place between its own items. An advertisement never takes over a screen, so opening hours, layouts and schedules keep working. An empty place is skipped and the playlist itself is the fallback, which is why a playlist needs at least one image or video of the customer. During an emergency there are no advertisements.
+In a published playlist the places are a separate list (`adSlots`). Players older than 0.7 do not read it and simply play the rest.
+
+## ADR-044 — The player chooses the advertisement, the API divides the plays
+Decision: the manifest holds every approved booking that a screen may show, with its files, hours and limits. Shortly before a place has its turn, the page asks the agent, which picks the booking that waited longest. So everything works offline.
+A total for several screens cannot be counted offline. The API therefore divides what is left over the screens that take part, and a player spreads its share evenly over the booked hours. The division happens again only when a screen comes or goes, or when the number changes, because every other share is a new manifest. Consequences: when a screen stays off, its share is not played by others; it is made up for only when the screen comes back. A screen that joins while another is offline can cause some plays too many, until that one has reported. A booking always fits in its hours from start to end.
+A rollback (ADR-037) never brings old advertisements back: they always come from what is approved now. A screen that is offline cannot hear about a withdrawal, and goes on until it has a connection or the booking ends.
+
+## ADR-045 — A verified play is a completed one
+Decision: only an advertisement that was shown from start to end counts, for the report and for the limits. Interrupted and failed ones are shown separately. Reports never speak of impressions or viewers. An event keeps the location of the screen at the time it arrived. What has been played cannot be deleted, only stopped, so that the report keeps its names.
+The report is a page and a CSV file, with semicolons and a byte order mark for Excel in Belgium. Text that a spreadsheet would run as a formula gets an apostrophe in front.
+Not included: prices, invoices, a PDF, a portal for advertisers, a forecast of how often a booking can play, and a warning for overbooking.
+
+## ADR-046 — Playback events: 90 days, and 2 years for advertisements
+Decision: this completes ADR-033. The worker removes events of the customer's own content after 90 days, because those only help to find faults. Events of advertisements stay for 2 years, as proof for an invoice after the longest booking of one year. Sprint 7 added no external dependencies.

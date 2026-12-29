@@ -1,5 +1,13 @@
 import type { PlaybackEvent } from '@dsignos/contracts';
-import type { ScreenContent, ScreenItem, ScreenState, ScreenZone } from '@dsignos/player-protocol';
+import type {
+  AdOffer,
+  AdRequest,
+  ScreenAdSlot,
+  ScreenContent,
+  ScreenItem,
+  ScreenState,
+  ScreenZone,
+} from '@dsignos/player-protocol';
 import { type Medium, prepare, sleep } from './media';
 
 /** New content takes over when it is ready, but does not wait longer than this. */
@@ -12,7 +20,22 @@ export interface StageHost {
   /** The time according to the server. */
   now: () => number;
   timezone: () => string;
-  report: (event: Omit<PlaybackEvent, 'eventId' | 'manifestVersion'>) => void;
+  /** An advertisement brings its own `eventId`. */
+  report: (
+    event: Omit<PlaybackEvent, 'eventId' | 'manifestVersion'> & { eventId?: string },
+  ) => void;
+  /** Null when the place stays empty. Never rejects. */
+  requestAd: (request: AdRequest) => Promise<AdOffer | null>;
+  /** Whether an offer may still start now. */
+  isCurrent: (offer: AdOffer) => boolean;
+}
+
+/** Something that has its turn, loading or loaded. */
+interface Loaded {
+  index: number;
+  item: ScreenItem;
+  medium: Medium;
+  offer: AdOffer | null;
 }
 
 type Playing = NonNullable<ScreenState['playing']>;
@@ -62,7 +85,7 @@ class Scene {
     this.canvas.style.visibility = 'hidden';
     placeCanvas(this.canvas, content);
     const size = content.canvas ?? { width: 1, height: 1 };
-    this.zones = content.zones.map((zone) => {
+    this.zones = content.zones.map((zone, index) => {
       const element = document.createElement('div');
       element.className = 'zone';
       element.style.left = `${(zone.x / size.width) * 100}%`;
@@ -70,7 +93,14 @@ class Scene {
       element.style.width = `${(zone.width / size.width) * 100}%`;
       element.style.height = `${(zone.height / size.height) * 100}%`;
       this.canvas.append(element);
-      return new ZonePlayer(zone, content, element, host, this.stopping.signal);
+      return new ZonePlayer(
+        { key, zone: index },
+        zone,
+        content,
+        element,
+        host,
+        this.stopping.signal,
+      );
     });
     box.append(this.canvas);
   }
@@ -116,6 +146,7 @@ class ZonePlayer {
   isPlaying = false;
 
   constructor(
+    private readonly place: Pick<AdRequest, 'key' | 'zone'>,
     private readonly zone: ScreenZone,
     private readonly content: ScreenContent,
     private readonly box: HTMLElement,
@@ -149,27 +180,35 @@ class ZonePlayer {
     this.stop.addEventListener('abort', () => clearInterval(timer));
   }
 
-  private async runItems(items: ScreenItem[], onVisible: () => void): Promise<void> {
+  private async runItems(
+    items: (ScreenItem | ScreenAdSlot)[],
+    onVisible: () => void,
+  ): Promise<void> {
     const { stop } = this;
-    const load = (index: number): { item: ScreenItem; medium: Medium } | null => {
-      const item = items[index % items.length];
-      if (!item) return null;
-      const medium = prepare(item, this.zone.fit, this.zone.muted);
-      medium.element.classList.add('waiting');
-      this.box.append(medium.element);
-      return { item, medium };
-    };
-
     let visible: Medium | null = null;
-    let next = load(0);
+    let next = this.load(items, 0);
     let failures = 0;
-    for (let index = 0; next && !stop.aborted;) {
-      const { item, medium } = next;
+    while (!stop.aborted) {
+      let loaded = await next;
+      if (loaded?.offer && !this.host.isCurrent(loaded.offer)) {
+        // Its hours are over, or it was withdrawn while the previous item played.
+        loaded.medium.dispose();
+        loaded = await this.load(items, loaded.index);
+      }
+      if (!loaded) {
+        await sleep(RETRY_AFTER, stop);
+        next = this.load(items, 0);
+        continue;
+      }
+      const { index, medium } = loaded;
       const problem = await Promise.race([medium.ready, sleep(LONGEST_WAIT, stop)]);
-      if (stop.aborted) break;
+      if (stop.aborted) {
+        medium.dispose();
+        break;
+      }
       let startedAt = this.host.now();
       if (problem) {
-        this.report(item, startedAt, 'error', problem);
+        this.report(loaded, startedAt, 'error', problem);
         medium.dispose();
         failures++;
         // When nothing works, try quietly instead of as fast as possible.
@@ -177,7 +216,7 @@ class ZonePlayer {
           this.isPlaying = false;
           await sleep(RETRY_AFTER, stop);
         }
-        next = load(++index);
+        next = this.load(items, index + 1);
         continue;
       }
       failures = 0;
@@ -187,22 +226,42 @@ class ZonePlayer {
       this.isPlaying = true;
       onVisible();
 
-      const stays = items.length === 1 && item.kind === 'image';
-      next = stays ? null : load(++index);
+      const stays = items.length === 1 && loaded.item.kind === 'image';
+      if (!stays) next = this.load(items, index + 1);
       do {
         startedAt = this.host.now();
         const problem = await medium.play(stop);
         const result = problem ? 'error' : stop.aborted ? 'interrupted' : 'completed';
-        this.report(item, startedAt, result, problem);
+        this.report(loaded, startedAt, result, problem);
       } while (stays && !stop.aborted);
     }
     this.isPlaying = false;
-    next?.medium.dispose();
+    void next.then((loaded) => loaded?.medium.dispose());
     visible?.dispose();
   }
 
+  /** Starts loading the first item from `from` on that has something to show. Null without any. */
+  private async load(items: (ScreenItem | ScreenAdSlot)[], from: number): Promise<Loaded | null> {
+    for (let index = from; index < from + items.length; index++) {
+      const slot = items[index % items.length];
+      if (!slot) return null;
+      const offer =
+        slot.kind === 'ad'
+          ? await this.host.requestAd({ ...this.place, placementId: slot.placementId })
+          : null;
+      if (this.stop.aborted) return null;
+      const item = slot.kind === 'ad' ? offer?.item : slot;
+      if (!item) continue;
+      const medium = prepare(item, this.zone.fit, this.zone.muted);
+      medium.element.classList.add('waiting');
+      this.box.append(medium.element);
+      return { index, item, medium, offer };
+    }
+    return null;
+  }
+
   private report(
-    { mediaId }: ScreenItem,
+    { item: { mediaId }, offer }: Loaded,
     startedAt: number,
     result: PlaybackEvent['result'],
     errorCode: string | null,
@@ -213,6 +272,7 @@ class ZonePlayer {
       // The clock can be corrected in between.
       endedAt: new Date(Math.max(startedAt, this.host.now())).toISOString(),
       ...{ result, errorCode },
+      ...(offer && { eventId: offer.eventId, ad: offer.ad }),
     });
   }
 }

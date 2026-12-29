@@ -2,7 +2,7 @@
 
 Eigen multi-tenant platform voor digitale schermen in horeca, winkels en evenementen, met offline afspelen op Raspberry Pi en geboekte advertenties met proof-of-play.
 
-De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2), de mediabibliotheek (sprint 3), afspeellijsten, schermindelingen en planning (sprint 4), de software voor de Raspberry Pi (sprint 5) en opvolging op afstand (sprint 6). Advertenties en facturatie volgen in de sprints onder `prompts/`.
+De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2), de mediabibliotheek (sprint 3), afspeellijsten, schermindelingen en planning (sprint 4), de software voor de Raspberry Pi (sprint 5), opvolging op afstand (sprint 6) en advertenties (sprint 7). Facturatie volgt in de sprints onder `prompts/`.
 
 ## Wat er staat
 
@@ -89,6 +89,19 @@ Media komt op een scherm via een afspeellijst of een schermindeling. Een schermi
 - Opdrachten (vernieuwen, herstarten, schermafdruk, volume) geef je aan één scherm of aan een hele groep. Ze staan in het auditlog.
 - Onder **Meldingen** kies je na hoeveel minuten stilte er een mail gaat, en naar wie. Lokaal komen die mails in de testmailbox.
 
+### Reclame
+
+Elke klant verkoopt en keurt zijn eigen reclame. Zo komt een advertentie op een scherm:
+
+1. Maak een reclameplaats en zet ze in een afspeellijst, tussen de eigen inhoud. Publiceer de lijst.
+2. Voeg een adverteerder toe en maak een campagne met afbeeldingen of video's.
+3. Boek: welke reclameplaats, welke schermen, welke dagen en uren, en hoe vaak hoogstens.
+4. Een eigenaar of beheerder keurt de campagne en elke afbeelding of video goed.
+
+- Is er niets geboekt, dan slaat het scherm de plaats over. Tijdens een noodmelding speelt er geen reclame.
+- De player kiest zelf wat er komt, ook zonder internet. Een totaal voor meerdere schermen is vooraf over die schermen verdeeld.
+- Het rapport telt geverifieerde weergaven: van begin tot einde getoond. Het zegt niet hoeveel mensen keken. Het downloadt als CSV.
+
 ### Alles in Docker
 
 ```bash
@@ -137,6 +150,7 @@ CI voert deze controles uit op elke pull request, bouwt de Docker-images en test
 | `/klanten/<id>/afspeellijsten`    | Afspeellijsten samenstellen en publiceren                           |
 | `/klanten/<id>/schermindelingen`  | Zones tekenen, voorbeeld bekijken en publiceren                     |
 | `/klanten/<id>/planning`          | Kalender per dag of week, noodmelding en standaardinhoud            |
+| `/klanten/<id>/reclame`           | Campagnes, adverteerders, reclameplaatsen en het rapport            |
 | `/klanten/<id>/leden`             | Leden toevoegen, hun rol wijzigen en verwijderen                    |
 
 De schermen tonen alleen wat je rol toelaat. De API controleert dat bij elk verzoek opnieuw.
@@ -155,6 +169,8 @@ De oorzaak van een fout staat in de log en niet in het antwoord. Caddy maakt de 
 ## Bekende beperkingen
 
 - De playersoftware is nog niet op een echte Raspberry Pi getest, alleen op een nagebootste. Voer eerst de tests uit `docs/PLAYER.md` uit.
+- Reclame vraagt playersoftware 0.7. Oudere players spelen alleen de eigen inhoud. Zonder internet speelt ingetrokken reclame door tot de verbinding terug is.
+- Er zijn nog geen prijzen of facturen voor reclame, en DSignOS waarschuwt niet als je een plaats te vol boekt.
 - Een schermafdruk toont wat de player tekent. Of de televisie aan staat, weet DSignOS niet.
 - Ligt DSignOS zelf plat, dan stuurt niemand een mail. Dat vraagt monitoring van buitenaf.
 - Een player bijwerken gaat met de hand: het installatiescript opnieuw uitvoeren.

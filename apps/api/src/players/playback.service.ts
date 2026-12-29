@@ -28,8 +28,18 @@ export class PlaybackService {
     if (events.some(({ endedAt }) => Date.parse(endedAt) > latest)) {
       throw new BadRequestException('An event lies in the future.');
     }
+    // A screen can move later, and a report must not change because of that.
+    const player = events.some(({ ad }) => ad)
+      ? await this.db.player.findUnique({
+          where: { tenantId_id: { tenantId, id: playerId } },
+          select: { locationId: true },
+        })
+      : null;
     const { count } = await this.db.playbackEvent.createMany({
-      data: events.map((event) => ({ ...event, tenantId, playerId, batchId })),
+      data: events.map(({ ad, ...event }) => ({
+        ...{ ...event, tenantId, playerId, batchId },
+        ...(ad && { ...ad, locationId: player?.locationId ?? null }),
+      })),
       skipDuplicates: true,
     });
     return { stored: count };

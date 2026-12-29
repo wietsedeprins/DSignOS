@@ -18,18 +18,19 @@ describe('permission matrix', () => {
     expect(Object.fromEntries(changes)).toEqual({
       owner: all,
       admin: all,
-      editor: ['media:manage', 'content:manage', 'schedules:manage'],
+      editor: ['media:manage', 'content:manage', 'schedules:manage', 'ads:manage'],
       viewer: [],
       advertiser: [],
     });
   });
 
-  it('never lets support staff manage members', () => {
+  it('never lets support staff manage members or approve advertisements', () => {
     for (const granted of Object.values(SUPPORT_PERMISSIONS)) {
       expect(granted).not.toContain('members:manage');
+      expect(granted).not.toContain('ads:approve');
     }
     expect(SUPPORT_PERMISSIONS.user).toEqual([]);
-    expect(SUPPORT_PERMISSIONS.platform_admin).toHaveLength(permissionSchema.options.length - 1);
+    expect(SUPPORT_PERMISSIONS.platform_admin).toHaveLength(permissionSchema.options.length - 2);
   });
 });
 

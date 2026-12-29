@@ -49,7 +49,11 @@ const ZONE = {
     select: {
       id: true,
       name: true,
-      items: { include: { media: { include: MEDIA_FILES } }, take: 1, ...BACK_TO_FRONT },
+      items: {
+        where: { mediaId: { not: null } },
+        include: { media: { include: MEDIA_FILES } },
+        ...{ take: 1, ...BACK_TO_FRONT },
+      },
     },
   },
 } satisfies Prisma.LayoutZoneInclude;
@@ -194,7 +198,7 @@ export class LayoutsService {
     if (media) return { type: 'media', media: await this.media.toMedia(media) };
     if (playlist) {
       const [first] = playlist.items;
-      const cover = first ? await this.media.toMedia(first.media) : null;
+      const cover = first?.media ? await this.media.toMedia(first.media) : null;
       return { type: 'playlist', id: playlist.id, name: playlist.name, cover };
     }
     return app === null ? null : { type: 'app', app: app as ZoneApp };

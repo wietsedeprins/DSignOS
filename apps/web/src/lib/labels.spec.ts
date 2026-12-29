@@ -1,7 +1,9 @@
 import { createTenantSchema, timezoneSchema } from '@dsignos/contracts';
 import { describe, expect, it } from 'vitest';
 import {
+  bookingText,
   byName,
+  campaignWarningText,
   commandError,
   countryName,
   countryOptions,
@@ -11,6 +13,7 @@ import {
   groupCommandText,
   overviewText,
   playingTime,
+  playsText,
   problemText,
   publicationText,
   scheduleText,
@@ -152,5 +155,36 @@ describe('players', () => {
   it('tells what became of a command for a group', () => {
     expect(groupCommandText({ queued: 1, skipped: 0 })).toBe('Klaargezet voor 1 player.');
     expect(groupCommandText({ queued: 2, skipped: 1 })).toMatch(/2 players\. 1 overgeslagen/);
+  });
+});
+
+describe('advertisements', () => {
+  it('describes a booking', () => {
+    const booking = {
+      ...{ firstDate: '2027-02-01', lastDate: '2027-02-28', weekdays: [5, 6] },
+      ...{ startTime: '17:00', endTime: '02:00' },
+    };
+    expect(bookingText(booking)).toBe(
+      'elke vr, za van 17:00 tot 02:00, vanaf 01/02/2027 tot en met 28/02/2027',
+    );
+    const always = { ...booking, startTime: '00:00', endTime: '00:00' };
+    expect(bookingText({ ...always, weekdays: [1, 2, 3, 4, 5, 6, 7] })).toBe(
+      'elke dag de hele dag, vanaf 01/02/2027 tot en met 28/02/2027',
+    );
+  });
+
+  it('counts plays against what was booked', () => {
+    expect(playsText({ plays: 1200, maxPlays: null, maxPlaysPerDay: null })).toBe(
+      '1.200 weergaven',
+    );
+    expect(playsText({ plays: 3, maxPlays: 5000, maxPlaysPerDay: 50 })).toBe(
+      '3 van 5.000 weergaven, hoogstens 50 per dag op elk scherm',
+    );
+  });
+
+  it('explains why an image does not play', () => {
+    const misfit = { type: 'misfit' as const, creative: 'Poster', placement: 'Toog' };
+    expect(campaignWarningText({ ...misfit, reason: 'orientation' })).toMatch(/verkeerde stand/);
+    expect(campaignWarningText({ ...misfit, reason: 'too_long' })).toMatch(/te lang/);
   });
 });

@@ -1,5 +1,10 @@
 import type {
+  AdvertiserStatus,
+  Booking,
+  CampaignPhase,
+  CampaignWarning,
   CommandType,
+  CreativeStatus,
   GroupCommand,
   Orientation,
   ProgramLevel,
@@ -183,6 +188,7 @@ export const USAGE_LABELS: Record<Usage['type'], string> = {
   schedule: 'planning',
   default: 'standaardinhoud',
   player: 'teruggezet scherm',
+  campaign: 'reclamecampagne',
 };
 
 /** Monday first, like the numbers 1 to 7 of the API. */
@@ -243,6 +249,74 @@ export function warningText(warning: ScheduleWarning): string {
       return 'Er staan nu geen schermen in de gekozen groepen, dus dit speelt nergens.';
     case 'finished':
       return 'Deze planning is voorbij of valt op geen enkele dag, dus ze speelt niet.';
+  }
+}
+
+export const ADVERTISER_STATUS_LABELS: Record<AdvertiserStatus, string> = {
+  pending: 'wacht op goedkeuring',
+  approved: 'goedgekeurd',
+  blocked: 'geblokkeerd',
+};
+
+export const CREATIVE_STATUS_LABELS: Record<CreativeStatus, string> = {
+  pending: 'wacht op goedkeuring',
+  approved: 'goedgekeurd',
+  rejected: 'afgewezen',
+};
+
+export const CAMPAIGN_PHASE_LABELS: Record<CampaignPhase, string> = {
+  draft: 'concept',
+  submitted: 'wacht op goedkeuring',
+  rejected: 'afgewezen',
+  paused: 'gepauzeerd',
+  scheduled: 'gepland',
+  active: 'loopt',
+  completed: 'afgelopen',
+};
+
+export const count = (value: number): string => value.toLocaleString('nl-BE');
+
+/** "elke ma, wo van 11:30 tot 14:00, vanaf 01/02/2027 tot en met 28/02/2027". */
+export function bookingText(
+  booking: Pick<Booking, 'firstDate' | 'lastDate' | 'weekdays' | 'startTime' | 'endTime'>,
+): string {
+  const { firstDate, lastDate, weekdays, startTime, endTime } = booking;
+  return scheduleText({
+    start: `${firstDate}T${startTime}`,
+    end: `${firstDate}T${endTime}`,
+    recurrence: { weekdays, until: lastDate },
+  }).replace('van 00:00 tot 00:00', 'de hele dag');
+}
+
+/** "120 van 1.000 weergaven, hoogstens 50 per dag op elk scherm". */
+export function playsText({
+  plays,
+  maxPlays,
+  maxPlaysPerDay,
+}: Pick<Booking, 'plays' | 'maxPlays' | 'maxPlaysPerDay'>): string {
+  const total =
+    maxPlays === null
+      ? `${count(plays)} weergaven`
+      : `${count(plays)} van ${count(maxPlays)} weergaven`;
+  return maxPlaysPerDay === null
+    ? total
+    : `${total}, hoogstens ${count(maxPlaysPerDay)} per dag op elk scherm`;
+}
+
+export function campaignWarningText(warning: CampaignWarning): string {
+  switch (warning.type) {
+    case 'advertiser_not_approved':
+      return 'De adverteerder is niet goedgekeurd, dus er speelt niets van deze campagne.';
+    case 'no_approved_creative':
+      return 'Er is nog geen goedgekeurde afbeelding of video, dus er speelt niets.';
+    case 'placement_unused':
+      return `De reclameplaats “${warning.placement}” staat in geen enkele gepubliceerde afspeellijst.`;
+    case 'no_screens':
+      return `In de gekozen schermgroepen voor “${warning.placement}” staan nu geen schermen.`;
+    case 'misfit':
+      return warning.reason === 'too_long'
+        ? `“${warning.creative}” duurt te lang voor “${warning.placement}” en speelt daar niet.`
+        : `“${warning.creative}” heeft de verkeerde stand voor “${warning.placement}” en speelt daar niet.`;
   }
 }
 

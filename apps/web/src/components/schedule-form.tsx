@@ -15,10 +15,11 @@ import {
 import { addDays, toLocal, weekdayOf } from '@dsignos/scheduling';
 import { useCallback, useState } from 'react';
 import { callApi, fetchAll } from '../lib/api';
-import { byName, PRIORITY_LABELS, warningText, WEEKDAYS } from '../lib/labels';
+import { PRIORITY_LABELS, warningText } from '../lib/labels';
 import { ApiForm } from './api-form';
 import { ContentSelect, loadChoices } from './content-select';
 import { Loaded, useResource } from './resource';
+import { Targets, Weekdays } from './targets';
 import { useTenant } from './tenant';
 import { TimezoneSelect } from './timezone-select';
 
@@ -175,18 +176,9 @@ export function ScheduleForm({ schedule, level = 'scheduled', onSave }: Props) {
           </label>
           <fieldset>
             <legend>Op welke schermen</legend>
-            {players.length + groups.length === 0 && <p>Voeg eerst een player toe.</p>}
             <Targets
-              type="screen_group"
-              title="Schermgroepen"
-              items={groups}
-              value={fields.targets}
-              onChange={(targets) => change({ targets })}
-            />
-            <Targets
-              type="player"
-              title="Schermen"
-              items={players}
+              players={players}
+              groups={groups}
               value={fields.targets}
               onChange={(targets) => change({ targets })}
             />
@@ -206,24 +198,7 @@ export function ScheduleForm({ schedule, level = 'scheduled', onSave }: Props) {
               </select>
             </label>
             {repeats && (
-              <div className="checks" role="group" aria-label="Dagen">
-                {WEEKDAYS.map((label, index) => (
-                  <label key={label} className="check">
-                    <input
-                      type="checkbox"
-                      checked={fields.weekdays.includes(index + 1)}
-                      onChange={({ target }) =>
-                        change({
-                          weekdays: target.checked
-                            ? [...fields.weekdays, index + 1].sort()
-                            : fields.weekdays.filter((day) => day !== index + 1),
-                        })
-                      }
-                    />
-                    {label}
-                  </label>
-                ))}
-              </div>
+              <Weekdays value={fields.weekdays} onChange={(weekdays) => change({ weekdays })} />
             )}
             <div className="columns even">
               <label>
@@ -343,37 +318,6 @@ export function Warnings({ warnings }: { warnings: ScheduleWarning[] }) {
           <li key={index}>{warningText(warning)}</li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-interface TargetsProps {
-  type: Target['type'];
-  title: string;
-  items: { id: string; name: string }[];
-  value: Target[];
-  onChange: (targets: Target[]) => void;
-}
-
-function Targets({ type, title, items, value, onChange }: TargetsProps) {
-  if (items.length === 0) return null;
-  return (
-    <div className="checks" role="group" aria-label={title}>
-      <strong>{title}</strong>
-      {byName(items, ({ name }) => name).map(({ id, name }) => (
-        <label key={id} className="check">
-          <input
-            type="checkbox"
-            checked={value.some((target) => target.id === id)}
-            onChange={({ target }) =>
-              onChange(
-                target.checked ? [...value, { type, id }] : value.filter((it) => it.id !== id),
-              )
-            }
-          />
-          {name}
-        </label>
-      ))}
     </div>
   );
 }

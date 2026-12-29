@@ -32,10 +32,17 @@ model Tenant {
   players         Player[]
   mediaAssets     MediaAsset[]
   playlists       Playlist[]
+  playlistItems   PlaylistItem[]
   layouts         Layout[]
+  layoutZones     LayoutZone[]
   schedules       Schedule[]
   defaultContents DefaultContent[]
   playbackEvents  PlaybackEvent[]
+  adPlacements    AdPlacement[]
+  advertisers     Advertiser[]
+  adCampaigns     AdCampaign[]
+  adCreatives     AdCreative[]
+  adBookings      AdBooking[]
 
   @@map("tenants")
 }
@@ -169,10 +176,11 @@ model ScreenGroup {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   players         Player[]
   scheduleTargets ScheduleTarget[]
   defaultContents DefaultContent[]
+  adTargets       AdBookingTarget[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, name])
@@ -215,6 +223,8 @@ model Player {
   hold            PlayerHold?
   measurements    PlayerMeasurement[]
   outages         PlayerOutage[]
+  adTargets       AdBookingTarget[]
+  adBookings      AdBookingScreen[]
 
   @@unique([tenantId, id])
   @@index([tenantId, locationId])
@@ -369,6 +379,11 @@ model PlaybackEvent {
   contentType     String   @map("content_type")
   contentId       String   @map("content_id") @db.Uuid
   mediaId         String   @map("media_id") @db.Uuid
+  /// Only for an advertisement: the three together, and where the screen was at the time.
+  bookingId       String?  @map("booking_id") @db.Uuid
+  campaignId      String?  @map("campaign_id") @db.Uuid
+  creativeId      String?  @map("creative_id") @db.Uuid
+  locationId      String?  @map("location_id") @db.Uuid
   startedAt       DateTime @map("started_at") @db.Timestamptz(3)
   endedAt         DateTime @map("ended_at") @db.Timestamptz(3)
   result          String
@@ -380,6 +395,8 @@ model PlaybackEvent {
   @@id([tenantId, playerId, eventId])
   @@index([tenantId, startedAt])
   @@index([tenantId, playerId, result, startedAt])
+  @@index([tenantId, bookingId, result, playerId])
+  @@index([tenantId, campaignId, startedAt])
   @@map("playback_events")
 }
 
@@ -414,6 +431,7 @@ model MediaAsset {
   files         MediaFile[]
   playlistItems PlaylistItem[]
   layoutZones   LayoutZone[]
+  adCreatives   AdCreative[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, sha256])
@@ -466,20 +484,26 @@ model Playlist {
   @@map("playlists")
 }
 
+/// Media, or a place where an advertisement can play.
 model PlaylistItem {
-  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId   String @map("tenant_id") @db.Uuid
-  playlistId String @map("playlist_id") @db.Uuid
-  mediaId    String @map("media_id") @db.Uuid
-  position   Int
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String  @map("tenant_id") @db.Uuid
+  playlistId  String  @map("playlist_id") @db.Uuid
+  mediaId     String? @map("media_id") @db.Uuid
+  placementId String? @map("placement_id") @db.Uuid
+  position    Int
   /// Null for the usual length: 10 seconds for an image, and all of a video.
-  durationMs Int?   @map("duration_ms")
+  durationMs  Int?    @map("duration_ms")
 
-  playlist Playlist   @relation(fields: [tenantId, playlistId], references: [tenantId, id], onDelete: Cascade)
-  media    MediaAsset @relation(fields: [tenantId, mediaId], references: [tenantId, id], onDelete: NoAction)
+  /// Also directly, or the order in which a tenant is deleted would break the relations below.
+  tenant    Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  playlist  Playlist     @relation(fields: [tenantId, playlistId], references: [tenantId, id], onDelete: Cascade)
+  media     MediaAsset?  @relation(fields: [tenantId, mediaId], references: [tenantId, id], onDelete: NoAction)
+  placement AdPlacement? @relation(fields: [tenantId, placementId], references: [tenantId, id], onDelete: NoAction)
 
   @@unique([tenantId, playlistId, position])
   @@index([tenantId, mediaId])
+  @@index([tenantId, placementId])
   @@map("playlist_items")
 }
 
@@ -492,6 +516,8 @@ model PlaylistVersion {
   snapshot      Json
   /// All media in the snapshot, to find out whether some media is still shown.
   mediaIds      String[] @map("media_ids") @db.Uuid
+  /// The places for advertisements in it.
+  placementIds  String[] @default([]) @map("placement_ids") @db.Uuid
   /// No foreign key: deleting a user must not change this row.
   publishedById String?  @map("published_by") @db.Uuid
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -545,6 +571,8 @@ model LayoutZone {
   playlistId String? @map("playlist_id") @db.Uuid
   app        String?
 
+  /// Also directly, or the order in which a tenant is deleted would break the relations below.
+  tenant   Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   layout   Layout      @relation(fields: [tenantId, layoutId], references: [tenantId, id], onDelete: Cascade)
   media    MediaAsset? @relation(fields: [tenantId, mediaId], references: [tenantId, id], onDelete: NoAction)
   playlist Playlist?   @relation(fields: [tenantId, playlistId], references: [tenantId, id], onDelete: NoAction)
@@ -650,6 +678,166 @@ model DefaultContent {
   @@index([tenantId, playlistId])
   @@index([tenantId, layoutId])
   @@map("default_contents")
+}
+
+/// A kind of place for advertisements, which playlists can hold as often as they like.
+model AdPlacement {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  name        String
+  orientation String
+  /// How long an image is shown, and the longest video that fits.
+  durationMs  Int      @map("duration_ms")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  playlistItems PlaylistItem[]
+  bookings      AdBooking[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, name])
+  @@map("ad_placements")
+}
+
+/// A company that advertises with this tenant. Another tenant never sees it.
+model Advertiser {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  name         String
+  vatNumber    String?  @map("vat_number")
+  contactEmail String?  @map("contact_email")
+  status       String   @default("pending")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant    Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  campaigns AdCampaign[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, name])
+  @@map("advertisers")
+}
+
+model AdCampaign {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  advertiserId    String   @map("advertiser_id") @db.Uuid
+  name            String
+  /// The number of the contract or order, as the customer writes it.
+  reference       String?
+  /// What people decided. Whether it runs now also follows from the bookings.
+  status          String   @default("draft")
+  rejectionReason String?  @map("rejection_reason")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant     Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  advertiser Advertiser   @relation(fields: [tenantId, advertiserId], references: [tenantId, id], onDelete: NoAction)
+  creatives  AdCreative[]
+  bookings   AdBooking[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, advertiserId])
+  @@map("ad_campaigns")
+}
+
+/// One image or video of a campaign. It plays only after somebody approved it.
+model AdCreative {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  campaignId      String   @map("campaign_id") @db.Uuid
+  mediaId         String   @map("media_id") @db.Uuid
+  status          String   @default("pending")
+  rejectionReason String?  @map("rejection_reason")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  /// Also directly, or the order in which a tenant is deleted would break the relations below.
+  tenant   Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  campaign AdCampaign @relation(fields: [tenantId, campaignId], references: [tenantId, id], onDelete: Cascade)
+  media    MediaAsset @relation(fields: [tenantId, mediaId], references: [tenantId, id], onDelete: NoAction)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, campaignId, mediaId])
+  @@index([tenantId, mediaId])
+  @@map("ad_creatives")
+}
+
+/// Where and when a campaign plays, and how often.
+model AdBooking {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  campaignId     String   @map("campaign_id") @db.Uuid
+  placementId    String   @map("placement_id") @db.Uuid
+  timezone       String
+  firstDate      DateTime @map("first_date") @db.Date
+  lastDate       DateTime @map("last_date") @db.Date
+  /// 1 is Monday and 7 is Sunday.
+  weekdays       Int[]
+  /// Clock times such as 09:00. An end that is not later than the start is on the next day.
+  startTime      String   @map("start_time")
+  endTime        String   @map("end_time")
+  /// On all screens together. Null: as often as there is room.
+  maxPlays       Int?     @map("max_plays")
+  /// On each screen.
+  maxPlaysPerDay Int?     @map("max_plays_per_day")
+  /// What the shares of the screens were calculated from, to see when that must happen again.
+  sharedPlays    Int?     @map("shared_plays")
+  sharedScreens  Int      @default(0) @map("shared_screens")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  /// Also directly, or the order in which a tenant is deleted would break the relations below.
+  tenant    Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  campaign  AdCampaign        @relation(fields: [tenantId, campaignId], references: [tenantId, id], onDelete: Cascade)
+  placement AdPlacement       @relation(fields: [tenantId, placementId], references: [tenantId, id], onDelete: NoAction)
+  targets   AdBookingTarget[]
+  screens   AdBookingScreen[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, campaignId])
+  @@index([tenantId, placementId])
+  @@map("ad_bookings")
+}
+
+/// One screen, or all screens that are in a group at that moment.
+model AdBookingTarget {
+  id            String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String  @map("tenant_id") @db.Uuid
+  bookingId     String  @map("booking_id") @db.Uuid
+  playerId      String? @map("player_id") @db.Uuid
+  screenGroupId String? @map("screen_group_id") @db.Uuid
+
+  booking     AdBooking    @relation(fields: [tenantId, bookingId], references: [tenantId, id], onDelete: Cascade)
+  player      Player?      @relation(fields: [tenantId, playerId], references: [tenantId, id], onDelete: Cascade)
+  screenGroup ScreenGroup? @relation(fields: [tenantId, screenGroupId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([tenantId, bookingId, playerId])
+  @@unique([tenantId, bookingId, screenGroupId])
+  @@index([tenantId, playerId])
+  @@index([tenantId, screenGroupId])
+  @@map("ad_booking_targets")
+}
+
+/// A screen that has received a booking, with its share of the plays. A player keeps to its share
+/// without a connection, so all screens together never go past what was booked.
+model AdBookingScreen {
+  tenantId  String   @map("tenant_id") @db.Uuid
+  bookingId String   @map("booking_id") @db.Uuid
+  playerId  String   @map("player_id") @db.Uuid
+  /// How often it may play in total, including `played`. Null without a limit.
+  plays     Int?
+  /// How often it had played when the share was calculated.
+  played    Int      @default(0)
+  /// When the share was calculated. The rest is spread evenly from here.
+  since     DateTime @default(now()) @db.Timestamptz(3)
+
+  booking AdBooking @relation(fields: [tenantId, bookingId], references: [tenantId, id], onDelete: Cascade)
+  player  Player    @relation(fields: [tenantId, playerId], references: [tenantId, id], onDelete: Cascade)
+
+  @@id([tenantId, bookingId, playerId])
+  @@index([tenantId, playerId])
+  @@map("ad_booking_screens")
 }
 
 /// Append-only: a trigger refuses changes. There are no foreign keys, because an entry must

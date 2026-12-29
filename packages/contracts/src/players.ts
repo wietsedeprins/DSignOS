@@ -247,6 +247,14 @@ export type CommandResult = z.infer<typeof commandResultSchema>;
 /** A JPEG that the player makes of its own page. */
 export const MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024;
 
+/** Which advertisement was shown, and for which booking. */
+export const adRefSchema = z.object({
+  bookingId: idSchema,
+  campaignId: idSchema,
+  creativeId: idSchema,
+});
+export type AdRef = z.infer<typeof adRefSchema>;
+
 /** One item that was on the screen, or that should have been. */
 export const playbackEventSchema = z
   .object({
@@ -262,6 +270,8 @@ export const playbackEventSchema = z
     /** interrupted: other content took over before the end. */
     result: z.enum(['completed', 'interrupted', 'error']),
     errorCode: codeSchema.nullable(),
+    /** Only for an advertisement. */
+    ad: adRefSchema.optional(),
   })
   .refine(({ startedAt, endedAt }) => Date.parse(endedAt) >= Date.parse(startedAt), {
     path: ['endedAt'],

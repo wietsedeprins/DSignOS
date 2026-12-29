@@ -39,6 +39,10 @@
 | Outages | 90 days after their end |
 | Screenshot | Only the last one per player, until the next one, another device or deletion |
 | Manifests | The last 20 per player |
-| Playback events | Not decided yet, see sprint 7 |
+| Playback events of the customer's own content | 90 days |
+| Playback events of advertisements | 2 years, as proof for the advertiser |
+| Advertisers (name, VAT number, optional email address) | Until the customer deletes them |
+
+An advertiser is a company, but its email address can belong to a person. It is optional and DSignOS sends nothing to it. Playback events hold no personal data.
 
 A screenshot shows the content of the customer and no camera image. Mails about outages go only to members that the customer chose, each separately.

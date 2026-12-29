@@ -8,6 +8,8 @@ import { log, reasonOf } from './log.js';
 /** More than a month of pictures that change every ten seconds. */
 const MAX_EVENTS = 300_000;
 const KEEP_COMMANDS = 100;
+/** Longer than the longest booking. */
+const KEEP_AD_TOTALS = 400 * 24 * 60 * 60_000;
 /** The one that plays, and the one before it. */
 const KEEP_MANIFESTS = 2;
 
@@ -53,6 +55,22 @@ const SCHEMA = `
     body TEXT NOT NULL
   ) STRICT;
   PRAGMA user_version = 1;`;
+
+/** Brings a store of an earlier version up to date, one step at a time. */
+const UPDATES = [
+  `CREATE TABLE ad_totals (
+     booking_id TEXT PRIMARY KEY,
+     plays INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL
+   ) STRICT;
+   CREATE TABLE ad_days (
+     booking_id TEXT NOT NULL,
+     day TEXT NOT NULL,
+     plays INTEGER NOT NULL,
+     PRIMARY KEY (booking_id, day)
+   ) STRICT;
+   PRAGMA user_version = 2;`,
+];
 
 type Setting =
   | 'credential'
@@ -155,6 +173,7 @@ export class Store {
     if (this.playerId === playerId) return false;
     this.transaction(() => {
       this.db.exec('DELETE FROM manifests; DELETE FROM events; DELETE FROM commands;');
+      this.db.exec('DELETE FROM ad_totals; DELETE FROM ad_days;');
       this.unset('active_version', 'volume');
       this.set('player_id', playerId);
     });
@@ -252,14 +271,15 @@ export class Store {
 
   // ---- Playback events -----------------------------------------------------------------------
 
-  /** The page can send an event again when the answer got lost. */
-  addEvent(event: PlaybackEvent): void {
+  /** The page can send an event again when the answer got lost. Then this answers false. */
+  addEvent(event: PlaybackEvent): boolean {
     const { changes, lastInsertRowid } = this.db
       .prepare('INSERT OR IGNORE INTO events (event_id, body) VALUES (?, ?)')
       .run(event.eventId, JSON.stringify(event));
-    if (changes === 0) return;
+    if (changes === 0) return false;
     // Rather lose the oldest ones than fill the disk.
     this.db.prepare('DELETE FROM events WHERE seq <= ?').run(Number(lastInsertRowid) - MAX_EVENTS);
+    return true;
   }
 
   events(limit: number): PlaybackEvent[] {
@@ -276,6 +296,49 @@ export class Store {
   removeEvents(ids: string[]): void {
     const remove = this.db.prepare('DELETE FROM events WHERE event_id = ?');
     this.transaction(() => ids.forEach((id) => remove.run(id)));
+  }
+
+  // ---- Advertisements ------------------------------------------------------------------------
+
+  /**
+   * How often a booking has played here. `played` is what the server knew of this player: more than
+   * this device has counted when it replaced another one, or lost its state.
+   */
+  adCounts(bookingId: string, day: string, played: number): { total: number; today: number } {
+    const read = (sql: string, ...values: string[]) =>
+      Number(this.db.prepare(sql).get(...values)?.plays ?? 0);
+    const total = read('SELECT plays FROM ad_totals WHERE booking_id = ?', bookingId);
+    if (total < played) this.addToAd(bookingId, played - total, Date.now());
+    return {
+      total: Math.max(total, played),
+      today: read('SELECT plays FROM ad_days WHERE booking_id = ? AND day = ?', bookingId, day),
+    };
+  }
+
+  countAd(bookingId: string, day: string, now: number): void {
+    this.transaction(() => {
+      this.addToAd(bookingId, 1, now);
+      this.db
+        .prepare(
+          `INSERT INTO ad_days VALUES (?, ?, 1)
+           ON CONFLICT (booking_id, day) DO UPDATE SET plays = plays + 1`,
+        )
+        .run(bookingId, day);
+      this.db.prepare('DELETE FROM ad_days WHERE booking_id = ? AND day < ?').run(bookingId, day);
+      this.db
+        .prepare('DELETE FROM ad_totals WHERE updated_at < ?')
+        .run(Math.trunc(now) - KEEP_AD_TOTALS);
+    });
+  }
+
+  private addToAd(bookingId: string, plays: number, now: number): void {
+    this.db
+      .prepare(
+        `INSERT INTO ad_totals VALUES (?, ?, ?)
+         ON CONFLICT (booking_id) DO UPDATE SET plays = plays + excluded.plays,
+           updated_at = excluded.updated_at`,
+      )
+      .run(bookingId, plays, Math.trunc(now));
   }
 
   // ---- Helpers -------------------------------------------------------------------------------
@@ -324,6 +387,8 @@ function open(file: string): DatabaseSync {
     if (db.prepare('PRAGMA user_version').get()?.user_version === 0) {
       db.exec(`BEGIN; ${SCHEMA} COMMIT;`);
     }
+    const version = Number(db.prepare('PRAGMA user_version').get()?.user_version);
+    for (const update of UPDATES.slice(version - 1)) db.exec(`BEGIN; ${update} COMMIT;`);
     return db;
   } catch (error) {
     db.close();

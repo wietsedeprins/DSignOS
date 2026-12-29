@@ -19,9 +19,9 @@ export type NamedContent = z.infer<typeof namedContentSchema>;
 export const usageSchema = z.object({
   /**
    * default: it plays when nothing is planned. That has no name of its own. player: this screen was
-   * put back to an earlier version that shows it.
+   * put back to an earlier version that shows it. campaign: it is an advertisement.
    */
-  type: z.enum(['playlist', 'layout', 'schedule', 'default', 'player']),
+  type: z.enum(['playlist', 'layout', 'schedule', 'default', 'player', 'campaign']),
   id: idSchema,
   name: z.string().nullable(),
 });

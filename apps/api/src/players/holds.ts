@@ -24,10 +24,13 @@ function subset<T>(all: Record<string, T>, ids: string[]): Record<string, T> {
 
 /** What to keep of an earlier manifest. An emergency from that time must not come back. */
 export function toHold(earlier: ManifestContent): ManifestContent {
-  return pick(
+  const held = pick(
     earlier,
     earlier.program.filter((entry) => !isEmergency(entry)),
   );
+  // Advertisements always come from what is booked and approved now.
+  delete held.ads;
+  return held;
 }
 
 /**

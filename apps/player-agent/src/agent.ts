@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { MediaSnapshot, PlaybackEvent, PlayerProblem, Telemetry } from '@dsignos/contracts';
 import { assetsOf, type Pulse, type ScreenState } from '@dsignos/player-protocol';
+import { Ads } from './ads.js';
 import { Api } from './api.js';
 import { Cache } from './cache.js';
 import { Clock } from './clock.js';
@@ -26,6 +27,7 @@ export class Agent {
   private readonly clock = new Clock();
   private readonly store: Store;
   private readonly cache: Cache;
+  private readonly ads: Ads;
   private readonly sync: Sync;
   private readonly cloud: Cloud;
   private readonly server: ScreenServer;
@@ -52,6 +54,7 @@ export class Agent {
     this.build = createHash('sha256').update(page).digest('hex').slice(0, 12);
     this.store = new Store(config.stateDir);
     this.cache = new Cache(config.stateDir);
+    this.ads = new Ads(this.store);
     const api = new Api(config.server, this.clock);
     this.sync = new Sync(this.store, this.cache, api);
     const commands = new Commands(this.store, api, {
@@ -75,6 +78,7 @@ export class Agent {
         pulse: (pulse) => (this.pulse = { ...pulse, at: performance.now() }),
         silence: () => this.pulse && performance.now() - this.pulse.at,
         played: (event) => this.played(event),
+        ad: (request) => this.ads.offer(this.sync.program, request, this.clock.now()),
       },
       config.rendererDir,
     );
@@ -196,7 +200,8 @@ export class Agent {
 
   private played(event: PlaybackEvent): void {
     // Without access there is nobody to tell, but a suspension can end.
-    if (this.store.playerId !== null) this.store.addEvent(event);
+    const isNew = this.store.playerId !== null && this.store.addEvent(event);
+    this.ads.played(event, isNew, this.sync.program);
     if (event.result !== 'error') return;
     this.mediaFailedAt = performance.now();
     log(`Media ${event.mediaId} could not be shown: ${event.errorCode}`);

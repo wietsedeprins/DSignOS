@@ -49,7 +49,7 @@ const zone = (changes: Partial<SaveZone> = {}): SaveZone => ({
 const setZones = (client: Client, id: string, zones: SaveZone[]) =>
   bodyOf<LayoutDetail>(client.patch(`/layouts/${id}`, { zones }).expect(200));
 
-const ids = ({ items }: PlaylistDetail) => items.map(({ media }) => media.id);
+const ids = ({ items }: PlaylistDetail) => items.map(({ media }) => media?.id);
 
 describe('playlists', () => {
   it('keep items in order, with their own or the usual length', async () => {
