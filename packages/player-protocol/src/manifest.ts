@@ -1,4 +1,5 @@
 import {
+  appDataSchema,
   contentRefSchema,
   idSchema,
   layoutSnapshotSchema,
@@ -73,6 +74,11 @@ export const manifestContentSchema = z.object({
   /** Everything that the program refers to, by id. */
   playlists: z.record(idSchema, playlistSnapshotSchema),
   layouts: z.record(idSchema, layoutSnapshotSchema),
+  /**
+   * The apps in these playlists and layouts, by id. Left out when there are none. The type is any
+   * text, so that a player goes on when a newer server has an app that it does not know.
+   */
+  apps: z.record(idSchema, z.object({ type: z.string(), settings: z.json() })).optional(),
   /** Left out when there are none. */
   ads: z.array(adBookingSchema).min(1).optional(),
 });
@@ -106,6 +112,31 @@ export const manifestReplySchema = z.object({
     .nullable(),
 });
 export type ManifestReply = z.infer<typeof manifestReplySchema>;
+
+/**
+ * What the server fetched for the apps of one player, such as the weather. It changes much more
+ * often than the manifest, so it travels apart, signed in the same way.
+ */
+export const appFeedsSchema = z.object({
+  playerId: idSchema,
+  /** A player refuses older data than it has. */
+  issuedAt: z.iso.datetime(),
+  /** Of the data, to find out whether anything changed. */
+  digest: z.string().regex(/^[0-9a-f]{64}$/),
+  apps: z.record(idSchema, appDataSchema),
+});
+export type AppFeeds = z.infer<typeof appFeedsSchema>;
+
+export const appFeedsReplySchema = z.object({
+  /** Null when the player already has the latest data. The payload is an `AppFeeds`. */
+  feeds: signedManifestSchema.nullable(),
+});
+export type AppFeedsReply = z.infer<typeof appFeedsReplySchema>;
+
+/** The apps for which the server fetches data. */
+export const FEED_TYPES: readonly string[] = ['weather', 'agenda'];
+export const feedAppsOf = ({ apps = {} }: Pick<ManifestContent, 'apps'>): string[] =>
+  Object.keys(apps).filter((id) => FEED_TYPES.includes(apps[id]?.type ?? ''));
 
 /** Every file that the manifest needs, once. */
 export function assetsOf({

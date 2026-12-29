@@ -1,4 +1,4 @@
-import type { AdRef } from '@dsignos/contracts';
+import type { AdRef, AppData, ScreenApp } from '@dsignos/contracts';
 
 /** What the agent tells the page on the same device. Both always come from the same release. */
 
@@ -9,6 +9,15 @@ export interface ScreenItem {
   kind: 'image' | 'video';
   /** Null for a video that plays to its end. */
   durationMs: number | null;
+}
+
+/** An app, drawn by the page itself. */
+export interface ScreenAppItem {
+  kind: 'app';
+  /** To find its data in the state. */
+  appId: string;
+  app: ScreenApp;
+  durationMs: number;
 }
 
 /** A place for an advertisement. The page asks the agent which one, shortly before its turn. */
@@ -35,9 +44,6 @@ export interface AdOffer {
   startBefore: number;
 }
 
-export type ScreenZoneContent =
-  { type: 'items'; items: (ScreenItem | ScreenAdSlot)[] } | { type: 'clock' };
-
 export interface ScreenZone {
   x: number;
   y: number;
@@ -46,7 +52,7 @@ export interface ScreenZone {
   fit: 'contain' | 'cover';
   /** Only a playlist that fills the screen has sound, because several zones would mix. */
   muted: boolean;
-  content: ScreenZoneContent;
+  items: (ScreenItem | ScreenAppItem | ScreenAdSlot)[];
 }
 
 /** A canvas with zones, from the back to the front. A playlist is one zone without a canvas. */
@@ -67,6 +73,8 @@ export interface ScreenState {
   clockOffsetMs: number;
   /** Of the player, in percent. The television has its own volume. */
   volume: number;
+  /** What the server fetched for apps, by id. */
+  appData: Record<string, AppData>;
   /** Set while the device has no access. `code` is null when the server cannot be reached. */
   pairing: { code: string | null } | null;
   /** Null when nothing plays. `key` changes when the content does. */

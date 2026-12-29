@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { appSchema } from './apps.js';
 import { idSchema, nameSchema } from './common.js';
 import { publicationSchema, usageSchema } from './content.js';
 import { mediaMimeTypeSchema, mediaSchema } from './media.js';
@@ -17,12 +18,18 @@ export const savePlaylistItemSchema = z.union([
   }),
   /** Here an advertisement plays when one is booked. Otherwise the next item follows at once. */
   z.strictObject({ placementId: idSchema }),
+  z.strictObject({
+    appId: idSchema,
+    /** Null: 15 seconds. */
+    durationMs: durationSchema.nullable().default(null),
+  }),
 ]);
 export type SavePlaylistItem = z.infer<typeof savePlaylistItemSchema>;
 
 export const playlistItemSchema = z.object({
-  /** Null for a place for advertisements. */
+  /** One of these three is filled in. */
   media: mediaSchema.nullable(),
+  app: appSchema.nullable(),
   placement: z.object({ id: idSchema, name: z.string(), durationMs: z.number().int() }).nullable(),
   /** What was chosen, or null for the usual length. */
   durationMs: z.number().int().nullable(),
@@ -82,6 +89,14 @@ export const playlistSnapshotSchema = z.object({
    */
   adSlots: z
     .array(z.object({ before: z.number().int().min(0), placementId: idSchema }))
+    .min(1)
+    .optional(),
+  /**
+   * Apps, each with its index `at` in the complete list, in ascending order. Older players skip
+   * them too.
+   */
+  apps: z
+    .array(z.object({ at: z.number().int().min(0), appId: idSchema, durationMs: z.number().int() }))
     .min(1)
     .optional(),
 });
