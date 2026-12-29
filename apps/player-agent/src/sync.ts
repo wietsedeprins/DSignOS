@@ -1,11 +1,17 @@
 import { EventEmitter } from 'node:events';
-import type { MediaSnapshot } from '@dsignos/contracts';
+import type { MediaSnapshot, PlayerProblem } from '@dsignos/contracts';
 import { assetsOf, type ManifestReply, openManifest } from '@dsignos/player-protocol';
 import type { Api } from './api.js';
 import type { Cache } from './cache.js';
 import { log, reasonOf } from './log.js';
 import { Program } from './program.js';
 import type { Identity, Store, StoredManifest } from './store.js';
+
+class DiskFull extends Error {
+  constructor() {
+    super('The disk is too full');
+  }
+}
 
 const PARALLEL_DOWNLOADS = 2;
 const FIRST_RETRY = 5_000;
@@ -23,6 +29,7 @@ interface Target {
   stop: AbortController;
   running: Promise<void> | null;
   failures: number;
+  diskFull: boolean;
   retryAt: number;
 }
 
@@ -64,8 +71,11 @@ export class Sync extends EventEmitter<{ change: [] }> {
     return this.target !== null;
   }
 
-  get isFailing(): boolean {
-    return (this.target?.failures ?? 0) >= 3;
+  /** Why the newest content is not here yet. Null while it still goes well. */
+  get problem(): Extract<PlayerProblem, 'disk_full' | 'download_failed'> | null {
+    if (!this.target) return null;
+    if (this.target.diskFull) return 'disk_full';
+    return this.target.failures >= 3 ? 'download_failed' : null;
   }
 
   /** The device now belongs to another player. */
@@ -126,7 +136,7 @@ export class Sync extends EventEmitter<{ change: [] }> {
       target = {
         stored: { version, payload, signature, manifestKey },
         ...{ program, downloads, assets: assetsOf(manifest) },
-        ...{ stop: new AbortController(), running: null, failures: 0, retryAt: 0 },
+        ...{ stop: new AbortController(), running: null, failures: 0, diskFull: false, retryAt: 0 },
       };
       this.target = target;
       this.emit('change');
@@ -161,6 +171,7 @@ export class Sync extends EventEmitter<{ change: [] }> {
       target.running = null;
       if (target !== this.target) return;
       target.failures++;
+      target.diskFull = error instanceof DiskFull;
       const wait = Math.min(FIRST_RETRY * 2 ** (target.failures - 1), LAST_RETRY);
       target.retryAt = Date.now() + wait * (0.75 + Math.random() / 2);
       log(`Manifest ${version} is waiting: ${reasonOf(error)}. The current content keeps playing.`);
@@ -199,7 +210,7 @@ export class Sync extends EventEmitter<{ change: [] }> {
   private async makeRoom(target: Target, missing: MediaSnapshot[]): Promise<void> {
     if (await this.cache.hasRoomFor(missing)) return;
     await this.evict({ target, keepUnusedFor: 0 });
-    if (!(await this.cache.hasRoomFor(missing))) throw new Error('The disk is too full');
+    if (!(await this.cache.hasRoomFor(missing))) throw new DiskFull();
   }
 
   /** Removes files that no manifest needs, after a while. */

@@ -165,6 +165,26 @@ describe('local server', () => {
     expect(played).toEqual([]);
   });
 
+  it('gets a screenshot from the page, and from nobody else', async () => {
+    const stream = await fetch(`${address}/api/events`);
+    const reader = stream.body?.pipeThrough(new TextDecoderStream()).getReader();
+    await reader?.read();
+    const picture = server.screenshot();
+    const id = /event: screenshot\ndata: (\S+)/.exec((await reader?.read())?.value ?? '')?.[1];
+    const send = (name: string, type = 'image/jpeg') =>
+      fetch(`${address}/api/screenshot/${name}`, {
+        method: 'POST',
+        headers: { 'Content-Type': type },
+        body: 'picture',
+      }).then(({ status }) => status);
+    expect(await send(randomUUID())).toBe(404);
+    expect(await send(id ?? '', 'text/plain')).toBe(415);
+    expect(await send(id ?? '')).toBe(204);
+    expect((await picture).toString()).toBe('picture');
+    expect(await send(id ?? '')).toBe(404);
+    await reader?.cancel();
+  });
+
   it('tells the page about a change', async () => {
     const stream = await fetch(`${address}/api/events`);
     const reader = stream.body?.pipeThrough(new TextDecoderStream()).getReader();

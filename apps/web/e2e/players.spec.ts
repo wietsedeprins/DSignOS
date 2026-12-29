@@ -55,6 +55,23 @@ test('an owner pairs a player, gives it a command and revokes its access', async
     await expect(command).toContainText('wacht op de player');
     await expect(command).toContainText('bevestigd door de player', { timeout: 25_000 });
 
+    // The same for the whole group, of which this is the only screen.
+    await page.getByRole('link', { name: 'Terug naar players' }).click();
+    await page.getByRole('link', { name: 'Schermgroepen' }).click();
+    const group = page.getByRole('combobox', { name: 'Schermgroep' });
+    await group.selectOption({ label: `Groep ${id} (1)` });
+    await page.getByRole('combobox', { name: 'Opdracht' }).selectOption('Volume instellen');
+    await page.getByLabel(/^Volume in procent/).fill('20');
+    await page.getByRole('button', { name: 'Versturen naar de groep' }).click();
+    await expect(page.getByText('Klaargezet voor 1 player.')).toBeVisible();
+    await page.getByRole('link', { name: 'Terug naar players' }).click();
+    await page.getByRole('link', { name: `Toog ${id}` }).click();
+    await expect(page.getByRole('row', { name: /volume 20%/ })).toContainText(
+      'bevestigd door de player',
+      { timeout: 25_000 },
+    );
+    await expect(page.getByRole('img', { name: /^Temperatuur in °C/ })).toBeVisible();
+
     const stopped = new Promise((resolve) => device.on('exit', resolve));
     await page.getByRole('button', { name: 'Toegang intrekken' }).click();
     await page.getByRole('button', { name: 'Ja, intrekken' }).click();
@@ -68,6 +85,22 @@ test('an owner pairs a player, gives it a command and revokes its access', async
   await page.getByRole('button', { name: 'Ja, verwijderen' }).click();
   await expect(page.getByRole('heading', { name: 'Players' })).toBeVisible();
   await expect(page.getByText(`Toog ${id}`)).toBeHidden();
+});
+
+test('an owner chooses who hears about a screen that is offline', async ({ page }) => {
+  await login(page, 'owner@winkel-demo.test');
+  await page.getByRole('link', { name: 'Winkel Demo' }).click();
+  await page.getByRole('link', { name: 'Players' }).click();
+  await page.getByRole('link', { name: 'Meldingen' }).click();
+  await page.getByLabel(/zonder teken van leven/).fill('25');
+  const viewer = page.getByRole('checkbox', { name: /viewer@winkel-demo\.test/ });
+  const before = await viewer.isChecked();
+  await viewer.setChecked(!before);
+  await page.getByRole('button', { name: 'Opslaan' }).click();
+  await expect(page.getByText('Opgeslagen.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel(/zonder teken van leven/)).toHaveValue('25');
+  await expect(viewer).toBeChecked({ checked: !before });
 });
 
 test('a viewer sees players without controls', async ({ page, browser }) => {

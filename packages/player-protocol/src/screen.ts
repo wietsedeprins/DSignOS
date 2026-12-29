@@ -38,6 +38,8 @@ export interface ScreenState {
   timezone: string;
   /** What to add to the clock of the device. */
   clockOffsetMs: number;
+  /** Of the player, in percent. The television has its own volume. */
+  volume: number;
   /** Set while the device has no access. `code` is null when the server cannot be reached. */
   pairing: { code: string | null } | null;
   /** Null when nothing plays. `key` changes when the content does. */

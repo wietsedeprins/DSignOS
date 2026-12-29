@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { ApiForm, field } from '../../../../../components/api-form';
 import { ConfirmButton } from '../../../../../components/confirm-button';
+import { GroupCommands } from '../../../../../components/player-commands';
 import { Loaded, useResource } from '../../../../../components/resource';
 import { useTenant } from '../../../../../components/tenant';
 import { callApi, fetchAll } from '../../../../../lib/api';
@@ -55,6 +56,7 @@ export default function ScreenGroupsPage() {
           )
         }
       </Loaded>
+      {manage && groups.status === 'ready' && <GroupCommands groups={groups.data} />}
       {manage && (
         <section className="narrow">
           <h2>Schermgroep toevoegen</h2>

@@ -1,47 +1,27 @@
 import {
-  type CommandType,
   type CreatePlayer,
-  OFFLINE_AFTER_SECONDS,
   type Page,
   type PageQuery,
   type PairRequest,
   type Player,
-  type PlayerCommand,
   type PlayerDetail,
-  type PlayerStatus,
-  type Telemetry,
   type UpdatePlayer,
 } from '@dsignos/contracts';
 import { type Database, Prisma, type PrismaClient } from '@dsignos/database';
-import {
-  BadRequestException,
-  ConflictException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { DATABASE } from '../database.js';
 import type { TenantContext } from '../identity/access.js';
 import { type Limit, RateLimiter } from '../identity/rate-limiter.js';
-import { hashToken, HOUR, inFuture, MINUTE } from '../identity/tokens.js';
+import { DAY, hashToken, HOUR } from '../identity/tokens.js';
 import { toPage } from '../validation.js';
+import { toCommand } from './commands.service.js';
 import { lockPlayer, PlayerCredentials } from './player-credentials.js';
+import { PLAYER, telemetryOf, toPlayer, toPlayers } from './player-row.js';
+import { ScreenshotsService } from './screenshots.service.js';
 
 // Room for a large installation, and far too few attempts to guess a code.
 const PAIR_PER_TENANT: Limit = { name: 'pair-tenant', max: 100, windowMs: HOUR };
-const COMMANDS_PER_TENANT: Limit = { name: 'command-tenant', max: 300, windowMs: HOUR };
-/** A player that returns after a day must not suddenly restart because of an old command. */
-const COMMAND_TTL = 15 * MINUTE;
-
-const PLAYER = {
-  tenant: { select: { defaultTimezone: true } },
-  location: { select: { id: true, name: true, timezone: true } },
-  screenGroup: { select: { id: true, name: true } },
-  credentials: { where: { revokedAt: null }, select: { id: true }, take: 1 },
-} satisfies Prisma.PlayerInclude;
-
-type PlayerRow = Prisma.PlayerGetPayload<{ include: typeof PLAYER }>;
 
 /** Managing players from the dashboard. */
 @Injectable()
@@ -49,6 +29,7 @@ export class PlayersService {
   constructor(
     @Inject(DATABASE) private readonly db: PrismaClient,
     private readonly credentials: PlayerCredentials,
+    private readonly screenshots: ScreenshotsService,
     private readonly limiter: RateLimiter,
     private readonly audit: AuditService,
   ) {}
@@ -60,19 +41,64 @@ export class PlayersService {
       orderBy: { id: 'asc' },
       take: limit + 1,
     });
-    return toPage(rows, limit, (row) => row.id, toPlayer);
+    const { items, nextCursor } = toPage(
+      rows,
+      limit,
+      (row) => row.id,
+      (row) => row,
+    );
+    return { items: await toPlayers(this.db, tenantId, items), nextCursor };
   }
 
   async get(tenantId: string, id: string): Promise<PlayerDetail> {
     const row = await this.db.player.findUnique({
       where: { tenantId_id: { tenantId, id } },
-      include: { ...PLAYER, commands: { orderBy: { createdAt: 'desc' }, take: 10 } },
+      include: {
+        ...PLAYER,
+        commands: { orderBy: { createdAt: 'desc' }, take: 10 },
+        outages: { orderBy: { startedAt: 'desc' }, take: 10 },
+      },
     });
     if (!row) throw notFound();
     return {
-      ...toPlayer(row),
-      telemetry: row.telemetry as Telemetry | null,
+      ...(await toPlayer(this.db, tenantId, row)),
+      telemetry: telemetryOf(row),
       commands: row.commands.map(toCommand),
+      screenshot: await this.screenshots.linkTo(row),
+      playback: await this.playbackOf(tenantId, id),
+      outages: row.outages.map(({ startedAt, endedAt }) => ({
+        startedAt: startedAt.toISOString(),
+        endedAt: endedAt?.toISOString() ?? null,
+      })),
+    };
+  }
+
+  private async playbackOf(tenantId: string, playerId: string) {
+    const recently = { tenantId, playerId, startedAt: { gte: new Date(Date.now() - DAY) } };
+    const { _count, _max } = await this.db.playbackEvent.aggregate({
+      where: { ...recently, result: 'completed' },
+      _count: true,
+      _max: { endedAt: true },
+    });
+    const errors = await this.db.playbackEvent.findMany({
+      where: { ...recently, result: 'error' },
+      select: { startedAt: true, mediaId: true, errorCode: true },
+      orderBy: { startedAt: 'desc' },
+      take: 5,
+    });
+    const media = await this.db.mediaAsset.findMany({
+      where: { tenantId, id: { in: errors.map(({ mediaId }) => mediaId) } },
+      select: { id: true, name: true },
+    });
+    const names = new Map(media.map(({ id, name }) => [id, name]));
+    return {
+      completed: _count,
+      lastAt: _max.endedAt?.toISOString() ?? null,
+      errors: errors.map(({ startedAt, ...error }) => ({
+        ...error,
+        at: startedAt.toISOString(),
+        mediaName: names.get(error.mediaId) ?? null,
+      })),
     };
   }
 
@@ -86,7 +112,7 @@ export class PlayersService {
         resourceType: 'player',
         resourceId: row.id,
       });
-      return toPlayer(row);
+      return toPlayer(tx, tenantId, row);
     });
   }
 
@@ -106,28 +132,32 @@ export class PlayersService {
         where: { tenantId_id: { tenantId, id } },
         include: PLAYER,
       });
-      return toPlayer(row);
+      return toPlayer(tx, tenantId, row);
     });
   }
 
   async remove(context: TenantContext, id: string): Promise<void> {
     const { tenantId } = context;
-    await this.db.$transaction(async (tx) => {
-      const { count } = await tx.player.deleteMany({ where: { tenantId, id } });
-      if (count === 0) throw notFound();
+    const screenshot = await this.db.$transaction(async (tx) => {
+      if (!(await lockPlayer(tx, tenantId, id))) throw notFound();
+      const { screenshotKey } = await tx.player.delete({
+        where: { tenantId_id: { tenantId, id } },
+      });
       await this.audit.record(tx, context, {
         action: 'player.deleted',
         resourceType: 'player',
         resourceId: id,
       });
+      return screenshotKey;
     });
+    await this.screenshots.discard(screenshot);
   }
 
   /** Lets in the device that shows this code. A device that was paired before loses access. */
   async pair(context: TenantContext, id: string, { code }: PairRequest): Promise<Player> {
     const { tenantId } = context;
     await this.limiter.consume(PAIR_PER_TENANT, tenantId);
-    return this.db.$transaction(async (tx) => {
+    const { player, screenshot } = await this.db.$transaction(async (tx) => {
       if (!(await lockPlayer(tx, tenantId, id))) throw notFound();
       const now = new Date();
       const request = await tx.pairingRequest.findFirst({
@@ -146,6 +176,10 @@ export class PlayersService {
           confirmedAt: now,
         },
       });
+      const { screenshotKey } = await tx.player.findUniqueOrThrow({
+        where: { tenantId_id: { tenantId, id } },
+        select: { screenshotKey: true },
+      });
       const row = await tx.player.update({
         where: { tenantId_id: { tenantId, id } },
         // Nothing of the previous device may look like it comes from this one.
@@ -153,6 +187,9 @@ export class PlayersService {
           pairedAt: now,
           lastSeenAt: null,
           lastHeartbeatAt: null,
+          onlineSince: null,
+          screenshotKey: null,
+          screenshotAt: null,
           telemetry: Prisma.DbNull,
         },
         include: PLAYER,
@@ -162,8 +199,10 @@ export class PlayersService {
         resourceType: 'player',
         resourceId: id,
       });
-      return toPlayer(row);
+      return { player: await toPlayer(tx, tenantId, row), screenshot: screenshotKey };
     });
+    await this.screenshots.discard(screenshot);
+    return player;
   }
 
   /** For a stolen or replaced device. It must be paired again to come back. */
@@ -178,43 +217,6 @@ export class PlayersService {
         resourceId: id,
         metadata: { credentials },
       });
-    });
-  }
-
-  async requestCommand(
-    context: TenantContext,
-    id: string,
-    commandType: CommandType,
-  ): Promise<PlayerCommand> {
-    const { tenantId } = context;
-    await this.limiter.consume(COMMANDS_PER_TENANT, tenantId);
-    return this.db.$transaction(async (tx) => {
-      // The lock also stops two people from queueing the same command at once.
-      if (!(await lockPlayer(tx, tenantId, id))) throw notFound();
-      const credentials = await tx.playerCredential.count({
-        where: { tenantId, playerId: id, revokedAt: null },
-      });
-      if (credentials === 0) throw new ConflictException('This player is not paired.');
-      const waiting = await tx.playerCommand.count({
-        where: {
-          tenantId,
-          playerId: id,
-          commandType,
-          status: { in: ['queued', 'sent'] },
-          expiresAt: { gt: new Date() },
-        },
-      });
-      if (waiting > 0) throw new ConflictException('This command is already waiting.');
-      const row = await tx.playerCommand.create({
-        data: { tenantId, playerId: id, commandType, expiresAt: inFuture(COMMAND_TTL) },
-      });
-      await this.audit.record(tx, context, {
-        action: 'player.command_requested',
-        resourceType: 'player',
-        resourceId: id,
-        metadata: { commandId: row.id, type: commandType },
-      });
-      return toCommand(row);
     });
   }
 }
@@ -236,40 +238,4 @@ async function requirePlace(
 /** Also the answer for a player of another tenant, so ids cannot be probed. */
 function notFound(): NotFoundException {
   return new NotFoundException('This player does not exist.');
-}
-
-function statusOf({ pairedAt, lastSeenAt, credentials }: PlayerRow): PlayerStatus {
-  if (pairedAt === null) return 'unpaired';
-  if (credentials.length === 0) return 'revoked';
-  const silence = Date.now() - (lastSeenAt?.getTime() ?? 0);
-  return silence < OFFLINE_AFTER_SECONDS * 1000 ? 'online' : 'offline';
-}
-
-function toPlayer(row: PlayerRow): Player {
-  const { location, screenGroup, tenant } = row;
-  return {
-    id: row.id,
-    name: row.name,
-    status: statusOf(row),
-    location: location && { id: location.id, name: location.name },
-    screenGroup,
-    timezone: location?.timezone ?? tenant.defaultTimezone,
-    pairedAt: row.pairedAt?.toISOString() ?? null,
-    lastSeenAt: row.lastSeenAt?.toISOString() ?? null,
-    createdAt: row.createdAt.toISOString(),
-  };
-}
-
-function toCommand(row: Prisma.PlayerCommandGetPayload<object>): PlayerCommand {
-  const open = row.status === 'queued' || row.status === 'sent';
-  return {
-    id: row.id,
-    type: row.commandType as CommandType,
-    status:
-      open && row.expiresAt < new Date() ? 'expired' : (row.status as PlayerCommand['status']),
-    error: row.error,
-    createdAt: row.createdAt.toISOString(),
-    expiresAt: row.expiresAt.toISOString(),
-    finishedAt: row.finishedAt?.toISOString() ?? null,
-  };
 }

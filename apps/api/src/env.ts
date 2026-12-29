@@ -1,13 +1,11 @@
-import { infrastructureEnvSchema, portSchema } from '@dsignos/server-kit';
+import { infrastructureEnvSchema, mailEnvSchema, portSchema } from '@dsignos/server-kit';
 import { z } from 'zod';
 
 export const apiEnvSchema = infrastructureEnvSchema
+  .extend(mailEnvSchema.shape)
   .extend({
     API_PORT: portSchema.default(4000),
-    WEB_ORIGIN: z.url({ protocol: /^https?$/ }).transform((value) => new URL(value).origin),
     TRUSTED_PROXIES: z.coerce.number().int().min(0).max(5).default(0),
-    SMTP_URL: z.url({ protocol: /^smtps?$/ }),
-    MAIL_FROM: z.string().min(3),
     /** Random. Changing it means that every player must be paired again. */
     MANIFEST_SIGNING_SECRET: z.string().min(32),
   })

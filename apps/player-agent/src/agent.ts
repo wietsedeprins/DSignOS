@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { MediaSnapshot, PlaybackEvent, Telemetry } from '@dsignos/contracts';
+import type { MediaSnapshot, PlaybackEvent, PlayerProblem, Telemetry } from '@dsignos/contracts';
 import { assetsOf, type Pulse, type ScreenState } from '@dsignos/player-protocol';
 import { Api } from './api.js';
 import { Cache } from './cache.js';
@@ -18,6 +18,8 @@ import { measure, temperature } from './telemetry.js';
 
 const SILENT_AFTER = 60_000;
 const RECHECK_AFTER = 10 * 60_000;
+/** How long the dashboard keeps showing that a picture or video could not be played. */
+const MEDIA_PROBLEM_FOR = 10 * 60_000;
 
 /** Puts the parts together: what the server says, what is on disk, and what the screen shows. */
 export class Agent {
@@ -35,6 +37,7 @@ export class Agent {
   private shown: Program | null = null;
   private files = new Map<string, MediaSnapshot>();
   private readonly rechecked = new Map<string, number>();
+  private mediaFailedAt = -Infinity;
   private round: NodeJS.Timeout | undefined;
   private tick: NodeJS.Timeout | undefined;
   private stopped = false;
@@ -57,8 +60,13 @@ export class Agent {
         this.sync.hurry();
       },
       reboot: config.allowReboot ? rebootDevice : null,
+      setVolume: (volume) => {
+        this.store.volume = volume;
+        this.server.refresh();
+      },
+      screenshot: () => this.server.screenshot(),
     });
-    const telemetry = () => measure(config.stateDir, version, this.condition());
+    const telemetry = () => measure(config.stateDir, version, this.current());
     this.cloud = new Cloud(this.store, api, this.clock, this.sync, commands, telemetry);
     this.server = new ScreenServer(
       {
@@ -125,6 +133,7 @@ export class Agent {
       rotation: this.config.rotation,
       timezone: program?.manifest.timezone ?? 'Europe/Brussels',
       clockOffsetMs: this.clock.offsetMs,
+      volume: this.store.volume,
       pairing: this.cloud.pairing,
       playing: program && now && { ...now, manifestVersion: program.manifest.version },
       notice: now
@@ -138,11 +147,31 @@ export class Agent {
   }
 
   /** What the dashboard shows about this player. */
+  private current() {
+    const { program } = this.sync;
+    const state = this.condition();
+    const now = state === 'playing' ? program?.at(this.clock.now()) : null;
+    return {
+      ...{ state, problem: this.problem(), volume: this.store.volume },
+      manifestVersion: program?.manifest.version ?? null,
+      playing: now ? { type: now.content.type, id: now.content.id } : null,
+    };
+  }
+
   private condition(): Telemetry['state'] {
-    const silence = performance.now() - (this.pulse?.at ?? this.startedAt);
-    if (silence > SILENT_AFTER) return 'error';
+    if (this.isScreenSilent) return 'error';
     if (this.pulse?.playing) return 'playing';
-    return this.sync.isFailing ? 'error' : 'idle';
+    return this.problem() ? 'error' : 'idle';
+  }
+
+  private problem(): PlayerProblem | null {
+    if (this.isScreenSilent) return 'screen_silent';
+    if (this.sync.problem) return this.sync.problem;
+    return performance.now() - this.mediaFailedAt < MEDIA_PROBLEM_FOR ? 'media_failed' : null;
+  }
+
+  private get isScreenSilent(): boolean {
+    return performance.now() - (this.pulse?.at ?? this.startedAt) > SILENT_AFTER;
   }
 
   private assets(): Map<string, MediaSnapshot> {
@@ -169,6 +198,7 @@ export class Agent {
     // Without access there is nobody to tell, but a suspension can end.
     if (this.store.playerId !== null) this.store.addEvent(event);
     if (event.result !== 'error') return;
+    this.mediaFailedAt = performance.now();
     log(`Media ${event.mediaId} could not be shown: ${event.errorCode}`);
     const asset = [...this.assets().values()].find(({ mediaId }) => mediaId === event.mediaId);
     const last = this.rechecked.get(event.mediaId) ?? -Infinity;

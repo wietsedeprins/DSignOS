@@ -1,15 +1,17 @@
+import { randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { type PlaybackEvent, playbackEventSchema } from '@dsignos/contracts';
+import { MAX_SCREENSHOT_BYTES, type PlaybackEvent, playbackEventSchema } from '@dsignos/contracts';
 import type { Pulse, ScreenState } from '@dsignos/player-protocol';
 import { z } from 'zod';
 
 const MAX_BODY = 64 * 1024;
 const PING_EVERY = 15_000;
+const SCREENSHOT_TIME = 10_000;
 
 const TYPES: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
@@ -52,6 +54,8 @@ export class ScreenServer {
   private readonly listeners = new Set<ServerResponse>();
   private readonly ping: NodeJS.Timeout;
   private lastSent = '';
+  /** Waiting for the page, by an id that only the page has heard. */
+  private readonly screenshots = new Map<string, (picture: Buffer) => void>();
 
   constructor(
     private readonly host: ScreenHost,
@@ -90,6 +94,25 @@ export class ScreenServer {
     for (const listener of this.listeners) listener.write(`data: ${text}\n\n`);
   }
 
+  /** Asks the page for a picture of itself. Rejects when it does not answer in time. */
+  screenshot(): Promise<Buffer> {
+    const id = randomUUID();
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.screenshots.delete(id);
+        reject(new Error('The screen does not respond.'));
+      }, SCREENSHOT_TIME);
+      this.screenshots.set(id, (picture) => {
+        clearTimeout(timer);
+        this.screenshots.delete(id);
+        resolve(picture);
+      });
+      for (const listener of this.listeners) {
+        listener.write(`event: screenshot\ndata: ${id}\n\n`);
+      }
+    });
+  }
+
   private async answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
     // Keeps out a website that points its own name to this address.
     if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(request.headers.host ?? '')) {
@@ -102,6 +125,10 @@ export class ScreenServer {
       if (pathname === '/api/pulse') this.host.pulse(await readBody(request, pulseSchema));
       else if (pathname === '/api/playback') {
         this.host.played(await readBody(request, playbackEventSchema));
+      } else if (pathname.startsWith('/api/screenshot/')) {
+        const receive = this.screenshots.get(pathname.slice('/api/screenshot/'.length));
+        if (!receive) throw new HttpProblem(404);
+        receive(await readBytes(request, 'image/jpeg', MAX_SCREENSHOT_BYTES));
       } else throw new HttpProblem(404);
       response.writeHead(204).end();
       return;
@@ -188,18 +215,23 @@ async function readBody<T extends z.ZodType>(
   request: IncomingMessage,
   schema: T,
 ): Promise<z.infer<T>> {
-  // A form on another website cannot send this type without asking first.
-  if (request.headers['content-type'] !== 'application/json') throw new HttpProblem(415);
+  const bytes = await readBytes(request, 'application/json', MAX_BODY);
+  try {
+    return schema.parse(JSON.parse(bytes.toString('utf8')));
+  } catch {
+    throw new HttpProblem(400);
+  }
+}
+
+async function readBytes(request: IncomingMessage, type: string, limit: number): Promise<Buffer> {
+  // A form on another website cannot send these types without asking first.
+  if (request.headers['content-type'] !== type) throw new HttpProblem(415);
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request) {
     size += (chunk as Buffer).length;
-    if (size > MAX_BODY) throw new HttpProblem(413);
+    if (size > limit) throw new HttpProblem(413);
     chunks.push(chunk as Buffer);
   }
-  try {
-    return schema.parse(JSON.parse(Buffer.concat(chunks).toString('utf8')));
-  } catch {
-    throw new HttpProblem(400);
-  }
+  return Buffer.concat(chunks);
 }

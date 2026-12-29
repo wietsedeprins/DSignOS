@@ -5,6 +5,7 @@ import {
   type Heartbeat,
   HEARTBEAT_SECONDS,
   type HeartbeatReply,
+  OFFLINE_AFTER_SECONDS,
   type PairingOffer,
 } from '@dsignos/contracts';
 import type { PrismaClient } from '@dsignos/database';
@@ -21,6 +22,7 @@ import type { PlayerContext } from '../identity/access.js';
 import { type Limit, RateLimiter } from '../identity/rate-limiter.js';
 import { createToken, hashToken, HOUR, inFuture, MINUTE } from '../identity/tokens.js';
 import { ManifestsService } from './manifests.service.js';
+import { MeasurementsService } from './measurements.service.js';
 import { createPairingCode, formatPairingCode } from './pairing-code.js';
 import { PlayerCredentials, ROTATE_AFTER } from './player-credentials.js';
 
@@ -44,6 +46,7 @@ export class DevicesService {
     private readonly limiter: RateLimiter,
     private readonly audit: AuditService,
     private readonly manifests: ManifestsService,
+    private readonly measurements: MeasurementsService,
   ) {}
 
   /** Gives a device a code to show. Its credential opens nothing until the code is entered. */
@@ -74,6 +77,12 @@ export class DevicesService {
     if (Math.abs(now.getTime() - sent.getTime()) > CLOCK_TOLERANCE) {
       throw new ConflictException('The clock of this player is wrong. See the Date header.');
     }
+    const before = await this.db.player.findUnique({
+      where: { tenantId_id: { tenantId, id: playerId } },
+      select: { lastSeenAt: true, onlineSince: true },
+    });
+    const silence = now.getTime() - (before?.lastSeenAt?.getTime() ?? 0);
+    const wasOnline = silence < OFFLINE_AFTER_SECONDS * 1000;
     // Only a newer heartbeat counts, so a recorded one cannot make a dead player look alive.
     const { count } = await this.db.player.updateMany({
       where: {
@@ -81,9 +90,20 @@ export class DevicesService {
         id: playerId,
         OR: [{ lastHeartbeatAt: null }, { lastHeartbeatAt: { lt: sent } }],
       },
-      data: { lastHeartbeatAt: sent, lastSeenAt: now, telemetry },
+      data: {
+        ...{ lastHeartbeatAt: sent, lastSeenAt: now, telemetry },
+        onlineSince: (wasOnline && before?.onlineSince) || now,
+      },
     });
     if (count === 0) throw new ConflictException('A newer heartbeat has already arrived.');
+
+    await this.measurements.store(player, telemetry, now);
+    if (telemetry.manifestVersion) {
+      await this.db.playerManifest.updateMany({
+        where: { tenantId, playerId, version: telemetry.manifestVersion, activatedAt: null },
+        data: { activatedAt: now },
+      });
+    }
 
     const commands = await this.db.playerCommand.updateManyAndReturn({
       where: {
@@ -93,7 +113,7 @@ export class DevicesService {
         expiresAt: { gt: now },
       },
       data: { status: 'sent' },
-      select: { id: true, commandType: true, createdAt: true },
+      select: { id: true, commandType: true, volume: true, createdAt: true },
     });
     commands.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
     const credential = await this.db.playerCredential.findFirst({
@@ -105,7 +125,11 @@ export class DevicesService {
       heartbeatSeconds: HEARTBEAT_SECONDS,
       rotateCredential:
         credential !== null && now.getTime() - credential.createdAt.getTime() > ROTATE_AFTER,
-      commands: commands.map(({ id, commandType }) => ({ id, type: commandType as CommandType })),
+      commands: commands.map(({ id, commandType, volume }) => ({
+        id,
+        type: commandType as CommandType,
+        ...(volume !== null && { volume }),
+      })),
     };
   }
 

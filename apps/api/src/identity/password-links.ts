@@ -1,7 +1,7 @@
 import type { Database } from '@dsignos/database';
+import { Mailer } from '@dsignos/server-kit';
 import { Inject, Injectable } from '@nestjs/common';
 import { API_ENV, type ApiEnv } from '../env.js';
-import { Mailer } from '../mail/mailer.js';
 import { createToken, DAY, HOUR, inFuture } from './tokens.js';
 
 /** Emails single-use links to choose a password, for new accounts and for forgotten passwords. */

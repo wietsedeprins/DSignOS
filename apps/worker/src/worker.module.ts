@@ -3,6 +3,8 @@ import {
   DATABASE_POOL,
   HealthModule,
   InfrastructureModule,
+  MAIL_ENV,
+  Mailer,
   MediaQueue,
   MediaStorage,
 } from '@dsignos/server-kit';
@@ -14,6 +16,7 @@ import { ClamdScanner, MALWARE_SCANNER, NoScanner } from './media/malware-scanne
 import { MediaMaintenance } from './media/media-maintenance.js';
 import { MediaProcessor } from './media/media-processor.js';
 import { MediaWorker } from './media/media-worker.js';
+import { OutageMonitor } from './outages/outage-monitor.js';
 
 /** Hosts background jobs. */
 @Module({})
@@ -32,11 +35,14 @@ export class WorkerModule {
           provide: MALWARE_SCANNER,
           useValue: env.CLAMD_URL ? new ClamdScanner(env.CLAMD_URL) : new NoScanner(),
         },
+        { provide: MAIL_ENV, useValue: env },
+        Mailer,
         MediaStorage,
         MediaQueue,
         MediaProcessor,
         MediaMaintenance,
         MediaWorker,
+        OutageMonitor,
       ],
     };
   }

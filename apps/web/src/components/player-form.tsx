@@ -40,6 +40,7 @@ export function PlayerForm({ player, onSave, children }: Props) {
               name: field(data, 'name'),
               locationId: field(data, 'locationId') || null,
               screenGroupId: field(data, 'screenGroupId') || null,
+              ...(player && { outageAlerts: data.has('outageAlerts') }),
             })
           }
         >
@@ -61,6 +62,12 @@ export function PlayerForm({ player, onSave, children }: Props) {
               {options(groups)}
             </select>
           </label>
+          {player && (
+            <label className="check">
+              <input type="checkbox" name="outageAlerts" defaultChecked={player.outageAlerts} />
+              Mail sturen als dit scherm offline blijft
+            </label>
+          )}
           {children}
         </ApiForm>
       )}

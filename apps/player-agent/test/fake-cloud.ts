@@ -28,9 +28,12 @@ export class FakeCloud {
   files = new Map<string, Buffer>();
   events = new Map<string, PlaybackEvent>();
   refusedEvents = new Set<string>();
-  commands: { id: string; type: string }[] = [];
+  commands: { id: string; type: string; volume?: number }[] = [];
+  screenshots = new Map<string, string>();
+  /** Answers a screenshot with this status. */
+  screenshotStatus = 204;
   acknowledged: { id: string; result: string }[] = [];
-  heartbeats: { sentAt: string; state: string }[] = [];
+  heartbeats: { sentAt: string; state: string; manifestVersion?: number | null }[] = [];
   downloads: { sha256: string; range: string | undefined }[] = [];
   rotate = false;
   clockOffset = 0;
@@ -95,7 +98,8 @@ export class FakeCloud {
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk as Buffer);
     const text = Buffer.concat(chunks).toString();
-    const body = (text ? JSON.parse(text) : {}) as Record<string, unknown>;
+    const isPicture = request.headers['content-type'] === 'image/jpeg';
+    const body = (text && !isPicture ? JSON.parse(text) : {}) as Record<string, unknown>;
     const now = Date.now() + this.clockOffset;
     const send = (status: number, value?: object) => {
       response.writeHead(status, { Date: new Date(now).toUTCString() });
@@ -127,6 +131,10 @@ export class FakeCloud {
       const next = randomUUID();
       this.credentials.add(next);
       return send(201, { credential: next });
+    }
+    if (path.endsWith('/screenshot')) {
+      if (this.screenshotStatus === 204) this.screenshots.set(path.split('/')[2] ?? '', text);
+      return send(this.screenshotStatus);
     }
     if (path.endsWith('/ack')) {
       const id = path.split('/')[2] ?? '';

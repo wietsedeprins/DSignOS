@@ -13,13 +13,17 @@ datasource db {
 }
 
 model Tenant {
-  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name            String
-  slug            String   @unique
-  status          String   @default("active")
-  defaultTimezone String   @default("Europe/Brussels") @map("default_timezone")
-  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                String
+  slug                String    @unique
+  status              String    @default("active")
+  defaultTimezone     String    @default("Europe/Brussels") @map("default_timezone")
+  /// How long a player must be silent before that is an outage.
+  offlineAfterMinutes Int       @default(10) @map("offline_after_minutes")
+  /// When the last email about outages went out, to combine those that follow soon after.
+  outageMailedAt      DateTime? @map("outage_mailed_at") @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   memberships     TenantMembership[]
   locations       Location[]
@@ -56,10 +60,12 @@ model User {
 }
 
 model TenantMembership {
-  tenantId  String   @map("tenant_id") @db.Uuid
-  userId    String   @map("user_id") @db.Uuid
-  role      String
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  tenantId   String   @map("tenant_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  role       String
+  /// Gets an email when a player goes offline.
+  outageMail Boolean  @default(false) @map("outage_mail")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -185,20 +191,30 @@ model Player {
   lastSeenAt      DateTime? @map("last_seen_at") @db.Timestamptz(3)
   /// By the clock of the player. An older or equal one is a replay.
   lastHeartbeatAt DateTime? @map("last_heartbeat_at") @db.Timestamptz(3)
+  /// Since when it reports without a gap.
+  onlineSince     DateTime? @map("online_since") @db.Timestamptz(3)
   /// The contents of the last heartbeat.
   telemetry       Json?
+  /// Off for a screen that is often without power on purpose.
+  outageAlerts    Boolean   @default(true) @map("outage_alerts")
+  /// Only the last one is kept. Where it is in storage, and when it was taken.
+  screenshotKey   String?   @map("screenshot_key")
+  screenshotAt    DateTime? @map("screenshot_at") @db.Timestamptz(3)
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  tenant          Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant          Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   /// NoAction: SET NULL on this pair of columns would also clear tenant_id.
-  location        Location?          @relation(fields: [tenantId, locationId], references: [tenantId, id], onDelete: NoAction)
-  screenGroup     ScreenGroup?       @relation(fields: [tenantId, screenGroupId], references: [tenantId, id], onDelete: NoAction)
+  location        Location?           @relation(fields: [tenantId, locationId], references: [tenantId, id], onDelete: NoAction)
+  screenGroup     ScreenGroup?        @relation(fields: [tenantId, screenGroupId], references: [tenantId, id], onDelete: NoAction)
   credentials     PlayerCredential[]
   commands        PlayerCommand[]
   scheduleTargets ScheduleTarget[]
   defaultContents DefaultContent[]
   manifests       PlayerManifest[]
+  hold            PlayerHold?
+  measurements    PlayerMeasurement[]
+  outages         PlayerOutage[]
 
   @@unique([tenantId, id])
   @@index([tenantId, locationId])
@@ -241,6 +257,8 @@ model PlayerCommand {
   tenantId    String    @map("tenant_id") @db.Uuid
   playerId    String    @map("player_id") @db.Uuid
   commandType String    @map("command_type")
+  /// From 0 to 100, only for set_volume.
+  volume      Int?
   status      String    @default("queued")
   error       String?
   expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
@@ -255,19 +273,87 @@ model PlayerCommand {
 
 /// Everything that one player shows, frozen together. A change adds a version.
 model PlayerManifest {
-  tenantId  String   @map("tenant_id") @db.Uuid
-  playerId  String   @map("player_id") @db.Uuid
-  version   Int
+  tenantId    String    @map("tenant_id") @db.Uuid
+  playerId    String    @map("player_id") @db.Uuid
+  version     Int
   /// SHA-256 of the contents without the version and date, to see whether anything changed.
-  digest    String
+  digest      String
   /// The exact text that is signed.
-  payload   String
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  payload     String
+  /// When the player first said that this version was on the screen.
+  activatedAt DateTime? @map("activated_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   player Player @relation(fields: [tenantId, playerId], references: [tenantId, id], onDelete: Cascade)
 
   @@id([tenantId, playerId, version])
   @@map("player_manifests")
+}
+
+/// While this row exists, the player shows the contents of an earlier manifest instead of what is
+/// planned now. An emergency still goes first.
+model PlayerHold {
+  tenantId    String   @map("tenant_id") @db.Uuid
+  playerId    String   @map("player_id") @db.Uuid
+  /// The manifest that the contents came from. It can be cleaned up by now.
+  fromVersion Int      @map("from_version")
+  content     Json
+  /// All media in the contents, which must not be deleted in the meantime.
+  mediaIds    String[] @map("media_ids") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  player Player @relation(fields: [tenantId, playerId], references: [tenantId, id], onDelete: Cascade)
+
+  @@id([tenantId, playerId])
+  @@map("player_holds")
+}
+
+/// One heartbeat for every five minutes, for the graphs. The worker removes them after 30 days.
+model PlayerMeasurement {
+  tenantId      String   @map("tenant_id") @db.Uuid
+  playerId      String   @map("player_id") @db.Uuid
+  /// The start of the five minutes.
+  at            DateTime @db.Timestamptz(3)
+  temperatureC  Float?   @map("temperature_c") @db.Real
+  signalPercent Float?   @map("signal_percent") @db.Real
+  diskFreeBytes BigInt   @map("disk_free_bytes")
+
+  player Player @relation(fields: [tenantId, playerId], references: [tenantId, id], onDelete: Cascade)
+
+  @@id([tenantId, playerId, at])
+  @@index([at])
+  @@map("player_measurements")
+}
+
+/// A time that a player was silent for longer than its customer accepts.
+model PlayerOutage {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  playerId    String    @map("player_id") @db.Uuid
+  /// The last sign of life before it.
+  startedAt   DateTime  @map("started_at") @db.Timestamptz(3)
+  /// Null while it lasts. Filled in once the player has been back for a while.
+  endedAt     DateTime? @map("ended_at") @db.Timestamptz(3)
+  /// When the emails about the start and the end went out.
+  mailedAt    DateTime? @map("mailed_at") @db.Timestamptz(3)
+  endMailedAt DateTime? @map("end_mailed_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  player Player @relation(fields: [tenantId, playerId], references: [tenantId, id], onDelete: Cascade)
+
+  /// In the migration also NULLS NOT DISTINCT, so that a player has one outage at a time.
+  @@unique([tenantId, playerId, endedAt])
+  @@map("player_outages")
+}
+
+/// Since when a service runs without a gap. When the API was down, every player was silent, and
+/// that is not the fault of the players.
+model ServiceUptime {
+  service String   @id
+  since   DateTime @db.Timestamptz(3)
+  seenAt  DateTime @map("seen_at") @db.Timestamptz(3)
+
+  @@map("service_uptime")
 }
 
 /// What a player says it has shown. Only the tenant is a foreign key: this is a record of the past,
@@ -293,6 +379,7 @@ model PlaybackEvent {
 
   @@id([tenantId, playerId, eventId])
   @@index([tenantId, startedAt])
+  @@index([tenantId, playerId, result, startedAt])
   @@map("playback_events")
 }
 

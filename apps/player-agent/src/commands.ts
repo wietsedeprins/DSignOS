@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { type Api, ApiError } from './api.js';
+import { type Api, ApiError, type Command } from './api.js';
 import { log, reasonOf } from './log.js';
 import type { HandledCommand, Store } from './store.js';
 
@@ -10,6 +10,9 @@ export interface Actions {
   refresh: () => void;
   /** Null when this device may not be restarted from a distance. */
   reboot: (() => Promise<void>) | null;
+  setVolume: (volume: number) => void;
+  /** A JPEG of what the page shows. Rejects when the page does not respond. */
+  screenshot: () => Promise<Buffer>;
 }
 
 /** Through logind: a polkit rule from the installer allows it for the service user. */
@@ -25,13 +28,25 @@ export const rebootDevice = async (): Promise<void> => {
 export class Commands {
   constructor(
     private readonly store: Store,
-    private readonly api: Pick<Api, 'acknowledge'>,
+    private readonly api: Pick<Api, 'acknowledge' | 'sendScreenshot'>,
     private readonly actions: Actions,
   ) {}
 
-  async handle(credential: string, commands: { id: string; type: string }[]): Promise<void> {
-    for (const { id, type } of commands) {
-      if (!this.store.hasHandled(id)) this.store.saveCommand({ id, type, ...this.carryOut(type) });
+  async handle(credential: string, commands: Command[]): Promise<void> {
+    let problem: Error | null = null;
+    for (const command of commands) {
+      const { id, type } = command;
+      if (this.store.hasHandled(id)) continue;
+      try {
+        const outcome =
+          type === 'screenshot'
+            ? await this.takeScreenshot(credential, id)
+            : this.carryOut(command);
+        this.store.saveCommand({ id, type, ...outcome });
+      } catch (error) {
+        // The connection failed. The command comes again, and must not hold up the others.
+        problem = error as Error;
+      }
     }
     let restart = false;
     for (const { id, type, result, error } of this.store.unacknowledged()) {
@@ -50,9 +65,28 @@ export class Commands {
         log(`Restarting failed: ${reasonOf(failure)}`);
       });
     }
+    if (problem) throw problem;
   }
 
-  private carryOut(type: string): Outcome {
+  /** Throws when it is worth trying again. The same picture twice does no harm. */
+  private async takeScreenshot(credential: string, id: string): Promise<Outcome> {
+    let picture: Buffer;
+    try {
+      picture = await this.actions.screenshot();
+    } catch (error) {
+      return { result: 'failed', error: reasonOf(error) };
+    }
+    try {
+      await this.api.sendScreenshot(credential, id, picture);
+      return { result: 'done', error: null };
+    } catch (error) {
+      const isRefused = error instanceof ApiError && error.status < 500 && error.status !== 429;
+      if (!isRefused) throw error;
+      return { result: 'failed', error: 'The server refused the screenshot.' };
+    }
+  }
+
+  private carryOut({ type, volume }: Command): Outcome {
     if (type === 'refresh') {
       this.actions.refresh();
       return { result: 'done', error: null };
@@ -61,6 +95,10 @@ export class Commands {
       return this.actions.reboot
         ? { result: 'done', error: null }
         : { result: 'failed', error: 'This device may not be restarted from a distance.' };
+    }
+    if (type === 'set_volume' && volume !== undefined) {
+      this.actions.setVolume(volume);
+      return { result: 'done', error: null };
     }
     return { result: 'failed', error: 'This player software cannot do that yet.' };
   }

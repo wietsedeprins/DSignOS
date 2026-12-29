@@ -1,5 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import type { PairingOffer, PlaybackEvent, Player, Playlist } from '@dsignos/contracts';
+import type {
+  MediaDetail,
+  PairingOffer,
+  PlaybackEvent,
+  Player,
+  PlayerDetail,
+  PlayerVersion,
+  Playlist,
+} from '@dsignos/contracts';
 import { assetsOf, type ManifestReply, openManifest } from '@dsignos/player-protocol';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -174,6 +182,109 @@ describe('manifest', () => {
     await a.owner.delete(`/players/${a.playerId}/credential`).expect(204);
     await a.call('get', '/manifest').expect(401);
     await b.call('get', '/manifest?have=0').expect(400);
+  });
+});
+
+describe('going back to an earlier version', () => {
+  /** A screen that showed `first`, and shows `second` now. */
+  async function changed() {
+    const setup = await setUp();
+    const { tenantId, owner, playerId, current } = setup;
+    const [first, second] = [await media(tenantId), await media(tenantId)];
+    const playlist = await newPlaylist(owner, [first.id]);
+    await setDefault(owner, { type: 'playlist', id: playlist });
+    const { version: good } = await current();
+    await publish(owner, playlist, [second.id]);
+    const { version: bad } = await current();
+    const rollBack = (version = good) => owner.post(`/players/${playerId}/rollback`, { version });
+    const shown = async () => assetsOf(await current()).map(({ mediaId }) => mediaId);
+    const held = async () =>
+      (await bodyOf<PlayerDetail>(owner.get(`/players/${playerId}`).expect(200))).heldVersion;
+    return { ...setup, first, second, playlist, good, bad, rollBack, shown, held };
+  }
+
+  it('shows the old contents under a new number, until that is ended', async () => {
+    const { tenantId, owner, playerId, ...rest } = await changed();
+    const { first, second, playlist, good, bad, rollBack, shown, held, current, manifest } = rest;
+    expect(await shown()).toEqual([second.id]);
+    await rollBack().expect(204);
+    expect(await held()).toBe(good);
+    // Higher than before, or the player would refuse it.
+    expect((await manifest(bad))?.version).toBe(bad + 1);
+    expect(await shown()).toEqual([first.id]);
+
+    // What is published in the meantime waits.
+    const third = await media(tenantId);
+    await publish(owner, playlist, [third.id]);
+    expect(await shown()).toEqual([first.id]);
+    expect((await current()).version).toBe(bad + 1);
+
+    await owner.delete(`/players/${playerId}/rollback`).expect(204);
+    await owner.delete(`/players/${playerId}/rollback`).expect(204);
+    expect(await held()).toBeNull();
+    expect(await shown()).toEqual([third.id]);
+
+    const versions = await bodyOf<PlayerVersion[]>(
+      owner.get(`/players/${playerId}/versions`).expect(200),
+    );
+    expect(versions.map(({ version }) => version)).toEqual([bad + 2, bad + 1, bad, good]);
+    expect(versions[0]).toMatchObject({ contents: ['Menu'], activatedAt: null });
+    const audited = await harness.db.auditLog.findMany({
+      where: { tenantId, action: { startsWith: 'player.roll' } },
+      orderBy: { createdAt: 'asc' },
+    });
+    expect(audited).toMatchObject([
+      { action: 'player.rolled_back', metadata: { version: good } },
+      { action: 'player.rollback_ended' },
+    ]);
+  });
+
+  it('never holds back an emergency, and never repeats an old one', async () => {
+    const { tenantId, owner, playerId, first, rollBack, shown, current } = await changed();
+    const alarm = await media(tenantId);
+    const playlist = await newPlaylist(owner, [alarm.id]);
+    const start = () =>
+      bodyOf<{ id: string }>(
+        owner
+          .post('/schedules', {
+            ...{ name: 'Brand', content: { type: 'playlist', id: playlist } },
+            ...{ level: 'emergency', timezone: 'Europe/Brussels', start: '2026-01-01T00:00' },
+            ...{ end: null, recurrence: null, targets: [{ type: 'player', id: playerId }] },
+          })
+          .expect(201),
+      );
+    const { id } = await start();
+    const { version: during } = await current();
+    await owner.delete(`/schedules/${id}`).expect(204);
+
+    await rollBack(during).expect(204);
+    expect(await shown()).not.toContain(alarm.id);
+    await rollBack().expect(204);
+    expect(await shown()).toEqual([first.id]);
+    await start();
+    expect((await shown()).sort()).toEqual([first.id, alarm.id].sort());
+  });
+
+  it('keeps the media of the old version, and needs it', async () => {
+    const { owner, playerId, first, rollBack, bad, second, playlist } = await changed();
+    await rollBack().expect(204);
+    await owner.delete(`/media/${first.id}`).expect(409);
+    const { usedIn } = await bodyOf<MediaDetail>(owner.get(`/media/${first.id}`).expect(200));
+    expect(usedIn).toEqual([{ type: 'player', id: playerId, name: 'Toog' }]);
+    await owner.delete(`/players/${playerId}/rollback`).expect(204);
+    await owner.delete(`/media/${first.id}`).expect(204);
+    await rollBack().expect(400);
+
+    await rollBack(bad).expect(204);
+    await publish(owner, playlist, [second.id]);
+    await rollBack(99).expect(404);
+    await rollBack(0).expect(400);
+  });
+
+  it('refuses a version without anything to show', async () => {
+    const { owner, playerId, current } = await setUp();
+    const { version } = await current();
+    await owner.post(`/players/${playerId}/rollback`, { version }).expect(409);
   });
 });
 

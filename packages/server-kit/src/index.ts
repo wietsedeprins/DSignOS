@@ -4,6 +4,7 @@ export * from './error-envelope.filter.js';
 export * from './health.module.js';
 export * from './health.service.js';
 export * from './infrastructure.module.js';
+export * from './mailer.js';
 export * from './media-queue.js';
 export * from './media-storage.js';
 export * from './request-id.js';

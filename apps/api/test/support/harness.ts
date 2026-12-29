@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { PlatformRole, TenantRole } from '@dsignos/contracts';
 import { hashPassword, type PrismaClient } from '@dsignos/database';
-import { configureHttp, MediaQueue, parseEnv, REDIS } from '@dsignos/server-kit';
+import { configureHttp, type Mail, Mailer, MediaQueue, parseEnv, REDIS } from '@dsignos/server-kit';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Redis } from 'ioredis';
@@ -11,7 +11,6 @@ import { vi } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { DATABASE } from '../../src/database.js';
 import { apiEnvSchema } from '../../src/env.js';
-import { type Mail, Mailer } from '../../src/mail/mailer.js';
 import { configureRoutes } from '../../src/routes.js';
 
 export const PASSWORD = 'correct horse battery';

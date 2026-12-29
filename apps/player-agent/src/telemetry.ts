@@ -56,12 +56,13 @@ function network(): Telemetry['network'] {
 export async function measure(
   stateDir: string,
   softwareVersion: string,
-  state: Telemetry['state'],
+  current: Pick<Telemetry, 'state' | 'manifestVersion' | 'playing' | 'volume' | 'problem'>,
 ): Promise<Telemetry> {
   const { bavail, blocks, bsize } = await statfs(stateDir);
   const model = read('/proc/device-tree/model')?.replaceAll('\0', '').trim().slice(0, 100);
   return {
-    ...{ state, softwareVersion },
+    ...current,
+    softwareVersion,
     ...(model && { deviceModel: model }),
     uptimeSeconds: Math.floor(os.uptime()),
     diskFreeBytes: bavail * bsize,

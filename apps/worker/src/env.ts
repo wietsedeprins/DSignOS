@@ -1,7 +1,7 @@
-import { infrastructureEnvSchema, portSchema } from '@dsignos/server-kit';
+import { infrastructureEnvSchema, mailEnvSchema, portSchema } from '@dsignos/server-kit';
 import { z } from 'zod';
 
-export const workerEnvSchema = infrastructureEnvSchema.extend({
+export const workerEnvSchema = infrastructureEnvSchema.extend(mailEnvSchema.shape).extend({
   WORKER_PORT: portSchema.default(4100),
   /** The ClamAV daemon that scans uploads. Without it, media is marked as not scanned. */
   CLAMD_URL: z

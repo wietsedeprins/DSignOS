@@ -1,7 +1,11 @@
 import {
+  type GroupCommand,
+  groupCommandSchema,
   type Page,
   type PageQuery,
   pageSchema,
+  type RequestCommand,
+  requestCommandSchema,
   type SaveScreenGroup,
   saveScreenGroupSchema,
   type ScreenGroup,
@@ -26,9 +30,11 @@ import {
   ApiNoContentResponse,
   ApiOkResponse,
   ApiTags,
+  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
 import { CurrentTenant, RequirePermission, type TenantContext } from '../identity/access.js';
 import { ApiPageQuery, ApiZodBody, idPipe, pagePipe, ZodPipe } from '../validation.js';
+import { CommandsService } from './commands.service.js';
 import { ScreenGroupsService } from './screen-groups.service.js';
 
 const groupPipe = new ZodPipe(saveScreenGroupSchema);
@@ -36,7 +42,10 @@ const groupPipe = new ZodPipe(saveScreenGroupSchema);
 @ApiTags('screen groups')
 @Controller('screen-groups')
 export class ScreenGroupsController {
-  constructor(private readonly groups: ScreenGroupsService) {}
+  constructor(
+    private readonly groups: ScreenGroupsService,
+    private readonly commands: CommandsService,
+  ) {}
 
   @Get()
   @RequirePermission('players:read')
@@ -72,6 +81,22 @@ export class ScreenGroupsController {
     @Body(groupPipe) body: SaveScreenGroup,
   ): Promise<ScreenGroup> {
     return this.groups.rename(tenant, id, body);
+  }
+
+  @Post(':id/commands')
+  @RequirePermission('players:manage')
+  @ApiZodBody(requestCommandSchema)
+  @ApiCreatedResponse({
+    description: 'Queued for every paired player in the group.',
+    schema: toOpenApiSchema(groupCommandSchema),
+  })
+  @ApiTooManyRequestsResponse({ description: 'Too many commands in this hour.' })
+  requestCommand(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', idPipe) id: string,
+    @Body(new ZodPipe(requestCommandSchema)) body: RequestCommand,
+  ): Promise<GroupCommand> {
+    return this.commands.forGroup(tenant, id, body);
   }
 
   @Delete(':id')

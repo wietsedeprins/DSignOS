@@ -5,8 +5,9 @@ import { createServer, request as forward, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { text } from 'node:stream/consumers';
 import { promisify } from 'node:util';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { login, png, unique } from './support';
 
 const PLAYER = path.join(import.meta.dirname, '../../player-agent/dist/agent.mjs');
@@ -23,8 +24,18 @@ class Connection {
       const onward = forward(
         { host: '127.0.0.1', port: 4000, path: target, method, headers },
         (answer) => {
-          outgoing.writeHead(answer.statusCode ?? 502, answer.headers);
-          answer.pipe(outgoing);
+          if (!target?.endsWith('/heartbeat')) {
+            outgoing.writeHead(answer.statusCode ?? 502, answer.headers);
+            answer.pipe(outgoing);
+            return;
+          }
+          // Asks for a heartbeat much more often than normal, so that this test does not take long.
+          void text(answer).then((body) => {
+            const headers = { ...answer.headers };
+            delete headers['content-length'];
+            outgoing.writeHead(answer.statusCode ?? 502, headers);
+            outgoing.end(body.replace('"heartbeatSeconds":30', '"heartbeatSeconds":7'));
+          });
         },
       );
       onward.on('error', () => outgoing.destroy());
@@ -85,6 +96,22 @@ class Player {
   }
 }
 
+/** The average of all pixels of an image, from 0 for black. */
+async function brightness(image: Locator): Promise<number> {
+  const url = await image.getAttribute('src');
+  const bytes = Buffer.from(await (await fetch(url ?? '')).arrayBuffer());
+  return image.page().evaluate(async (base64) => {
+    const picture = new Image();
+    picture.src = `data:image/jpeg;base64,${base64}`;
+    await picture.decode();
+    const canvas = new OffscreenCanvas(32, 18);
+    const context = canvas.getContext('2d');
+    context?.drawImage(picture, 0, 0, 32, 18);
+    const { data } = context?.getImageData(0, 0, 32, 18) ?? { data: [] };
+    return [...data].filter((_, i) => i % 4 !== 3).reduce((sum, it) => sum + it, 0) / (32 * 18 * 3);
+  }, bytes.toString('base64'));
+}
+
 async function video(directory: string): Promise<Buffer> {
   const file = path.join(directory, 'clip.mp4');
   // Noise with another start every time, so that no other run has uploaded the same file.
@@ -131,11 +158,11 @@ function callsOf(page: Page, tenantId: string) {
   return { send, upload, publish };
 }
 
-test('a screen is paired, plays, survives a power cut without internet, and catches up', async ({
+test('a screen plays, survives a power cut, catches up, and goes back to an earlier version', async ({
   page,
   browser,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const id = unique();
   const directory = await mkdtemp(path.join(os.tmpdir(), 'dsignos-player-'));
   const connection = new Connection();
@@ -181,6 +208,34 @@ test('a screen is paired, plays, survives a power cut without internet, and catc
     await expect(picture).toBeVisible();
     await expect(page.getByText('online', { exact: true })).toBeVisible({ timeout: 20_000 });
 
+    // The dashboard sees the same as the people in front of the screen.
+    await expect(page.locator('dd', { hasText: `Lijst ${id}` })).toBeVisible({ timeout: 45_000 });
+    await expect(page.locator('dd', { hasText: /^bijgewerkt$/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Schermafdruk maken' }).click();
+    const shot = page.getByAltText(`Wat Echt scherm ${id} toonde`);
+    await expect(shot).toBeVisible({ timeout: 45_000 });
+    await expect(async () => {
+      const size = await shot.evaluate((it: HTMLImageElement) => [
+        it.naturalWidth,
+        it.naturalHeight,
+      ]);
+      expect(size).toEqual([1280, 720]);
+    }).toPass({ timeout: 10_000 });
+    expect(await brightness(shot)).toBeGreaterThan(40);
+
+    await page.getByLabel(/^Volume: 100%/).fill('30');
+    await page.getByRole('button', { name: 'Volume instellen' }).click();
+    await expect(async () => {
+      const volume = await screen
+        .locator('.zone video')
+        .first()
+        .evaluate((element: HTMLVideoElement) => element.volume, null, { timeout: 2_000 });
+      expect(volume).toBeCloseTo(0.3);
+    }).toPass({ timeout: 45_000 });
+    await expect(page.getByText(/[1-9]\d* keer volledig getoond/)).toBeVisible({
+      timeout: 45_000,
+    });
+
     // No internet and no power. Everything must come from the disk of the player.
     connection.close();
     await player.cutPower();
@@ -198,6 +253,27 @@ test('a screen is paired, plays, survives a power cut without internet, and catc
       expect(width).toBe(200);
     }).toPass({ timeout: 60_000 });
     await expect(screen.locator('.zone video')).toHaveCount(0);
+
+    // That was a mistake: back to what played before, and then forward again.
+    const widthBecomes = (wanted: number) =>
+      expect(async () => {
+        const width = await picture.evaluate(
+          (element: HTMLImageElement) => element.naturalWidth,
+          null,
+          { timeout: 2_000 },
+        );
+        expect(width).toBe(wanted);
+      }).toPass({ timeout: 60_000 });
+    const versions = page.getByRole('table', { name: 'Versies' }).getByRole('row');
+    await expect(versions.nth(1)).toContainText('speelt nu', { timeout: 45_000 });
+    await versions.nth(2).getByRole('button', { name: 'Terugzetten' }).click();
+    await page.getByRole('button', { name: 'Ja, terugzetten' }).click();
+    await expect(page.getByText(/Dit scherm is teruggezet naar versie/)).toBeVisible();
+    await widthBecomes(640);
+    await page.getByRole('button', { name: 'Planning weer volgen' }).click();
+    await page.getByRole('button', { name: 'Ja, tonen' }).click();
+    await expect(page.getByText(/Dit scherm is teruggezet naar versie/)).toBeHidden();
+    await widthBecomes(200);
   } finally {
     await screen.close();
     await player.cutPower();

@@ -31,3 +31,14 @@
 - Incident response and breach notification process.
 - Access reviews and offboarding.
 - Restore drills at least quarterly.
+
+## Retention
+| Data | Kept for |
+| --- | --- |
+| Measurements of players (temperature, signal, storage) | 30 days |
+| Outages | 90 days after their end |
+| Screenshot | Only the last one per player, until the next one, another device or deletion |
+| Manifests | The last 20 per player |
+| Playback events | Not decided yet, see sprint 7 |
+
+A screenshot shows the content of the customer and no camera image. Mails about outages go only to members that the customer chose, each separately.

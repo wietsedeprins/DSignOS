@@ -101,7 +101,7 @@ export class Cloud extends EventEmitter<{ change: [] }> {
     // Also after a restart or at the last moment: the code may have been entered in the meantime.
     const entered =
       pending &&
-      (await this.beatOrNull(pending.credential).catch((error: unknown) => {
+      (await this.beatOrNull(pending.credential, true).catch((error: unknown) => {
         if (!usable) this.setCode(null);
         throw error;
       }));
@@ -110,7 +110,7 @@ export class Cloud extends EventEmitter<{ change: [] }> {
       log('Paired');
       // Does the work of a first round without waiting for the next one.
       const identity = this.store.identity;
-      const reply = identity && (await this.beatOrNull(identity.credential));
+      const reply = identity && (await this.beatOrNull(identity.credential, true));
       if (identity && reply) await this.work(identity, reply);
       return;
     }
@@ -132,20 +132,24 @@ export class Cloud extends EventEmitter<{ change: [] }> {
     this.emit('change');
   }
 
-  /** Null when this credential gives no access. */
-  private async beatOrNull(credential: string): Promise<Reply | null> {
+  /**
+   * Null when this credential gives no access. Just after pairing, this may be the player of another
+   * customer, who must not hear what played before.
+   */
+  private async beatOrNull(credential: string, isNew = false): Promise<Reply | null> {
     try {
-      return await this.beat(credential);
+      return await this.beat(credential, isNew);
     } catch (error) {
       if (isUnauthorized(error)) return null;
       // The answer has corrected our clock, so the next attempt has the right time.
       if (!(error instanceof ApiError) || error.status !== 409) throw error;
-      return await this.beat(credential);
+      return await this.beat(credential, isNew);
     }
   }
 
-  private async beat(credential: string): Promise<Reply> {
+  private async beat(credential: string, isNew: boolean): Promise<Reply> {
     const telemetry = await this.measure();
+    if (isNew) Object.assign(telemetry, { manifestVersion: null, playing: null });
     const now = this.clock.now();
     // Always newer than the last one, unless that one had a time that was far wrong.
     const next = this.store.lastHeartbeatAt + 1;

@@ -40,6 +40,10 @@ export const uploadKey = ({ tenantId, assetId }: MediaRef): string =>
 export const mediaKey = ({ tenantId, assetId }: MediaRef, kind: MediaFileKind): string =>
   `media/${tenantId}/${assetId}/${kind}`;
 
+/** A new place for every picture, because browsers may keep what they got from an address. */
+export const screenshotKey = (tenantId: string, playerId: string, commandId: string): string =>
+  `screenshots/${tenantId}/${playerId}/${commandId}.jpg`;
+
 export interface SignedUpload {
   url: string;
   headers: Record<string, string>;

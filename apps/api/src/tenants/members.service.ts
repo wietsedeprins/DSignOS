@@ -117,7 +117,8 @@ export class MembersService {
       update: {},
     });
     const member = await tx.tenantMembership.create({
-      data: { tenantId: actor.tenantId, userId: user.id, role },
+      // Somebody must hear about a screen that is down, until they choose otherwise.
+      data: { tenantId: actor.tenantId, userId: user.id, role, outageMail: role === 'owner' },
       select: MEMBER,
     });
     await this.audit.record(tx, actor, {

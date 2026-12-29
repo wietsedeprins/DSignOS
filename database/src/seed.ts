@@ -38,7 +38,7 @@ try {
       const key = { tenantId: tenant.id, userId: user.id };
       await db.tenantMembership.upsert({
         where: { tenantId_userId: key },
-        create: { ...key, role },
+        create: { ...key, role, outageMail: role === 'owner' },
         update: { role },
       });
     }

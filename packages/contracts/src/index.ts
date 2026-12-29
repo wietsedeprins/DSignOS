@@ -8,6 +8,7 @@ export * from './health.js';
 export * from './layouts.js';
 export * from './locations.js';
 export * from './media.js';
+export * from './outages.js';
 export * from './platform.js';
 export * from './players.js';
 export * from './playlists.js';

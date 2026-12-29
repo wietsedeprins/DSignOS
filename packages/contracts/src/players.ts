@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { idSchema, nameSchema } from './common.js';
-import { contentTypeSchema } from './content.js';
+import { contentRefSchema, contentTypeSchema } from './content.js';
 
 // ---- Dashboard: managing players and groups -------------------------------------------------
 
@@ -34,6 +34,19 @@ export const playerSchema = z.object({
   timezone: z.string(),
   pairedAt: z.iso.datetime().nullable(),
   lastSeenAt: z.iso.datetime().nullable(),
+  /** What is on the screen, or was at the last heartbeat. The name is null after deletion. */
+  playing: contentRefSchema.extend({ name: z.string().nullable() }).nullable(),
+  /** What the player itself says is wrong, as a code. See `telemetrySchema`. */
+  problem: z.string().nullable(),
+  /** The version of everything planned that the player shows, and the newest one made for it. */
+  manifest: z.object({
+    active: z.number().int().nullable(),
+    latest: z.number().int().nullable(),
+  }),
+  /** Set while the player was put back to the contents of this earlier version. */
+  heldVersion: z.number().int().nullable(),
+  /** False: nobody hears about it when this player is silent. */
+  outageAlerts: z.boolean(),
   createdAt: z.iso.datetime(),
 });
 export type Player = z.infer<typeof playerSchema>;
@@ -50,19 +63,28 @@ export const updatePlayerSchema = z
     name: nameSchema,
     locationId: idSchema.nullable(),
     screenGroupId: idSchema.nullable(),
+    outageAlerts: z.boolean(),
   })
   .partial();
 export type UpdatePlayer = z.infer<typeof updatePlayerSchema>;
 
-export const commandTypeSchema = z.enum(['refresh', 'reboot', 'screenshot']);
+export const commandTypeSchema = z.enum(['refresh', 'reboot', 'screenshot', 'set_volume']);
 export type CommandType = z.infer<typeof commandTypeSchema>;
 
-export const requestCommandSchema = z.strictObject({ type: commandTypeSchema });
+/** In percent. It does not change the volume of the television itself. */
+export const volumeSchema = z.number().int().min(0).max(100);
+
+export const requestCommandSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.enum(['refresh', 'reboot', 'screenshot']) }),
+  z.strictObject({ type: z.literal('set_volume'), volume: volumeSchema }),
+]);
 export type RequestCommand = z.infer<typeof requestCommandSchema>;
 
 export const playerCommandSchema = z.object({
   id: idSchema,
   type: commandTypeSchema,
+  /** Only for set_volume. */
+  volume: volumeSchema.nullable(),
   /** sent: the player has received it, but has not yet said how it went. */
   status: z.enum(['queued', 'sent', 'done', 'failed', 'expired']),
   error: z.string().nullable(),
@@ -71,6 +93,58 @@ export const playerCommandSchema = z.object({
   finishedAt: z.iso.datetime().nullable(),
 });
 export type PlayerCommand = z.infer<typeof playerCommandSchema>;
+
+/** The result of a command for a whole group. */
+export const groupCommandSchema = z.object({
+  queued: z.number().int(),
+  /** Players without a device, or where the same command was already waiting. */
+  skipped: z.number().int(),
+});
+export type GroupCommand = z.infer<typeof groupCommandSchema>;
+
+/** One frozen state of everything that a player shows, newest first in a list. */
+export const playerVersionSchema = z.object({
+  version: z.number().int(),
+  createdAt: z.iso.datetime(),
+  /** When the player reported that it had switched to it. Null when that never happened. */
+  activatedAt: z.iso.datetime().nullable(),
+  /** Names of the playlists and layouts in it, as far as they still exist. */
+  contents: z.array(z.string()),
+});
+export type PlayerVersion = z.infer<typeof playerVersionSchema>;
+export const playerVersionsSchema = z.array(playerVersionSchema);
+
+export const rollbackSchema = z.strictObject({ version: z.number().int().min(1) });
+export type Rollback = z.infer<typeof rollbackSchema>;
+
+/** The graphs: a day in steps of 5 minutes, a week in half hours, or 30 days in steps of 2 hours. */
+export const MEASUREMENT_STEPS = { 24: 5, 168: 30, 720: 120 } as const;
+
+export const measurementQuerySchema = z.strictObject({
+  hours: z
+    .enum(['24', '168', '720'])
+    .default('24')
+    .transform((value) => Number(value) as keyof typeof MEASUREMENT_STEPS),
+});
+export type MeasurementQuery = z.infer<typeof measurementQuerySchema>;
+
+export const measurementsSchema = z.object({
+  from: z.iso.datetime(),
+  to: z.iso.datetime(),
+  stepMinutes: z.number().int(),
+  /** Oldest first. A step without a point is a time without any sign of life. */
+  points: z.array(
+    z.object({
+      at: z.iso.datetime(),
+      /** The highest one in this step. */
+      temperatureC: z.number().nullable(),
+      /** The lowest one in this step. Null with a cable. */
+      signalPercent: z.number().nullable(),
+      diskFreeBytes: z.number().int(),
+    }),
+  ),
+});
+export type Measurements = z.infer<typeof measurementsSchema>;
 
 // ---- Device: what the player software itself sends --------------------------------------------
 
@@ -112,6 +186,12 @@ export type PairingOffer = z.infer<typeof pairingOfferSchema>;
 export const deviceCredentialSchema = z.object({ credential: z.string() });
 export type DeviceCredential = z.infer<typeof deviceCredentialSchema>;
 
+/** Codes that players send. Others can follow, so show an unknown one as such. */
+export type PlayerProblem = 'screen_silent' | 'download_failed' | 'disk_full' | 'media_failed';
+
+const codeSchema = z.string().regex(/^[a-z_]{1,50}$/);
+const versionNumber = z.number().int().min(1).max(2_147_483_647);
+
 const byteCount = z.number().int().min(0);
 
 export const telemetrySchema = z.object({
@@ -128,6 +208,12 @@ export const telemetrySchema = z.object({
     signalPercent: z.number().min(0).max(100).optional(),
     localIp: z.union([z.ipv4(), z.ipv6()]).optional(),
   }),
+  /** Left out by players from before sprint 6. */
+  manifestVersion: versionNumber.nullable().optional(),
+  /** What is on the screen at this moment. */
+  playing: contentRefSchema.nullable().optional(),
+  volume: volumeSchema.optional(),
+  problem: codeSchema.nullable().optional(),
 });
 export type Telemetry = z.infer<typeof telemetrySchema>;
 
@@ -141,7 +227,14 @@ export const heartbeatReplySchema = z.object({
   /** The credential is old: exchange it at POST /players/credential. */
   rotateCredential: z.boolean(),
   /** Repeated until acknowledged, so the player must remember the ids that it has handled. */
-  commands: z.array(z.object({ id: idSchema, type: commandTypeSchema })),
+  commands: z.array(
+    z.object({
+      id: idSchema,
+      type: commandTypeSchema,
+      /** Only with set_volume. */
+      volume: volumeSchema.optional(),
+    }),
+  ),
 });
 export type HeartbeatReply = z.infer<typeof heartbeatReplySchema>;
 
@@ -151,12 +244,15 @@ export const commandResultSchema = z.strictObject({
 });
 export type CommandResult = z.infer<typeof commandResultSchema>;
 
+/** A JPEG that the player makes of its own page. */
+export const MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024;
+
 /** One item that was on the screen, or that should have been. */
 export const playbackEventSchema = z
   .object({
     /** Made by the player. The same event can be sent again without being counted twice. */
     eventId: idSchema,
-    manifestVersion: z.number().int().min(1).max(2_147_483_647),
+    manifestVersion: versionNumber,
     /** The playlist or layout that was planned, and the media in it. */
     contentType: contentTypeSchema,
     contentId: idSchema,
@@ -165,10 +261,7 @@ export const playbackEventSchema = z
     endedAt: z.iso.datetime(),
     /** interrupted: other content took over before the end. */
     result: z.enum(['completed', 'interrupted', 'error']),
-    errorCode: z
-      .string()
-      .regex(/^[a-z_]{1,50}$/)
-      .nullable(),
+    errorCode: codeSchema.nullable(),
   })
   .refine(({ startedAt, endedAt }) => Date.parse(endedAt) >= Date.parse(startedAt), {
     path: ['endedAt'],
@@ -194,5 +287,23 @@ export const playerDetailSchema = playerSchema.extend({
   telemetry: telemetrySchema.nullable(),
   /** Newest first, at most 10. */
   commands: z.array(playerCommandSchema),
+  /** The last one that was made, with a signed address that works for a short time. */
+  screenshot: z.object({ url: z.url(), takenAt: z.iso.datetime() }).nullable(),
+  playback: z.object({
+    /** Items that were shown completely in the past 24 hours, as far as the player has reported. */
+    completed: z.number().int(),
+    lastAt: z.iso.datetime().nullable(),
+    /** Items that could not be shown in the past 24 hours. Newest first, at most 5. */
+    errors: z.array(
+      z.object({
+        at: z.iso.datetime(),
+        mediaId: idSchema,
+        mediaName: z.string().nullable(),
+        errorCode: z.string().nullable(),
+      }),
+    ),
+  }),
+  /** Newest first, at most 10. The end is null while it lasts. */
+  outages: z.array(z.object({ startedAt: z.iso.datetime(), endedAt: z.iso.datetime().nullable() })),
 });
 export type PlayerDetail = z.infer<typeof playerDetailSchema>;

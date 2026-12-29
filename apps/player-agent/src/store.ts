@@ -62,7 +62,8 @@ type Setting =
   | 'pending_credential'
   | 'pending_manifest_key'
   | 'last_heartbeat_at'
-  | 'active_version';
+  | 'active_version'
+  | 'volume';
 
 /** Everything that must survive a power cut. SQLite writes each change completely or not at all. */
 export class Store {
@@ -154,7 +155,7 @@ export class Store {
     if (this.playerId === playerId) return false;
     this.transaction(() => {
       this.db.exec('DELETE FROM manifests; DELETE FROM events; DELETE FROM commands;');
-      this.unset('active_version');
+      this.unset('active_version', 'volume');
       this.set('player_id', playerId);
     });
     return true;
@@ -166,6 +167,15 @@ export class Store {
 
   set lastHeartbeatAt(time: number) {
     this.set('last_heartbeat_at', String(time));
+  }
+
+  /** In percent. Stays the same after a restart. */
+  get volume(): number {
+    return Number(this.get('volume') ?? 100);
+  }
+
+  set volume(percent: number) {
+    this.set('volume', String(percent));
   }
 
   // ---- Manifests -----------------------------------------------------------------------------
