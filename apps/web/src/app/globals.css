@@ -93,6 +93,7 @@ fieldset {
 
 input,
 select,
+textarea,
 button,
 .button {
   font: inherit;
@@ -103,7 +104,8 @@ button,
 }
 
 input,
-select {
+select,
+textarea {
   width: 100%;
   background: var(--surface);
   color: var(--text);
@@ -183,7 +185,7 @@ small {
 .tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 1.5rem;
+  gap: 0 1rem;
   margin: 0.25rem 0 2rem;
   border-bottom: 1px solid var(--line);
 }
@@ -543,6 +545,10 @@ td button {
   width: 6rem;
 }
 
+textarea {
+  resize: vertical;
+}
+
 .inline input[type='color'] {
   width: 3.5rem;
   height: 2.75rem;
@@ -659,8 +665,7 @@ input[type='range'] {
   height: 100%;
 }
 
-.zone .empty,
-.zone .clock {
+.zone .empty {
   display: grid;
   place-items: center;
   height: 100%;
@@ -668,11 +673,81 @@ input[type='range'] {
   color: #ffffff;
 }
 
-.zone .clock {
+/* The app inside measures itself by this box. */
+.app-view {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+
+.app-view .empty {
+  display: none;
+}
+
+.app-view:has(> .app:empty) .empty {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 0.5rem;
   background: none;
-  font-size: min(60cqh, 30cqw);
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 0.15em rgb(0 0 0 / 80%);
+  color: #ffffff;
+  text-align: center;
+}
+
+.app-thumbnail {
+  background: #2b313c;
+}
+
+.screen:has(> .app-view) {
+  position: relative;
+}
+
+.screen > p {
+  padding: 1rem;
+  color: #ffffff;
+  text-align: center;
+}
+
+.screen.strip {
+  aspect-ratio: 16 / 2.5;
+  max-width: 40rem;
+}
+
+.beside {
+  position: sticky;
+  top: 1rem;
+}
+
+.beside h2 {
+  margin-top: 0;
+}
+
+.choices,
+.found {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choices {
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+}
+
+.choices .pick {
+  height: 100%;
+  align-content: start;
+  padding: 1rem;
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+.found {
+  gap: 0;
+  margin: 0.35rem 0;
 }
 
 .editable .zone {

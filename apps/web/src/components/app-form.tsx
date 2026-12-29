@@ -1,0 +1,562 @@
+'use client';
+
+import {
+  type AppDetail,
+  appLanguageSchema,
+  type AppLanguage,
+  type AppType,
+  MAX_AGENDA_DAYS,
+  type ScreenApp,
+} from '@dsignos/contracts';
+import { type ReactNode, useState } from 'react';
+import { type AppDraft, previewOf, type SettingsOf, toSaveApp } from '../lib/app-forms';
+import { FEED_PROBLEM_TEXTS } from '../lib/labels';
+import { ApiForm } from './api-form';
+import { AppView } from './app-view';
+import { PlaceSearch } from './place-search';
+import { TimezoneSelect } from './timezone-select';
+
+const LANGUAGES: Record<AppLanguage, string> = {
+  nl: 'Nederlands',
+  fr: 'Frans',
+  de: 'Duits',
+  en: 'Engels',
+};
+
+interface Props {
+  initial: AppDraft;
+  feed: AppDetail['feed'];
+  submitLabel: string;
+  onSave: (body: object) => Promise<void>;
+}
+
+/** The settings of one app, with beside it how it looks on a screen. */
+export function AppForm({ initial, feed, submitLabel, onSave }: Props) {
+  const [draft, setDraft] = useState(initial);
+  const [problem, setProblem] = useState<string>();
+  const [saved, setSaved] = useState(false);
+  const change = (changes: Partial<AppDraft>) => {
+    setDraft({ ...draft, ...changes });
+    setSaved(false);
+    setProblem(undefined);
+  };
+  const set = (changes: object) =>
+    change({
+      app: { ...draft.app, settings: { ...draft.app.settings, ...changes } } as ScreenApp,
+    });
+  const { app } = draft;
+  const { color, accent, background, language } = app.settings;
+
+  return (
+    <div className="editor">
+      <ApiForm
+        submitLabel={submitLabel}
+        errors={{ 409: 'Er zijn al zoveel apps als mogelijk is. Verwijder er eerst een.' }}
+        onSubmit={async () => {
+          const body = toSaveApp(draft);
+          if (typeof body === 'string') {
+            setProblem(body);
+            return;
+          }
+          await onSave(body);
+          setSaved(true);
+        }}
+      >
+        <label>
+          Naam
+          <input
+            value={draft.name}
+            maxLength={120}
+            required
+            onChange={({ target }) => change({ name: target.value })}
+          />
+          <small>Alleen voor jezelf, om deze app terug te vinden.</small>
+        </label>
+        <Settings app={app} set={set} draft={draft} change={change} />
+        <fieldset>
+          <legend>Uitzicht</legend>
+          <div className="checks">
+            <Color label="Tekst" value={color} onChange={(value) => set({ color: value })} />
+            <Color label="Accent" value={accent} onChange={(value) => set({ accent: value })} />
+            {background !== null && (
+              <Color
+                label="Achtergrond"
+                value={background}
+                onChange={(value) => set({ background: value })}
+              />
+            )}
+          </div>
+          <Check
+            label="Zonder achtergrond, zodat je ziet wat erachter staat in een schermindeling"
+            value={background === null}
+            onChange={(none) => set({ background: none ? null : '#16324f' })}
+          />
+          <Choice
+            label="Taal"
+            value={language}
+            options={appLanguageSchema.options.map((value) => [value, LANGUAGES[value]])}
+            onChange={(value) => set({ language: value })}
+          />
+        </fieldset>
+        {problem && <p role="alert">{problem}</p>}
+        {saved && (
+          <p role="status">Opgeslagen. Schermen die deze app tonen, passen zich vanzelf aan.</p>
+        )}
+      </ApiForm>
+      <Preview draft={draft} feed={feed} />
+    </div>
+  );
+}
+
+function Preview({ draft, feed }: { draft: AppDraft; feed: AppDetail['feed'] }) {
+  const app = previewOf(draft);
+  const isFetched = draft.app.type === 'weather' || draft.app.type === 'agenda';
+  const waiting = feed ? 'De gegevens worden opgehaald…' : 'Bewaar de app om de gegevens te zien.';
+  return (
+    <section className="beside" aria-label="Voorbeeld">
+      <h2>Voorbeeld</h2>
+      <div className="screen landscape">
+        {app ? (
+          <AppView app={app} feed={feed} empty={isFetched ? waiting : 'Er is nu niets te tonen.'} />
+        ) : (
+          <p>Vul de velden in om een voorbeeld te zien.</p>
+        )}
+      </div>
+      {app && (
+        <div className="screen strip">
+          <AppView app={app} feed={feed} empty="" />
+        </div>
+      )}
+      <small>Op een heel scherm, en in een smalle zone van een schermindeling.</small>
+      {feed?.problem && (
+        <p role="alert">
+          {FEED_PROBLEM_TEXTS[feed.problem]}
+          {feed.data && ' Schermen tonen intussen de laatste gegevens.'}
+        </p>
+      )}
+    </section>
+  );
+}
+
+// ---- Settings per app ---------------------------------------------------------------------------
+
+interface SettingsProps {
+  app: ScreenApp;
+  set: (changes: object) => void;
+  draft: AppDraft;
+  change: (changes: Partial<AppDraft>) => void;
+}
+
+function Settings({ app, set, draft, change }: SettingsProps) {
+  switch (app.type) {
+    case 'clock':
+      return <ClockSettings settings={app.settings} set={set} />;
+    case 'countdown':
+      return <CountdownSettings settings={app.settings} set={set} />;
+    case 'text':
+      return (
+        <>
+          <Title value={app.settings.title} set={set} />
+          <Lines
+            label="Tekst"
+            value={app.settings.body}
+            maxLength={2_000}
+            onChange={(body) => set({ body })}
+          />
+          <Choice
+            label="Uitlijning"
+            value={app.settings.align}
+            options={[
+              ['left', 'Links'],
+              ['center', 'Midden'],
+              ['right', 'Rechts'],
+            ]}
+            onChange={(align) => set({ align })}
+          />
+        </>
+      );
+    case 'ticker':
+      return (
+        <>
+          <Lines
+            label="Berichten"
+            hint="Elk bericht op een nieuwe regel."
+            value={app.settings.lines.join('\n')}
+            onChange={(text) => set({ lines: text.split('\n') })}
+          />
+          <Choice
+            label="Snelheid"
+            value={app.settings.speed}
+            options={[
+              ['slow', 'Traag'],
+              ['normal', 'Gewoon'],
+              ['fast', 'Snel'],
+            ]}
+            onChange={(speed) => set({ speed })}
+          />
+        </>
+      );
+    case 'qr':
+      return (
+        <>
+          <label>
+            Adres of tekst in de code
+            <input
+              value={app.settings.content}
+              placeholder="https://"
+              maxLength={500}
+              required
+              onChange={({ target }) => set({ content: target.value })}
+            />
+          </label>
+          <Title
+            value={app.settings.title}
+            set={set}
+            hint="Zeg erbij wat mensen te zien krijgen."
+          />
+        </>
+      );
+    case 'wifi':
+      return <WifiSettings settings={app.settings} set={set} />;
+    case 'weather':
+      return (
+        <>
+          {draft.place && (
+            <label>
+              Naam op het scherm
+              <input
+                value={draft.place.name}
+                maxLength={120}
+                required
+                onChange={({ target }) =>
+                  draft.place && change({ place: { ...draft.place, name: target.value } })
+                }
+              />
+            </label>
+          )}
+          <PlaceSearch
+            onPick={({ name, latitude, longitude }) =>
+              change({ place: { name, latitude, longitude } })
+            }
+          />
+          <Choice
+            label="Wat tonen"
+            value={app.settings.show}
+            options={[
+              ['now', 'Het weer van nu'],
+              ['hours', 'De komende uren'],
+              ['days', 'De komende dagen'],
+            ]}
+            onChange={(show) => set({ show })}
+          />
+        </>
+      );
+    case 'agenda':
+      return (
+        <AgendaSettings
+          settings={app.settings}
+          set={set}
+          url={draft.url}
+          onUrl={(url) => change({ url })}
+        />
+      );
+  }
+}
+
+interface Of<T extends AppType> {
+  settings: SettingsOf<T>;
+  set: (changes: object) => void;
+}
+
+function ClockSettings({ settings, set }: Of<'clock'>) {
+  const { face, show, seconds, timezone, title } = settings;
+  return (
+    <>
+      <Choice
+        label="Wat tonen"
+        value={show}
+        options={[
+          ['both', 'Tijd en datum'],
+          ['time', 'Alleen de tijd'],
+          ['date', 'Alleen de datum'],
+        ]}
+        onChange={(value) => set({ show: value })}
+      />
+      {show !== 'date' && (
+        <>
+          <Choice
+            label="Soort klok"
+            value={face}
+            options={[
+              ['digital', 'Cijfers'],
+              ['analog', 'Wijzers'],
+            ]}
+            onChange={(value) => set({ face: value })}
+          />
+          <Check label="Met seconden" value={seconds} onChange={(on) => set({ seconds: on })} />
+        </>
+      )}
+      <Check
+        label="In een andere tijdzone dan het scherm"
+        value={timezone !== null}
+        onChange={(on) => set({ timezone: on ? 'Europe/London' : null })}
+      />
+      {timezone !== null && (
+        <label>
+          Tijdzone
+          <TimezoneSelect
+            name="timezone"
+            value={timezone}
+            onChange={(value) => set({ timezone: value })}
+          />
+        </label>
+      )}
+      <Title value={title} set={set} hint="Bijvoorbeeld de naam van een stad." />
+    </>
+  );
+}
+
+function CountdownSettings({ settings, set }: Of<'countdown'>) {
+  const { title, direction, at, timezone, seconds, message } = settings;
+  return (
+    <>
+      <Choice
+        label="Richting"
+        value={direction}
+        options={[
+          ['down', 'Aftellen tot een moment'],
+          ['up', 'Optellen sinds een moment'],
+        ]}
+        onChange={(value) => set({ direction: value })}
+      />
+      <label>
+        Moment
+        <input
+          type="datetime-local"
+          value={at}
+          min="2000-01-01T00:00"
+          max="2099-12-31T23:59"
+          required
+          onChange={({ target }) => set({ at: target.value })}
+        />
+      </label>
+      <label>
+        Tijdzone
+        <TimezoneSelect
+          name="timezone"
+          value={timezone}
+          onChange={(value) => set({ timezone: value })}
+        />
+      </label>
+      <Title value={title} set={set} hint="Bijvoorbeeld: Nog tot de opening." />
+      <Check label="Met seconden" value={seconds} onChange={(on) => set({ seconds: on })} />
+      {direction === 'down' && (
+        <label>
+          Tekst na afloop
+          <input
+            value={message}
+            maxLength={200}
+            onChange={({ target }) => set({ message: target.value })}
+          />
+          <small>Laat dit leeg om de app na afloop te verbergen.</small>
+        </label>
+      )}
+    </>
+  );
+}
+
+function WifiSettings({ settings, set }: Of<'wifi'>) {
+  const { title, ssid, security, password, hidden, showPassword } = settings;
+  return (
+    <>
+      <p>
+        Iedereen die het scherm ziet, kan hiermee op dit netwerk. Gebruik dus je gastennetwerk, en
+        niet het netwerk van je kassa.
+      </p>
+      <label>
+        Naam van het netwerk
+        <input
+          value={ssid}
+          maxLength={32}
+          required
+          onChange={({ target }) => set({ ssid: target.value })}
+        />
+      </label>
+      <Choice
+        label="Beveiliging"
+        value={security}
+        options={[
+          ['wpa', 'Met wachtwoord'],
+          ['open', 'Zonder wachtwoord'],
+        ]}
+        onChange={(value) => set({ security: value })}
+      />
+      {security === 'wpa' && (
+        <>
+          <label>
+            Wachtwoord
+            <input
+              value={password}
+              autoComplete="off"
+              minLength={8}
+              maxLength={63}
+              required
+              onChange={({ target }) => set({ password: target.value })}
+            />
+          </label>
+          <Check
+            label="Het wachtwoord ook in letters tonen"
+            value={showPassword}
+            onChange={(on) => set({ showPassword: on })}
+          />
+        </>
+      )}
+      <Check
+        label="Het netwerk is verborgen"
+        value={hidden}
+        onChange={(on) => set({ hidden: on })}
+      />
+      <Title value={title} set={set} />
+    </>
+  );
+}
+
+function AgendaSettings({
+  settings,
+  set,
+  url,
+  onUrl,
+}: Of<'agenda'> & { url: string; onUrl: (url: string) => void }) {
+  const { title, days, maxEvents, showLocation } = settings;
+  return (
+    <>
+      <label>
+        Adres van de agenda
+        <input
+          value={url}
+          placeholder="https://…/basic.ics"
+          autoComplete="off"
+          maxLength={2_000}
+          required
+          onChange={({ target }) => onUrl(target.value)}
+        />
+        <small>
+          Google: Instellingen van de agenda, onderaan “Geheim adres in iCal-indeling”. Outlook:
+          Gedeelde agenda’s, “Een agenda publiceren”, de ICS-link. Schermen tonen de titel, het uur
+          en de plaats van elke activiteit. Wat als privé is gemarkeerd, blijft weg.
+        </small>
+      </label>
+      <Title value={title} set={set} hint="Bijvoorbeeld: Deze week." />
+      <Amount
+        label="Aantal dagen vooruit"
+        value={days}
+        max={MAX_AGENDA_DAYS}
+        onChange={(value) => set({ days: value })}
+      />
+      <Amount
+        label="Hoogstens zoveel activiteiten"
+        value={maxEvents}
+        max={20}
+        onChange={(value) => set({ maxEvents: value })}
+      />
+      <Check
+        label="De plaats erbij tonen"
+        value={showLocation}
+        onChange={(on) => set({ showLocation: on })}
+      />
+    </>
+  );
+}
+
+// ---- Fields ---------------------------------------------------------------------------------------
+
+interface FieldProps<T> {
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+}
+
+function Title({ value, set, hint }: { value: string; set: Of<'text'>['set']; hint?: string }) {
+  return (
+    <label>
+      Titel op het scherm
+      <input value={value} maxLength={80} onChange={({ target }) => set({ title: target.value })} />
+      {hint && <small>{hint}</small>}
+    </label>
+  );
+}
+
+function Lines({
+  label,
+  value,
+  onChange,
+  hint,
+  maxLength,
+}: FieldProps<string> & { hint?: string; maxLength?: number }) {
+  return (
+    <label>
+      {label}
+      <textarea
+        rows={4}
+        value={value}
+        maxLength={maxLength}
+        onChange={({ target }) => onChange(target.value)}
+      />
+      {hint && <small>{hint}</small>}
+    </label>
+  );
+}
+
+function Choice<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: FieldProps<T> & { options: [value: T, label: ReactNode][] }) {
+  return (
+    <label>
+      {label}
+      <select value={value} onChange={({ target }) => onChange(target.value as T)}>
+        {options.map(([option, text]) => (
+          <option key={option} value={option}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function Check({ label, value, onChange }: FieldProps<boolean>) {
+  return (
+    <label className="check">
+      <input type="checkbox" checked={value} onChange={({ target }) => onChange(target.checked)} />
+      {label}
+    </label>
+  );
+}
+
+function Color({ label, value, onChange }: FieldProps<string>) {
+  return (
+    <label className="inline">
+      <input type="color" value={value} onChange={({ target }) => onChange(target.value)} />
+      {label}
+    </label>
+  );
+}
+
+function Amount({ label, value, max, onChange }: FieldProps<number> & { max: number }) {
+  return (
+    <label>
+      {label}
+      <input
+        type="number"
+        min={1}
+        max={max}
+        required
+        value={Number.isNaN(value) ? '' : value}
+        onChange={({ target }) => onChange(target.valueAsNumber)}
+      />
+    </label>
+  );
+}

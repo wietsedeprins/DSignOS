@@ -12,6 +12,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@dsignos/app-views": "workspace:*",
     "@dsignos/contracts": "workspace:*",
     "@dsignos/scheduling": "workspace:*",
     "next": "^16.5.3",
