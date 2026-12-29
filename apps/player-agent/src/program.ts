@@ -2,14 +2,14 @@ import { createHash } from 'node:crypto';
 import {
   type ContentRef,
   entriesOf,
-  type LayoutSnapshot,
-  mediaKindOf,
+  type LayoutEntry,
   type MediaMimeType,
   type PlaylistEntry,
   type PlaylistSnapshot,
   type ScreenApp,
   screenAppSchema,
   type When,
+  zonesOf,
 } from '@dsignos/contracts';
 import type {
   Manifest,
@@ -179,27 +179,29 @@ class Contents {
 
   private layout(id: string): ScreenCanvas {
     const layout = present(this.manifest.layouts[id]);
-    const { width, height, background, appZones = [], limitedZones = [] } = layout;
-    const zones: ScreenZone[] = layout.zones.map(({ content, ...zone }) =>
-      toZone(zone, this.inZone(content)),
-    );
-    for (const { at, appId, ...zone } of appZones) {
-      zones.splice(at, 0, toZone(zone, still(this.appItem(appId, STILL_MS, []))));
-    }
-    for (const { at, media, when, ...zone } of limitedZones) {
-      zones.splice(at, 0, toZone(zone, still([toItem(media, stillFor(media), when)])));
-    }
+    const { width, height, background, fonts = [] } = layout;
+    const urls = new Map(fonts.map(({ mediaId, sha256 }) => [mediaId, `/media/${sha256}`]));
+    const zones = zonesOf(layout).map((zone) => toZone(zone, this.inZone(zone, urls)));
     return { canvas: { width, height, background }, zones };
   }
 
-  private inZone(content: LayoutSnapshot['zones'][number]['content']): Playing {
-    if (content.type === 'app') {
-      const { app: appId } = content;
-      return still([{ kind: 'app', appId, app: PLAIN_CLOCK, durationMs: STILL_MS }]);
+  private inZone(zone: LayoutEntry, fontUrls: ReadonlyMap<string, string>): Playing {
+    switch (zone.type) {
+      case 'media':
+        return still([toItem(zone.media, stillFor(zone.media), zone.when)]);
+      case 'playlist':
+        return this.playlist(zone.playlistId);
+      case 'app':
+        return still(this.appItem(zone.appId, STILL_MS, []));
+      case 'clock':
+        return still([{ kind: 'app', appId: 'clock', app: PLAIN_CLOCK, durationMs: STILL_MS }]);
+      case 'element': {
+        const { element, width, height } = zone;
+        const fontUrl = (element.type === 'text' && fontUrls.get(element.font)) || null;
+        const item = { kind: 'element' as const, element, width, height, fontUrl };
+        return still([{ ...item, durationMs: STILL_MS }]);
+      }
     }
-    if (content.type === 'playlist') return this.playlist(content.playlistId);
-    const { media } = content;
-    return still([toItem(media, stillFor(media))]);
   }
 
   private playlist(id: string): Playing {
@@ -260,7 +262,7 @@ type Playing = ScreenList & Pick<ScreenZone, 'transition'>;
 
 const still = (items: ScreenEntry[]): Playing => ({ items, shuffle: false, transition: 'none' });
 const stillFor = ({ mimeType }: { mimeType: MediaMimeType }) =>
-  mediaKindOf(mimeType) === 'image' ? STILL_MS : null;
+  mimeType === 'video/mp4' ? null : STILL_MS;
 const limits = (when: When[]) => (when.length > 0 ? { when } : {});
 
 function toItem(
@@ -270,15 +272,17 @@ function toItem(
 ): ScreenItem {
   const { mediaId, sha256, mimeType } = media;
   return {
-    ...{ mediaId, url: `/media/${sha256}`, kind: mediaKindOf(mimeType), durationMs },
+    ...{ mediaId, url: `/media/${sha256}`, durationMs },
+    kind: mimeType === 'video/mp4' ? 'video' : 'image',
     ...limits(when),
   };
 }
 
 function toZone(
-  { x, y, width, height, fit }: Pick<ScreenZone, 'x' | 'y' | 'width' | 'height' | 'fit'>,
+  zone: Pick<ScreenZone, 'x' | 'y' | 'width' | 'height'> & Partial<Pick<ScreenZone, 'fit'>>,
   playing: Playing,
 ): ScreenZone {
+  const { x, y, width, height, fit = 'contain' } = zone;
   return { x, y, width, height, fit, muted: true, ...playing };
 }
 

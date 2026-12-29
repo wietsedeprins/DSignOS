@@ -1,16 +1,9 @@
 import type { When } from '@dsignos/contracts';
-import type {
-  ScreenAdSlot,
-  ScreenAppItem,
-  ScreenEntry,
-  ScreenItem,
-  ScreenLayoutItem,
-  ScreenList,
-} from '@dsignos/player-protocol';
+import type { ScreenEntry, ScreenList } from '@dsignos/player-protocol';
 
 /** Something that gets its turn in a zone. */
 export interface Slot {
-  item: ScreenItem | ScreenAppItem | ScreenAdSlot | ScreenLayoutItem;
+  item: Exclude<ScreenEntry, { kind: 'list' }>;
   /** Its own limits, and those of the playlists that it is in. */
   when: When[];
 }

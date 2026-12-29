@@ -153,10 +153,10 @@ function drawMedia(
 function drawText(
   context: CanvasRenderingContext2D,
   text: Text,
-  { fontWeight, fontSize, fontFamily, color, textDecorationLine }: CSSStyleDeclaration,
+  { fontStyle, fontWeight, fontSize, fontFamily, color, textDecorationLine }: CSSStyleDeclaration,
   boxOf: Measure,
 ): void {
-  context.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+  context.font = `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`;
   context.fillStyle = color;
   context.textBaseline = 'middle';
   const range = document.createRange();

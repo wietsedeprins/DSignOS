@@ -1,5 +1,6 @@
 import type { PlaybackEvent } from '@dsignos/contracts';
 import type { AdOffer, AdRequest, Pulse, ScreenState } from '@dsignos/player-protocol';
+import '@dsignos/app-views/fonts.css';
 import '@dsignos/app-views/style.css';
 import { countFrames, setVolume } from './media';
 import { takeScreenshot } from './screenshot';
