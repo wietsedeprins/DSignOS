@@ -5,7 +5,7 @@
 2. Tenants & locations: organisaties, vestigingen, eventlocaties en tijdelijke locaties.
 3. Players & screens: device pairing, status, groepen, remote commands.
 4. Media: upload, metadata, transcoding, thumbnails, checksum en object storage.
-5. Content: playlists, playlist-items, layouts en zones.
+5. Content: playlists, playlist-items, layouts, zones en apps.
 6. Scheduling: tijdschema's, uitzonderingen, timezone en prioriteiten.
 7. Publishing: versiebeheer, signed manifests, rollout en rollback.
 8. Player telemetry: heartbeat, errors, screenshots en playback events.
@@ -82,10 +82,11 @@ The schema is in `packages/player-protocol/src/manifest.ts`, the reasons in ADR-
   ],
   "playlists": {"uuid": {"items": []}},
   "layouts": {},
+  "apps": {"uuid": {"type": "clock", "settings": {}}},
   "ads": []
 }
 ```
-It travels as text with an Ed25519 signature over exactly that text, and separately a short-lived signed address per file. `ads` holds the bookings for the places (`adSlots`) in the playlists, and is left out when there are none (ADR-044). The player never trusts a manifest merely because it arrived over HTTPS.
+It travels as text with an Ed25519 signature over exactly that text, and separately a short-lived signed address per file. `ads` holds the bookings for the places (`adSlots`) in the playlists, and is left out when there are none (ADR-044). `apps` holds the apps in the playlists and layouts; what the server fetches for them, such as the weather, travels apart (ADR-056). The player never trusts a manifest merely because it arrived over HTTPS.
 
 ## 8. Scheduling precedence
 1. Emergency takeover (authorized tenant/platform role).
@@ -106,6 +107,7 @@ Tie-break by explicit priority, then the newest, then the id. Schedules store UT
 - POST `/api/v1/players/heartbeat` (the answer carries waiting commands)
 - POST `/api/v1/players/credential`
 - GET `/api/v1/players/manifest` (device)
+- GET `/api/v1/players/app-data` (device)
 - POST `/api/v1/players/events/playback` (device)
 - POST `/api/v1/players/commands/:id/ack`
 - PUT `/api/v1/players/commands/:id/screenshot` (device)
@@ -114,6 +116,7 @@ Tie-break by explicit priority, then the newest, then the id. Schedules store UT
 - GET `/api/v1/players/:id/measurements`
 - GET/PUT `/api/v1/outage-settings`
 - CRUD `/api/v1/media`, with POST `/api/v1/media/:id/complete` after an upload
+- CRUD `/api/v1/apps`
 - CRUD `/api/v1/playlists`, with POST `/api/v1/playlists/:id/publish`
 - CRUD `/api/v1/layouts`, with POST `/api/v1/layouts/:id/publish`
 - CRUD `/api/v1/schedules`

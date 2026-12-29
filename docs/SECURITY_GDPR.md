@@ -12,12 +12,14 @@
 - Audit log for admin/support/billing/device actions.
 - Encrypted backups; tested restore procedures.
 - No publicly exposed database, Redis, object storage console or MQTT broker.
+- Addresses that a customer types are only fetched from the public internet (ADR-057).
 - Remote support through VPN/zero-trust access; no public SSH on players.
 
 ## GDPR principles
 - Define controller/processor roles contractually.
 - Document purposes, lawful basis, retention and subprocessors.
 - Minimize personal data in users, logs and support tickets.
+- Of a linked calendar, keep only title, time and place, and skip private events (ADR-057).
 - Provide data export, correction and deletion workflows where applicable.
 - Establish retention schedule for account data, telemetry, invoices and proof-of-play.
 - Use EU-region hosting and review data-processing agreements.

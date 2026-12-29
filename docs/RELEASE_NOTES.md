@@ -1,5 +1,27 @@
 # Release notes
 
+## 0.9: apps (sprint 9)
+
+### Nieuw
+
+- Acht apps in je eigen kleuren: klok en datum, aftellen, tekst, lichtkrant, QR-code, wifi delen, weer en agenda.
+- Een app staat in een afspeellijst of in een zone van een schermindeling. Het voorbeeld in het dashboard is dezelfde tekening als op het scherm.
+- Pas je een app aan, dan verandert elk scherm dat ze toont, zonder opnieuw te publiceren.
+- De agenda leest een Google- of Outlook-agenda via een ICS-link. Schermen krijgen dat adres nooit te zien.
+- Weer en agenda blijven werken als het scherm even geen internet heeft.
+
+### Bijwerken van 0.8
+
+1. Werk bij zoals altijd. `init-env.mjs` voegt de nieuwe instelling toe.
+2. Vul `WEATHER_CONTACT` in `.env` in voor de weer-app: een e-mailadres of website waar de bron je kan bereiken. De andere apps werken zonder.
+3. **Werk ook de players bij, naar 0.9.** Oudere players slaan apps over en laten hun zone leeg. Een klok die al in een gepubliceerde schermindeling stond, blijft werken tot je die opnieuw publiceert.
+
+### Bekende beperkingen
+
+- Een agenda moet via https op het internet staan. Een agenda in het eigen netwerk werkt niet.
+- Apps staan niet in de afspeelgegevens.
+- Het weer en een echte Google- of Outlook-agenda zijn nog niet getest met de echte diensten, alleen met nagebootste antwoorden.
+
 ## 0.8: facturatie, veiligheid en beheer (sprint 8)
 
 ### Nieuw
