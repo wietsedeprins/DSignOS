@@ -17,6 +17,7 @@ import { MetNorway, NoWeather, WEATHER_PROVIDER } from './apps/weather.js';
 import { BillingJobs } from './billing/billing-jobs.js';
 import { DATABASE } from './database.js';
 import type { WorkerEnv } from './env.js';
+import { DOCUMENT_CONVERTER, Gotenberg, NoDocumentConverter } from './media/document.js';
 import { ClamdScanner, MALWARE_SCANNER, NoScanner } from './media/malware-scanner.js';
 import { MediaMaintenance } from './media/media-maintenance.js';
 import { MediaProcessor } from './media/media-processor.js';
@@ -41,6 +42,12 @@ export class WorkerModule {
         {
           provide: MALWARE_SCANNER,
           useValue: env.CLAMD_URL ? new ClamdScanner(env.CLAMD_URL) : new NoScanner(),
+        },
+        {
+          provide: DOCUMENT_CONVERTER,
+          useValue: env.DOCUMENT_CONVERTER_URL
+            ? new Gotenberg(env.DOCUMENT_CONVERTER_URL)
+            : new NoDocumentConverter(),
         },
         { provide: MAIL_ENV, useValue: env },
         Mailer,

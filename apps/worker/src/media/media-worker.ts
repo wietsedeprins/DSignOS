@@ -1,4 +1,5 @@
 import {
+  CONVERSION_QUEUE,
   INFRASTRUCTURE_ENV,
   type InfrastructureEnv,
   MEDIA_QUEUE,
@@ -17,18 +18,18 @@ import {
 import { type Job, Worker } from 'bullmq';
 import type { Redis } from 'ioredis';
 import { MediaMaintenance } from './media-maintenance.js';
-import { MediaProcessor } from './media-processor.js';
+import { type Lane, MediaProcessor } from './media-processor.js';
 
 const MAINTENANCE_INTERVAL = 5 * 60_000;
 
 type MediaJob = Job<MediaRef, void, MediaJobName>;
 
-/** Takes jobs from the media queue, two at a time. */
+/** Takes jobs from the media queue two at a time, and next to that converts one video. */
 @Injectable()
 export class MediaWorker implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(MediaWorker.name);
   private connection?: Redis;
-  private worker?: Worker<MediaRef, void, MediaJobName>;
+  private workers: Worker<MediaRef, void, MediaJobName>[] = [];
 
   constructor(
     @Inject(INFRASTRUCTURE_ENV) private readonly env: InfrastructureEnv,
@@ -46,19 +47,9 @@ export class MediaWorker implements OnApplicationBootstrap, OnModuleDestroy {
     });
     // The shared connection already logs that Redis is gone.
     this.connection.on('error', () => undefined);
-    this.worker = new Worker(MEDIA_QUEUE, (job) => this.handle(job), {
-      connection: this.connection,
-      prefix: this.env.QUEUE_PREFIX,
-      concurrency: 2,
-    });
-    this.worker.on('error', (error) => this.logger.debug(`Queue: ${error.message}`));
-    this.worker.on('failed', (job, error) => {
-      this.onFailed(job, error).catch((cause: unknown) => {
-        // Maintenance compares the queue with the database, so it will see this one too.
-        this.logger.error('Could not store a failure', cause);
-      });
-    });
-    this.worker.once('ready', () => {
+    const worker = this.start(MEDIA_QUEUE, 'check', 2);
+    this.start(CONVERSION_QUEUE, 'convert', 1);
+    worker.once('ready', () => {
       this.queue.queue
         .upsertJobScheduler(
           'maintain',
@@ -69,19 +60,34 @@ export class MediaWorker implements OnApplicationBootstrap, OnModuleDestroy {
     });
   }
 
+  private start(name: string, lane: Lane, concurrency: number) {
+    const worker = new Worker<MediaRef, void, MediaJobName>(name, (job) => this.handle(job, lane), {
+      ...{ connection: this.connection as Redis, prefix: this.env.QUEUE_PREFIX, concurrency },
+    });
+    worker.on('error', (error) => this.logger.debug(`Queue: ${error.message}`));
+    worker.on('failed', (job, error) => {
+      this.onFailed(job, error).catch((cause: unknown) => {
+        // Maintenance compares the queue with the database, so it will see this one too.
+        this.logger.error('Could not store a failure', cause);
+      });
+    });
+    this.workers.push(worker);
+    return worker;
+  }
+
   async onModuleDestroy(): Promise<void> {
     // Lets running jobs finish. If the process is killed first, another worker takes them over.
     // Without Redis there is no way to finish, and BullMQ would wait for the connection.
     const connected = this.connection?.status === 'ready';
     if (!connected) this.connection?.disconnect();
-    await this.worker?.close(!connected);
+    await Promise.all(this.workers.map((worker) => worker.close(!connected)));
     this.connection?.disconnect();
   }
 
-  private async handle(job: MediaJob): Promise<void> {
+  private async handle(job: MediaJob, lane: Lane): Promise<void> {
     switch (job.name) {
       case 'process':
-        return this.processor.process(job.data);
+        return this.processor.process(job.data, lane);
       case 'purge':
         return this.processor.purge(job.data);
       case 'maintain':

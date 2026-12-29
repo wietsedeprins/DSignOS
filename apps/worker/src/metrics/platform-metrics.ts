@@ -36,8 +36,14 @@ export class PlatformMetrics implements OnModuleDestroy {
       help: 'Uploads that wait for the worker, or that it could not process.',
       labelNames: ['state'],
       async collect() {
-        const counts = await media.queue.getJobCounts('waiting', 'active', 'failed');
-        for (const [state, count] of Object.entries(counts)) this.set({ state }, count);
+        const [checks, conversions] = await Promise.all(
+          [media.queue, media.conversions].map((it) =>
+            it.getJobCounts('waiting', 'active', 'failed'),
+          ),
+        );
+        for (const [state, count] of Object.entries(checks ?? {})) {
+          this.set({ state }, count + (conversions?.[state] ?? 0));
+        }
       },
     });
     new Gauge({
