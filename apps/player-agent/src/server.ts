@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { MAX_SCREENSHOT_BYTES, type PlaybackEvent, playbackEventSchema } from '@dsignos/contracts';
-import type { Pulse, ScreenState } from '@dsignos/player-protocol';
+import type { AdOffer, AdRequest, Pulse, ScreenState } from '@dsignos/player-protocol';
 import { z } from 'zod';
 
 const MAX_BODY = 64 * 1024;
@@ -32,6 +32,12 @@ const pulseSchema = z.object({
   frames: z.object({ total: z.number().min(0), dropped: z.number().min(0) }),
 }) satisfies z.ZodType<Pulse>;
 
+const adRequestSchema = z.object({
+  placementId: z.uuid(),
+  key: z.string(),
+  zone: z.number().int().min(0),
+}) satisfies z.ZodType<AdRequest>;
+
 export interface ScreenHost {
   state: () => ScreenState;
   /** The type of a file that a manifest holds, and where it is. Null for anything else. */
@@ -40,6 +46,8 @@ export interface ScreenHost {
   /** Milliseconds since the page was last heard, or null when it never was. */
   silence: () => number | null;
   played: (event: PlaybackEvent) => void;
+  /** Null when the place stays empty. */
+  ad: (request: AdRequest) => AdOffer | null;
 }
 
 class HttpProblem extends Error {
@@ -121,6 +129,10 @@ export class ScreenServer {
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.setHeader(name, value);
     const { pathname } = new URL(request.url ?? '/', 'http://127.0.0.1');
 
+    if (request.method === 'POST' && pathname === '/api/ad') {
+      const offer = this.host.ad(await readBody(request, adRequestSchema));
+      return sendJson(response, offer);
+    }
     if (request.method === 'POST') {
       if (pathname === '/api/pulse') this.host.pulse(await readBody(request, pulseSchema));
       else if (pathname === '/api/playback') {
@@ -136,9 +148,7 @@ export class ScreenServer {
     if (request.method !== 'GET' && request.method !== 'HEAD') throw new HttpProblem(405);
     if (pathname === '/api/events') return this.stream(response);
     if (pathname === '/api/health') {
-      response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-      response.end(JSON.stringify({ silenceMs: this.host.silence() }));
-      return;
+      return sendJson(response, { silenceMs: this.host.silence() });
     }
     if (pathname.startsWith('/media/')) return this.sendMedia(request, response, pathname.slice(7));
     return this.sendPage(response, pathname);
@@ -209,6 +219,11 @@ export function parseRange(
   const start = first === '' ? Math.max(0, size - Number(last)) : Number(first);
   const end = first === '' || last === '' ? size - 1 : Math.min(Number(last), size - 1);
   return start <= end ? { start, end } : 'invalid';
+}
+
+function sendJson(response: ServerResponse, value: object | null): void {
+  response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  response.end(JSON.stringify(value));
 }
 
 async function readBody<T extends z.ZodType>(

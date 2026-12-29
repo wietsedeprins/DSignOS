@@ -1,5 +1,5 @@
 import type { PlaybackEvent } from '@dsignos/contracts';
-import type { Pulse, ScreenState } from '@dsignos/player-protocol';
+import type { AdOffer, AdRequest, Pulse, ScreenState } from '@dsignos/player-protocol';
 import { countFrames, setVolume } from './media';
 import { takeScreenshot } from './screenshot';
 import { Stage } from './stage';
@@ -8,6 +8,8 @@ import './style.css';
 const PULSE_EVERY = 5_000;
 const RETRY_EVERY = 2_000;
 const MAX_WAITING = 1_000;
+/** The agent is on this device, so it answers at once or not at all. */
+const AD_LIMIT = 3_000;
 
 const NOTICES = {
   downloading: 'Inhoud wordt gedownload…',
@@ -24,14 +26,23 @@ const [screen, notice, pairing] = [byId('screen'), byId('notice'), byId('pairing
 let state: ScreenState | undefined;
 const now = () => Date.now() + (state?.clockOffsetMs ?? 0);
 
-const post = async (path: string, body: object): Promise<number> => {
-  const response = await fetch(path, {
+const send = (path: string, body: object, signal?: AbortSignal): Promise<Response> =>
+  fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    ...(signal && { signal }),
   });
-  return response.status;
-};
+const post = async (path: string, body: object): Promise<number> => (await send(path, body)).status;
+
+async function requestAd(request: AdRequest): Promise<AdOffer | null> {
+  try {
+    const response = await send('/api/ad', request, AbortSignal.timeout(AD_LIMIT));
+    return response.ok ? ((await response.json()) as AdOffer | null) : null;
+  } catch {
+    return null;
+  }
+}
 
 // ---- Playback log. The agent stores it; here it waits only while the agent restarts. ----------
 
@@ -59,10 +70,13 @@ const stage = new Stage(byId('stage'), {
   now,
   timezone: () => state?.timezone ?? 'Europe/Brussels',
   report: (event) => {
-    waiting.push({ ...event, eventId: crypto.randomUUID(), manifestVersion: lastVersion });
+    waiting.push({ eventId: crypto.randomUUID(), ...event, manifestVersion: lastVersion });
     if (waiting.length > MAX_WAITING) waiting.shift();
     void sendEvents();
   },
+  requestAd,
+  isCurrent: ({ manifestVersion, startBefore }) =>
+    manifestVersion === state?.playing?.manifestVersion && now() < startBefore,
 });
 /** Of what is on the screen. The end of the last item is reported after the state has changed. */
 let lastVersion = 0;

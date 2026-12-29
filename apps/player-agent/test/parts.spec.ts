@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type { PlaybackEvent } from '@dsignos/contracts';
-import type { Manifest, ScreenState } from '@dsignos/player-protocol';
+import type { AdOffer, Manifest, ScreenState } from '@dsignos/player-protocol';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readConfig } from '../src/config.js';
 import { Program } from '../src/program.js';
@@ -103,6 +103,7 @@ describe('local server', () => {
   let address: string;
   const played: PlaybackEvent[] = [];
   const state = { build: 'one' } as ScreenState;
+  const offer = { eventId: 'one' } as AdOffer;
   const sha256 = 'c'.repeat(64);
 
   beforeAll(async () => {
@@ -118,6 +119,7 @@ describe('local server', () => {
         pulse: () => undefined,
         silence: () => null,
         played: (event) => played.push(event),
+        ad: ({ zone }) => (zone === 0 ? offer : null),
       },
       directory,
     );
@@ -163,6 +165,21 @@ describe('local server', () => {
     expect(await post('{}', 'text/plain')).toBe(415);
     expect(await post(`"${'x'.repeat(100_000)}"`)).toBe(413);
     expect(played).toEqual([]);
+  });
+
+  it('answers which advertisement comes next, or that there is none', async () => {
+    const ask = async (request: object) => {
+      const response = await fetch(`${address}/api/ad`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+      });
+      return response.ok ? response.json() : response.status;
+    };
+    const request = { placementId: randomUUID(), key: 'key', zone: 0 };
+    expect(await ask(request)).toEqual(offer);
+    expect(await ask({ ...request, zone: 1 })).toBeNull();
+    expect(await ask({ ...request, placementId: 'x' })).toBe(400);
   });
 
   it('gets a screenshot from the page, and from nobody else', async () => {
