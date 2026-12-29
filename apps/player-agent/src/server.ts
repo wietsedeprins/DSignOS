@@ -5,8 +5,20 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { MAX_SCREENSHOT_BYTES, type PlaybackEvent, playbackEventSchema } from '@dsignos/contracts';
-import type { AdOffer, AdRequest, Pulse, ScreenState } from '@dsignos/player-protocol';
+import {
+  type ContentRef,
+  contentRefSchema,
+  MAX_SCREENSHOT_BYTES,
+  type PlaybackEvent,
+  playbackEventSchema,
+} from '@dsignos/contracts';
+import type {
+  AdOffer,
+  AdRequest,
+  OpenedContent,
+  Pulse,
+  ScreenState,
+} from '@dsignos/player-protocol';
 import { z } from 'zod';
 
 const MAX_BODY = 64 * 1024;
@@ -48,6 +60,8 @@ export interface ScreenHost {
   /** Milliseconds since the page was last heard, or null when it never was. */
   silence: () => number | null;
   played: (event: PlaybackEvent) => void;
+  /** What a touch or a button shows. Null when there is no such content. */
+  open: (ref: ContentRef) => OpenedContent | null;
   /** Null when the place stays empty. */
   ad: (request: AdRequest) => AdOffer | null;
 }
@@ -138,6 +152,9 @@ export class ScreenServer {
     if (request.method === 'POST' && pathname === '/api/ad') {
       const offer = this.host.ad(await readBody(request, adRequestSchema));
       return sendJson(response, offer);
+    }
+    if (request.method === 'POST' && pathname === '/api/open') {
+      return sendJson(response, this.host.open(await readBody(request, contentRefSchema)));
     }
     if (request.method === 'POST') {
       if (pathname === '/api/pulse') this.host.pulse(await readBody(request, pulseSchema));

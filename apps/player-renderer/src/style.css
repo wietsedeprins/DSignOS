@@ -34,9 +34,11 @@ body {
   height: 100vw;
 }
 
+/* Larger than the screen in a wall. Everything on it measures itself by the stage. */
 #stage {
   position: absolute;
   inset: 0;
+  container-type: size;
 }
 
 .canvas {
@@ -48,6 +50,44 @@ body {
   position: absolute;
   overflow: hidden;
   container-type: size;
+  /* A text on a button lets the touch through to that button. */
+  pointer-events: none;
+}
+
+.zone.touchable,
+.zone > .browse {
+  pointer-events: auto;
+}
+
+/* The whole zone is a button, so nothing in it is one. */
+.zone.touchable > *,
+#stage.wall * {
+  pointer-events: none;
+}
+
+.zone.touchable:active {
+  filter: brightness(0.7);
+}
+
+.go-back {
+  bottom: 3cqmin;
+  left: 3cqmin;
+  width: 11cqmin;
+  height: 11cqmin;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 55%);
+}
+
+.go-back > svg {
+  position: absolute;
+  inset: 26%;
+}
+
+.go-back path {
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-width: 2.5;
 }
 
 .zone > :is(img, video, .app-item, .element-item, .layout-item, .live-item) {

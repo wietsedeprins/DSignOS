@@ -48,7 +48,7 @@ export function mountApp(parent: HTMLElement, app: DrawnApp, { moment }: AppHost
     if (app.type === 'ticker') {
       const size = Math.min(root.clientHeight * 0.6, root.clientWidth * 0.12);
       root.style.fontSize = `${size}px`;
-      run(root, content, app);
+      run(root, content, app, moment().now);
     } else {
       // With three dishes the letters need not fill the screen.
       const largest =
@@ -83,7 +83,10 @@ function build(node: Node | Drawing | string, app: DrawnApp): Element | Text {
   return element;
 }
 
-function draw({ class: name, size, shapes }: Drawing, { settings }: DrawnApp): SVGSVGElement {
+export function draw(
+  { class: name, size, shapes }: Drawing,
+  { settings }: { settings: { color: string; accent: string } },
+): SVGSVGElement {
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('class', `app-${name}`);
   svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
@@ -127,7 +130,7 @@ function fit(root: HTMLElement, content: HTMLElement, largest: number): void {
 }
 
 /** One long line that keeps moving. It is repeated, so that there is no gap at the end. */
-function run(root: HTMLElement, content: HTMLElement, app: AppOf<'ticker'>): void {
+function run(root: HTMLElement, content: HTMLElement, app: AppOf<'ticker'>, now: number): void {
   const part = build(box('part', tickerText(app)), app) as HTMLElement;
   for (const animation of content.getAnimations()) animation.cancel();
   content.replaceChildren(part);
@@ -135,9 +138,12 @@ function run(root: HTMLElement, content: HTMLElement, app: AppOf<'ticker'>): voi
   if (width === 0) return;
   const copies = Math.ceil(root.clientWidth / width) + 1;
   content.replaceChildren(...Array.from({ length: copies }, () => part.cloneNode(true)));
-  content.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-width}px)` }], {
-    duration:
-      (width / (parseFloat(root.style.fontSize) * TICKER_SPEED[app.settings.speed])) * 1_000,
-    iterations: Infinity,
-  });
+  const duration =
+    (width / (parseFloat(root.style.fontSize) * TICKER_SPEED[app.settings.speed])) * 1_000;
+  const animation = content.animate(
+    [{ transform: 'translateX(0)' }, { transform: `translateX(${-width}px)` }],
+    { duration, iterations: Infinity },
+  );
+  // By the clock, so that screens next to each other move together.
+  animation.currentTime = now % duration;
 }

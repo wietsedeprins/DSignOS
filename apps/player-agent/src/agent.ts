@@ -1,8 +1,14 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { PlaybackEvent, PlayerProblem, Telemetry } from '@dsignos/contracts';
-import { type Asset, assetsOf, type Pulse, type ScreenState } from '@dsignos/player-protocol';
+import type { ContentRef, PlaybackEvent, PlayerProblem, Telemetry } from '@dsignos/contracts';
+import {
+  type Asset,
+  assetsOf,
+  type OpenedContent,
+  type Pulse,
+  type ScreenState,
+} from '@dsignos/player-protocol';
 import { Ads } from './ads.js';
 import { Api } from './api.js';
 import { Cache } from './cache.js';
@@ -81,6 +87,7 @@ export class Agent {
         pulse: (pulse) => (this.pulse = { ...pulse, at: performance.now() }),
         silence: () => this.pulse && performance.now() - this.pulse.at,
         played: (event) => this.played(event),
+        open: (ref) => this.open(ref),
         ad: (request) => this.ads.offer(this.sync.program, request, this.clock.now()),
       },
       config.rendererDir,
@@ -96,7 +103,7 @@ export class Agent {
     this.feeds.on('change', refresh);
     this.cloud.on('change', refresh);
     // Notices when the next item of the schedule begins.
-    this.tick = setInterval(refresh, 1_000);
+    this.watch();
     void this.talk();
     return address;
   }
@@ -104,7 +111,7 @@ export class Agent {
   async stop(): Promise<void> {
     this.stopped = true;
     clearTimeout(this.round);
-    clearInterval(this.tick);
+    clearTimeout(this.tick);
     this.sync.stop();
     this.server.close();
     await this.sync.settled();
@@ -126,6 +133,24 @@ export class Agent {
     ].join(' ');
   }
 
+  /** At every whole second, so that screens in sync change at the same moment. */
+  private watch(): void {
+    if (this.stopped) return;
+    this.tick = setTimeout(
+      () => {
+        this.server.refresh();
+        this.watch();
+      },
+      1_000 - (this.clock.now() % 1_000) + 1,
+    );
+  }
+
+  private open(ref: ContentRef): OpenedContent | null {
+    const { program } = this.sync;
+    const content = program?.open(ref, this.clock.now());
+    return program && content ? { content, manifestVersion: program.manifest.version } : null;
+  }
+
   private async talk(): Promise<void> {
     const pause = await this.cloud.round();
     this.lastRoundAt = performance.now();
@@ -144,6 +169,7 @@ export class Agent {
       volume: this.store.volume,
       appData: this.feeds.apps,
       pairing: this.cloud.pairing,
+      triggers: program?.triggers ?? [],
       playing: program && now && { ...now, manifestVersion: program.manifest.version },
       notice: now
         ? null

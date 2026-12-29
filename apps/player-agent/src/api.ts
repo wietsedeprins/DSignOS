@@ -6,6 +6,7 @@ import {
   heartbeatReplySchema,
   pairingOfferSchema,
   type PlaybackEvent,
+  serverTimeSchema,
   volumeSchema,
 } from '@dsignos/contracts';
 import { appFeedsReplySchema, manifestReplySchema } from '@dsignos/player-protocol';
@@ -66,6 +67,10 @@ export class Api {
   feeds(credential: string, have: string | null) {
     const query = have === null ? '' : `?have=${have}`;
     return this.call(appFeedsReplySchema, 'GET', `/app-data${query}`, { credential });
+  }
+
+  async time(credential: string): Promise<number> {
+    return (await this.call(serverTimeSchema, 'GET', '/time', { credential })).now;
   }
 
   async sendEvents(credential: string, events: PlaybackEvent[]): Promise<void> {

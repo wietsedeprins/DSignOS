@@ -1,9 +1,18 @@
-import { type AppMoment, fontReady, loadFont, mountApp, mountElement } from '@dsignos/app-views';
-import type { DrawnApp } from '@dsignos/contracts';
+import {
+  type AppMoment,
+  type BrowseHost,
+  fontReady,
+  loadFont,
+  mountApp,
+  mountBrowse,
+  mountElement,
+} from '@dsignos/app-views';
+import type { BrowseApp, DrawnApp } from '@dsignos/contracts';
 import type { ScreenElementItem, ScreenItem } from '@dsignos/player-protocol';
 
 export const LOAD_LIMIT = 20_000;
 const STALLED_AFTER = 15_000;
+const LOOK_EVERY = 1_000;
 /** A chosen length within this distance of the real one means the whole video. */
 const WHOLE_VIDEO_MARGIN = 250;
 
@@ -18,6 +27,13 @@ export interface Medium {
   /** Settles when its time is over. Never rejects. */
   play: (stop: AbortSignal) => Promise<Problem>;
   dispose: () => void;
+  /**
+   * The same by the clock that screens share: at `start` it was at its beginning. Left out for what
+   * looks the same all the time.
+   */
+  playInSync?: (start: number, now: () => number, stop: AbortSignal) => Promise<Problem>;
+  /** How long it is by itself, once it is ready. */
+  lengthMs?: () => number;
   /** It cannot be shown again as it is. Left out for what has nothing that can break. */
   isBroken?: () => boolean;
 }
@@ -117,6 +133,29 @@ export function prepareApp(
   };
 }
 
+/** Something to leaf through. It does not go away while somebody uses it. */
+export function prepareBrowse(
+  { app, durationMs }: { app: BrowseApp; durationMs: number },
+  host: BrowseHost,
+): Medium {
+  const element = document.createElement('div');
+  element.className = 'app-item browse';
+  const { remove, isInUse } = mountBrowse(element, app, host);
+  return {
+    element,
+    ready: Promise.resolve(null),
+    play: async (stop) => {
+      await sleep(durationMs, stop);
+      while (isInUse() && !stop.aborted) await sleep(LOOK_EVERY, stop);
+      return null;
+    },
+    dispose: () => {
+      remove();
+      element.remove();
+    },
+  };
+}
+
 /** A text waits for its letters, or everybody would see them change. */
 export function prepareElement(item: ScreenElementItem): Medium {
   const { element: part, durationMs, fontUrl } = item;
@@ -181,6 +220,8 @@ function prepareVideo({ url, durationMs }: ScreenItem, fit: string, muted: boole
     element,
     ready: atMost(ready, LOAD_LIMIT),
     play: (stop) => playVideo(element, durationMs, stop),
+    playInSync: (start, now, stop) => followClock(element, start, now, stop),
+    lengthMs: () => element.duration * 1_000,
     dispose: () => {
       release(element);
     },
@@ -219,3 +260,64 @@ export async function playVideo(
   }
   return problem;
 }
+
+/** Further off than this, a video jumps. Closer, it only plays a little faster or slower. */
+const JUMP_AFTER = 0.7;
+const MOST_FASTER = 0.05;
+/** About one picture of a video. Nobody sees less. */
+const CLOSE_ENOUGH = 0.02;
+const STEER_EVERY = 250;
+
+/**
+ * Plays a video by the clock that several screens share, until the stop. Chromium cannot start one at
+ * an exact moment, so this measures where it is, and steers.
+ */
+export async function followClock(
+  element: HTMLVideoElement,
+  start: number,
+  now: () => number,
+  stop: AbortSignal,
+): Promise<Problem> {
+  const wanted = () => (now() - start) / 1_000;
+  /** How long a jump takes, learned from the last one. */
+  let ahead = 0.1;
+  let problem: Problem = null;
+  const failed = new AbortController();
+  element.addEventListener(
+    'error',
+    () => {
+      problem = 'decode';
+      failed.abort();
+    },
+    { signal: stop },
+  );
+  if (wanted() > JUMP_AFTER) element.currentTime = wanted() + ahead;
+  try {
+    await element.play();
+  } catch {
+    return stop.aborted ? null : 'autoplay';
+  }
+  const over = AbortSignal.any([stop, failed.signal]);
+  while (!over.aborted) {
+    const difference = element.currentTime - wanted();
+    // At its end it waits for its turn to be over.
+    if (element.ended || wanted() >= element.duration) element.playbackRate = 1;
+    else if (Math.abs(difference) > JUMP_AFTER && !element.seeking) {
+      const jumpedAt = performance.now();
+      element.currentTime = Math.min(element.duration, Math.max(0, wanted() + ahead));
+      await seeked(element, over);
+      ahead = Math.min(1, (performance.now() - jumpedAt) / 1_000);
+    } else {
+      const step = Math.abs(difference) < CLOSE_ENOUGH ? 0 : difference / 2;
+      element.playbackRate = 1 - Math.min(MOST_FASTER, Math.max(-MOST_FASTER, step));
+    }
+    await sleep(STEER_EVERY, over);
+  }
+  return problem;
+}
+
+const seeked = (element: HTMLVideoElement, stop: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    element.addEventListener('seeked', () => resolve(), { once: true, signal: stop });
+    void sleep(JUMP_AFTER * 1_000, stop).then(resolve);
+  });

@@ -115,7 +115,12 @@ function drawElement(context: CanvasRenderingContext2D, element: Element, boxOf:
   const style = getComputedStyle(element);
   context.save();
   context.globalAlpha *= Number(style.opacity);
-  if (element instanceof SVGSVGElement) {
+  if (element instanceof HTMLImageElement) {
+    const box = boxOf(element);
+    within(context, box, () => {
+      drawMedia(context, element, element.naturalWidth, element.naturalHeight, box);
+    });
+  } else if (element instanceof SVGSVGElement) {
     drawShapes(context, element, boxOf(element));
   } else {
     fill(context, element, boxOf(element));

@@ -7,7 +7,7 @@ import type { Program } from './program.js';
 import type { Identity, Store } from './store.js';
 
 /**
- * The server fetches the weather and calendars at most this often itself. A menu is asked for with
+ * The server fetches the weather and calendars at most this often itself. A menu or catalogue is asked for with
  * every heartbeat, because something that is sold out must be gone soon.
  */
 const EVERY = 5 * 60_000;
@@ -43,7 +43,9 @@ export class Feeds extends EventEmitter<{ change: [] }> {
     if (wanted.length === 0) return;
     const { apps } = this;
     const isComplete = wanted.every((id) => id in apps);
-    const hasMenu = wanted.some((id) => program?.manifest.apps?.[id]?.type === 'menu');
+    const hasMenu = wanted.some((id) =>
+      ['menu', 'catalog'].includes(program?.manifest.apps?.[id]?.type ?? ''),
+    );
     if (isComplete && !hasMenu && performance.now() - this.askedAt < EVERY) return;
 
     const mine = this.current?.playerId === this.store.playerId ? this.current : null;

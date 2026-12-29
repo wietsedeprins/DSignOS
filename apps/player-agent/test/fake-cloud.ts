@@ -41,6 +41,7 @@ export class FakeCloud {
     issuedAt: string;
   } | null = null;
   appDataQuestions: (string | null)[] = [];
+  timeQuestions = 0;
   downloads: { sha256: string; range: string | undefined }[] = [];
   rotate = false;
   clockOffset = 0;
@@ -168,6 +169,10 @@ export class FakeCloud {
         [...this.files.keys()].map((sha256) => [sha256, `${this.address}/files/${sha256}`]),
       );
       return send(200, { manifest: { payload: this.tamper(payload), signature, downloads } });
+    }
+    if (path === '/time') {
+      this.timeQuestions++;
+      return send(200, { now });
     }
     if (path === '/app-data') {
       const have = url.searchParams.get('have');

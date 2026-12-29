@@ -14,6 +14,8 @@ const PAIRING_PAUSE = 4_000;
 /** The API accepts five minutes of difference. */
 const AHEAD_LIMIT = 4 * 60_000;
 const BATCHES_PER_ROUND = 10;
+/** The clocks of two devices drift apart by a few milliseconds in this time. */
+const TUNE_EVERY = 2 * 60_000;
 
 const isUnauthorized = (error: unknown) => error instanceof ApiError && error.status === 401;
 
@@ -24,6 +26,7 @@ export class Cloud extends EventEmitter<{ change: [] }> {
   private offerExpiresAt = 0;
   private pause = DEFAULT_PAUSE;
   private lastProblem = '';
+  private tunedAt = -Infinity;
 
   constructor(
     private readonly store: Store,
@@ -81,6 +84,7 @@ export class Cloud extends EventEmitter<{ change: [] }> {
     const steps = [
       () => this.commands.handle(credential, reply.commands),
       () => this.sync.poll(identity),
+      () => this.tune(credential),
       () => this.feeds.poll(identity, this.sync.program),
       () => this.sendEvents(credential),
       () => (reply.rotateCredential ? this.rotate(credential) : undefined),
@@ -95,6 +99,14 @@ export class Cloud extends EventEmitter<{ change: [] }> {
       }
     }
     if (problems.length > 0) throw new Error(problems.join('; '));
+  }
+
+  /** Only screens that play in sync need the exact time. */
+  private async tune(credential: string): Promise<void> {
+    if (!this.sync.program?.manifest.sync) return this.clock.relax();
+    if (this.clock.isPrecise && performance.now() - this.tunedAt < TUNE_EVERY) return;
+    await this.clock.tune(() => this.api.time(credential));
+    this.tunedAt = performance.now();
   }
 
   private async pair(): Promise<void> {
