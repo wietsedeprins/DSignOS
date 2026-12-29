@@ -228,7 +228,7 @@ test('from media to a screen: playlist, layout, schedule and emergency', async (
   }
 });
 
-test('an editor plans, but cannot take over screens', async ({ page }) => {
+test('an editor plans, but cannot send an emergency', async ({ page }) => {
   await open(page, 'editor@winkel-demo.test', 'Winkel Demo');
   await tab(page, 'Planning');
   await expect(page.getByRole('link', { name: 'Inplannen' })).toBeVisible();

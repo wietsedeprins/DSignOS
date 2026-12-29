@@ -28,7 +28,8 @@ export function HeldVersion({ player, path, onChange }: Props) {
     <div className="banner" role="status">
       <p>
         Dit scherm is teruggezet naar versie {player.heldVersion}. Nieuwe publicaties en wijzigingen
-        in de planning tellen hier pas weer als je dat beëindigt. Een noodmelding komt er wel door.
+        in de planning tellen hier pas weer als je dat beëindigt. Een noodmelding of overname komt
+        er wel door.
       </p>
       {can('players:manage') && (
         <ConfirmButton

@@ -1,8 +1,7 @@
 'use client';
 
-import { isRunning } from '@dsignos/app-views';
 import type { Catalog, Promotion } from '@dsignos/contracts';
-import { toLocal } from '@dsignos/scheduling';
+import { isRunning, toLocal } from '@dsignos/scheduling';
 import { useCallback, useState } from 'react';
 import { ConfirmButton } from '../../../../../components/confirm-button';
 import { fetchCatalog } from '../../../../../components/menu-data';
@@ -11,7 +10,7 @@ import { PromotionForm } from '../../../../../components/promotion-form';
 import { Loaded, useResource } from '../../../../../components/resource';
 import { useTenant } from '../../../../../components/tenant';
 import { callApi } from '../../../../../lib/api';
-import { discountText, promotionHoursText } from '../../../../../lib/labels';
+import { discountText, hoursText } from '../../../../../lib/labels';
 
 export default function PromotionsPage() {
   const { tenant, can } = useTenant();
@@ -86,7 +85,7 @@ function Card({ promotion, catalog, onChange }: CardProps) {
     <li>
       <h2>{name}</h2>
       <p>
-        {discountText(discount)}, {promotionHoursText(promotion)} · {state}
+        {discountText(discount)}, {hoursText(promotion)} · {state}
       </p>
       <p>
         {targets.length === 0

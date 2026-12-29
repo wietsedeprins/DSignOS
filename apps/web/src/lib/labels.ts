@@ -1,7 +1,6 @@
 import type {
   Allergen,
   Discount,
-  Promotion,
   AppType,
   FeedProblem,
   AdvertiserStatus,
@@ -17,6 +16,7 @@ import type {
   PeppolStatus,
   ProgramLevel,
   Publication,
+  Recurrence,
   Schedule,
   ScheduleWarning,
   Usage,
@@ -31,7 +31,10 @@ import type {
   Telemetry,
   Tenant,
   TenantRole,
+  Transition,
+  When,
 } from '@dsignos/contracts';
+import { weekdayOf } from '@dsignos/scheduling';
 import { euroText } from './prices';
 
 export const ROLE_LABELS: Record<TenantRole, string> = {
@@ -278,17 +281,10 @@ export function discountText(discount: Discount): string {
 }
 
 /** "elke vr, za van 17:00 tot 19:00, vanaf 01/02/2027". */
-export function promotionHoursText(
-  promotion: Pick<Promotion, 'weekdays' | 'startTime' | 'endTime' | 'firstDate' | 'lastDate'>,
-): string {
-  const { weekdays, startTime, endTime, firstDate, lastDate } = promotion;
-  const days =
-    weekdays.length === 7
-      ? 'elke dag'
-      : `elke ${weekdays.map((day) => WEEKDAYS[day - 1]?.slice(0, 2)).join(', ')}`;
+export function hoursText({ weekdays, startTime, endTime, firstDate, lastDate }: When): string {
   const isAllDay = startTime === '00:00' && endTime === '00:00';
   return [
-    `${days} ${isAllDay ? 'de hele dag' : `van ${startTime} tot ${endTime}`}`,
+    `${daysText(weekdays)} ${isAllDay ? 'de hele dag' : `van ${startTime} tot ${endTime}`}`,
     firstDate && `vanaf ${localDate(firstDate)}`,
     lastDate && `tot en met ${localDate(lastDate)}`,
   ]
@@ -316,6 +312,7 @@ export const PRIORITY_LABELS: Record<number, string> = { 1: 'laag', 2: 'normaal'
 
 export const LEVEL_LABELS: Record<ProgramLevel, string> = {
   emergency: 'noodmelding',
+  takeover: 'overname',
   scheduled: 'gepland',
   default: 'standaardinhoud',
   fallback: 'algemene standaardinhoud',
@@ -363,13 +360,42 @@ export function scheduleText({
     const until = end.slice(0, 10) === start.slice(0, 10) ? to : `${localDate(end)} ${to}`;
     return `${localDate(start)} van ${from} tot ${until}`;
   }
-  const { weekdays, until } = recurrence;
-  const days =
-    weekdays.length === 7
-      ? 'elke dag'
-      : `elke ${weekdays.map((day) => WEEKDAYS[day - 1]?.slice(0, 2)).join(', ')}`;
+  const { until } = recurrence;
   const last = until === null ? '' : ` tot en met ${localDate(until)}`;
-  return `${days} van ${from} tot ${to}, vanaf ${localDate(start)}${last}`;
+  const nights = daysBetween(start, end ?? start);
+  const later =
+    'weekdays' in recurrence || nights === 0
+      ? ''
+      : ` (${nights} ${nights === 1 ? 'dag' : 'dagen'} later)`;
+  return `${repeatText(recurrence, start)} van ${from} tot ${to}${later}, vanaf ${localDate(start)}${last}`;
+}
+
+const daysText = (weekdays: number[]): string =>
+  weekdays.length === 7
+    ? 'elke dag'
+    : `elke ${weekdays.map((day) => WEEKDAYS[day - 1]?.slice(0, 2)).join(', ')}`;
+
+const daysBetween = (start: string, end: string): number =>
+  (Date.parse(end.slice(0, 10)) - Date.parse(start.slice(0, 10))) / 86_400_000;
+
+const RANKS = ['eerste', 'tweede', 'derde', 'vierde'];
+const monthDay = new Intl.DateTimeFormat('nl-BE', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+
+/** "elke ma, wo", "elke maand op de tweede dinsdag" or "elk jaar op 1 december". */
+export function repeatText(recurrence: Recurrence, start: string): string {
+  if ('weekdays' in recurrence) return daysText(recurrence.weekdays);
+  const date = start.slice(0, 10);
+  const day = Number(date.slice(8));
+  if ('yearly' in recurrence) return `elk jaar op ${monthDay.format(new Date(date))}`;
+  if (recurrence.monthly === 'date') {
+    return `elke maand op dag ${day}${day > 28 ? ' (of de laatste dag)' : ''}`;
+  }
+  const rank = recurrence.monthly === 'weekday' ? RANKS[Math.ceil(day / 7) - 1] : 'laatste';
+  return `elke maand op de ${rank} ${WEEKDAYS[weekdayOf(date) - 1]}`;
 }
 
 export function warningText(warning: ScheduleWarning): string {
@@ -441,6 +467,12 @@ export function playsText({
     ? total
     : `${total}, hoogstens ${count(maxPlaysPerDay)} per dag op elk scherm`;
 }
+
+export const TRANSITION_LABELS: Record<Transition, string> = {
+  none: 'geen, meteen het volgende',
+  fade: 'vervagen',
+  slide: 'schuiven',
+};
 
 export function campaignWarningText(warning: CampaignWarning): string {
   switch (warning.type) {

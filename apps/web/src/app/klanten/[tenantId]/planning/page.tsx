@@ -8,7 +8,13 @@ import { ConfirmButton } from '../../../../components/confirm-button';
 import { Loaded, useResource } from '../../../../components/resource';
 import { useTenant } from '../../../../components/tenant';
 import { callApi, fetchAll } from '../../../../lib/api';
-import { byName, PRIORITY_LABELS, scheduleText } from '../../../../lib/labels';
+import {
+  byName,
+  dateTime,
+  LEVEL_LABELS,
+  PRIORITY_LABELS,
+  scheduleText,
+} from '../../../../lib/labels';
 
 const schedulePages = pageSchema(scheduleSchema);
 const playerPages = pageSchema(playerSchema);
@@ -33,6 +39,11 @@ export default function PlanningPage() {
         <h1>Planning</h1>
         <div className="actions">
           <Link href={`${base}/standaard`}>Standaardinhoud</Link>
+          {can('schedules:manage') && (
+            <Link className="button secondary" href={`${base}/overnemen`}>
+              Schermen overnemen
+            </Link>
+          )}
           {can('emergency:manage') && (
             <Link className="button alarm" href={`${base}/noodmelding`}>
               Noodmelding
@@ -48,6 +59,13 @@ export default function PlanningPage() {
       <Loaded resource={planning}>
         {([schedules, players]) => (
           <>
+            <Takeovers
+              schedules={schedules}
+              onChange={() => {
+                planning.reload();
+                setVersion((current) => current + 1);
+              }}
+            />
             <Calendar
               // Loads again after a schedule was switched on or off.
               key={version}
@@ -68,6 +86,36 @@ export default function PlanningPage() {
   );
 }
 
+/** What goes on now, with a way to end it. */
+function Takeovers({ schedules, onChange }: TableProps) {
+  const { tenant, can } = useTenant();
+  const now = new Date().toISOString();
+  const running = schedules.filter(
+    ({ level, enabled, finished, startsAt }) =>
+      level === 'takeover' && enabled && !finished && startsAt <= now,
+  );
+  return running.map(({ id, content, targets, endsAt }) => (
+    <div key={id} className="banner" role="status">
+      <p>
+        “{content.name}” neemt nu {targets.map(({ name }) => name).join(', ')} over,{' '}
+        {endsAt === null ? 'tot iemand het stopt' : `tot ${dateTime(endsAt)}`}.
+      </p>
+      {can('schedules:manage') && (
+        <ConfirmButton
+          harmless
+          label="Stoppen"
+          question="Deze schermen weer de planning laten volgen?"
+          confirmLabel="Ja, stoppen"
+          onConfirm={async () => {
+            await callApi(`/schedules/${id}`, 'PATCH', { enabled: false }, tenant.id);
+            onChange();
+          }}
+        />
+      )}
+    </div>
+  ));
+}
+
 interface TableProps {
   schedules: Schedule[];
   onChange: () => void;
@@ -77,7 +125,8 @@ function ScheduleTable({ schedules, onChange }: TableProps) {
   const { tenant, can } = useTenant();
   if (schedules.length === 0) return <p>Er is nog niets gepland.</p>;
   // What still plays goes first, and an emergency before everything else.
-  const rank = ({ finished, level }: Schedule) => (finished ? 2 : level === 'emergency' ? 0 : 1);
+  const levels = ['emergency', 'takeover', 'scheduled'];
+  const rank = ({ finished, level }: Schedule) => (finished ? 3 : levels.indexOf(level));
   const sorted = byName(schedules, ({ name }) => name).sort((a, b) => rank(a) - rank(b));
   return (
     <div className="scroll">
@@ -107,7 +156,9 @@ function ScheduleTable({ schedules, onChange }: TableProps) {
               <td>{schedule.targets.map(({ name }) => name).join(', ') || 'Geen'}</td>
               <td>
                 {schedule.level === 'emergency' ? (
-                  <strong className="problem">noodmelding</strong>
+                  <strong className="problem">{LEVEL_LABELS.emergency}</strong>
+                ) : schedule.level === 'takeover' ? (
+                  <strong>{LEVEL_LABELS.takeover}</strong>
                 ) : (
                   PRIORITY_LABELS[schedule.priority]
                 )}
@@ -129,6 +180,7 @@ function Switch({ schedule, onChange }: { schedule: Schedule; onChange: () => vo
   const { tenant, can } = useTenant();
   const { id, name, enabled, level, finished } = schedule;
   const emergency = level === 'emergency';
+  const takesOver = level !== 'scheduled';
   if (finished || (emergency && !can('emergency:manage'))) return null;
   return (
     <ConfirmButton
@@ -137,7 +189,7 @@ function Switch({ schedule, onChange }: { schedule: Schedule; onChange: () => vo
       question={
         enabled
           ? `${name} uitschakelen? Je kunt dit later weer inschakelen.`
-          : `${name} inschakelen${emergency ? '? Dit neemt de gekozen schermen over.' : '?'}`
+          : `${name} inschakelen${takesOver ? '? Dit neemt de gekozen schermen over.' : '?'}`
       }
       confirmLabel={enabled ? 'Ja, uitschakelen' : 'Ja, inschakelen'}
       onConfirm={async () => {

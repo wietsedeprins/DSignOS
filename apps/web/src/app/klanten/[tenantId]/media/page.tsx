@@ -14,7 +14,7 @@ import { MediaUploader } from '../../../../components/media-uploader';
 import { Loaded, useResource } from '../../../../components/resource';
 import { useTenant } from '../../../../components/tenant';
 import { callApi } from '../../../../lib/api';
-import { MEDIA_STATUS_LABELS } from '../../../../lib/labels';
+import { hoursText, MEDIA_STATUS_LABELS } from '../../../../lib/labels';
 
 const mediaPage = pageSchema(mediaSchema);
 const PAGE_SIZE = 60;
@@ -160,6 +160,7 @@ export default function MediaPage() {
                     </small>
                   )}
                   {item.tags.length > 0 && <small>{item.tags.join(', ')}</small>}
+                  {item.when && <small>{hoursText(item.when)}</small>}
                 </li>
               ))}
             </ul>
