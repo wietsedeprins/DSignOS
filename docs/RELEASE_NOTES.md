@@ -1,5 +1,29 @@
 # Release notes
 
+## 0.10: menukaarten en prijslijsten (sprint 10)
+
+### Nieuw
+
+- Producten met een omschrijving, tot vier prijzen (zoals 25 cl en 50 cl) en de 14 allergenen, in categorieën die je zelf ordent.
+- De app Menukaart of prijslijst, in één tot vier kolommen, voor liggende en staande schermen en in vier talen. De namen van producten vertaalt DSignOS niet.
+- Uitverkocht met één klik. Je kiest per kaart of het product doorstreept wordt of verdwijnt.
+- Acties en happy hour met een percentage, een bedrag eraf, een vaste prijs of alleen tekst zoals "1 + 1 gratis".
+- Producten inlezen uit Excel (.xlsx of .csv), met controle vooraf, en downloaden om aan te passen.
+
+### Bijwerken van 0.9
+
+1. Werk bij zoals altijd. Er zijn geen nieuwe instellingen.
+2. **Werk ook de players bij, naar 0.10.** Oudere players slaan een menukaart over. Hun andere apps blijven werken.
+
+### Bekende beperkingen
+
+- Geen koppeling met een kassa.
+- Zonder internet toont een scherm de prijzen van het laatste contact. Acties wisselen wel op tijd.
+- Prijzen zijn in euro, btw inbegrepen.
+- DSignOS controleert de wettelijke regels voor aangekondigde prijsverlagingen niet.
+- Hoogstens 500 producten, 50 categorieën en 50 acties per klant.
+- Leesbaarheid op een echte televisie en een echte Raspberry Pi is nog niet getest.
+
 ## 0.9: apps (sprint 9)
 
 ### Nieuw

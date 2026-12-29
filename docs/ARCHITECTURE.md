@@ -5,7 +5,7 @@
 2. Tenants & locations: organisaties, vestigingen, eventlocaties en tijdelijke locaties.
 3. Players & screens: device pairing, status, groepen, remote commands.
 4. Media: upload, metadata, transcoding, thumbnails, checksum en object storage.
-5. Content: playlists, playlist-items, layouts, zones en apps.
+5. Content: playlists, playlist-items, layouts, zones en apps. Daarnaast de catalogus: categorieën, producten en acties.
 6. Scheduling: tijdschema's, uitzonderingen, timezone en prioriteiten.
 7. Publishing: versiebeheer, signed manifests, rollout en rollback.
 8. Player telemetry: heartbeat, errors, screenshots en playback events.
@@ -86,7 +86,7 @@ The schema is in `packages/player-protocol/src/manifest.ts`, the reasons in ADR-
   "ads": []
 }
 ```
-It travels as text with an Ed25519 signature over exactly that text, and separately a short-lived signed address per file. `ads` holds the bookings for the places (`adSlots`) in the playlists, and is left out when there are none (ADR-044). `apps` holds the apps in the playlists and layouts; what the server fetches for them, such as the weather, travels apart (ADR-056). The player never trusts a manifest merely because it arrived over HTTPS.
+It travels as text with an Ed25519 signature over exactly that text, and separately a short-lived signed address per file. `ads` holds the bookings for the places (`adSlots`) in the playlists, and is left out when there are none (ADR-044). `apps` holds the apps in the playlists and layouts; what the server fetches for them, such as the weather, travels apart (ADR-056), and so do the products of a menu (ADR-060). The player never trusts a manifest merely because it arrived over HTTPS.
 
 ## 8. Scheduling precedence
 1. Emergency takeover (authorized tenant/platform role).
@@ -117,6 +117,7 @@ Tie-break by explicit priority, then the newest, then the id. Schedules store UT
 - GET/PUT `/api/v1/outage-settings`
 - CRUD `/api/v1/media`, with POST `/api/v1/media/:id/complete` after an upload
 - CRUD `/api/v1/apps`
+- GET `/api/v1/catalog`, CRUD `/api/v1/catalog/categories`, `/products` and `/promotions`, PUT `/api/v1/catalog/products/:id/sold-out`, POST `/api/v1/catalog/import`
 - CRUD `/api/v1/playlists`, with POST `/api/v1/playlists/:id/publish`
 - CRUD `/api/v1/layouts`, with POST `/api/v1/layouts/:id/publish`
 - CRUD `/api/v1/schedules`
