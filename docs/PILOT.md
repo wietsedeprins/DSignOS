@@ -31,6 +31,8 @@ Voor wie een DSignOS-server beheert. Alle opdrachten geef je op de server, in de
 | `BACKUP_DIR`                        | Het volledige pad van de map voor back-ups                                                       |
 | `ALERT_EMAIL` en `ALERT_SMTP_*`     | Wie een mail krijgt als er iets mis is met de server                                             |
 | `WEATHER_CONTACT`                   | Een e-mailadres of website waar MET Norway, de bron van het weer, je kan bereiken, liefst geen persoonlijk adres. Zonder blijft de weer-app leeg |
+| `PEXELS_API_KEY`                    | Gratis sleutel van [Pexels](https://www.pexels.com/api/), om foto's te zoeken. Zonder staat het zoeken uit |
+| `DOCKER_DOCUMENT_CONVERTER_URL`     | Laat dit weg. Zet het op niets om Word, Excel en PowerPoint te weigeren en geheugen te sparen    |
 | `MOLLIE_API_KEY`                    | Eerst een sleutel die met `test_` begint, zie hoofdstuk 4                                        |
 
 Bewaar een kopie van `.env` in een wachtwoordkluis. **Zonder dat bestand kun je geen back-up lezen.**

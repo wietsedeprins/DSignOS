@@ -12,6 +12,8 @@ export const apiEnvSchema = infrastructureEnvSchema
     MANIFEST_SIGNING_SECRET: z.string().min(32),
     /** Random. Encrypts the keys of authenticator apps; without it, everybody must set theirs up again. */
     MFA_SECRET_KEY: z.string().min(32),
+    /** The key for the free photos of Pexels. Without it, searching for photos is switched off. */
+    PEXELS_API_KEY: z.string().optional(),
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.WEB_ORIGIN.startsWith('https://'), {
     path: ['WEB_ORIGIN'],

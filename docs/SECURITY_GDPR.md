@@ -13,6 +13,7 @@
 - Encrypted backups; tested restore procedures.
 - No publicly exposed database, Redis, object storage console or MQTT broker.
 - Addresses that a customer types are only fetched from the public internet (ADR-057).
+- Office files are read in a container without secrets, internet or access to other services (ADR-071).
 - Remote support through VPN/zero-trust access; no public SSH on players.
 
 ## GDPR principles
@@ -50,6 +51,8 @@
 | Advertisers (name, VAT number, optional email address) | Until the customer deletes them |
 
 Mollie receives the billing details of a customer and is a subprocessor for that. Name it in the DPA.
+
+With `PEXELS_API_KEY`, the dashboard shows thumbnails from Pexels, which then sees the IP address of the person who searches. The search itself goes through our server, without the name of the customer. Mention it in the privacy notice.
 
 An advertiser is a company, but its email address can belong to a person. It is optional and DSignOS sends nothing to it. Playback events hold no personal data.
 

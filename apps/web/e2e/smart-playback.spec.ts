@@ -64,7 +64,7 @@ test('a screen plays lists in lists, tags, layouts and limits, and is taken over
       list('Zonelijst', zone),
     ]);
     const layout = await api.send<{ id: string }>('POST', '/layouts', {
-      ...{ name: `Indeling ${id}`, orientation: 'landscape' },
+      ...{ name: `Indeling ${id}`, width: 1920, height: 1080 },
     });
     await api.send('PATCH', `/layouts/${layout.id}`, {
       zones: [

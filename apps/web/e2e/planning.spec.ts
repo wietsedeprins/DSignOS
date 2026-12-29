@@ -100,8 +100,9 @@ test('from media to a screen: playlist, layout, schedule and emergency', async (
 
   // Layout: a playlist with a clock on top, moved with the mouse and with the keyboard.
   await tab(page, 'Schermindelingen');
+  await page.getByRole('link', { name: 'Schermindeling maken' }).click();
   await page.getByRole('textbox', { name: 'Naam' }).fill(`Menubord ${id}`);
-  await page.getByRole('button', { name: 'Schermindeling maken' }).click();
+  await page.getByRole('button', { name: 'Leeg beginnen' }).click();
   await page.getByRole('button', { name: 'Zone toevoegen' }).click();
   await page.getByRole('button', { name: 'Publiceren' }).click();
   await expect(page.getByText(/Elke zone moet inhoud hebben/)).toBeVisible();
@@ -243,13 +244,16 @@ test('a viewer sees playlists, layouts and planning without controls', async ({ 
   await expect(page.getByRole('link', { name: 'App maken' })).toBeHidden();
   for (const [name, button] of [
     ['Afspeellijsten', 'Afspeellijst maken'],
-    ['Schermindelingen', 'Schermindeling maken'],
+    ['Huisstijl', 'Huisstijl opslaan'],
   ] as const) {
     await tab(page, name);
     await expect(page.getByRole('heading', { name })).toBeVisible();
     await expect(page.getByText('Laden…')).toBeHidden();
     await expect(page.getByRole('button', { name: button })).toBeHidden();
   }
+  await tab(page, 'Schermindelingen');
+  await expect(page.getByText('Laden…')).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Schermindeling maken' })).toBeHidden();
   await tab(page, 'Planning');
   await expect(page.getByRole('region', { name: 'Kalender' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Inplannen' })).toBeHidden();

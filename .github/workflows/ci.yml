@@ -42,8 +42,8 @@ jobs:
         run: |
           docker run --rm -v "$PWD/deploy/monitoring:/m" --entrypoint promtool prom/prometheus:v3.5.0 \
             test rules /m/alerts.test.yml
-      # The worker reads videos with it.
-      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg
+      # The worker converts videos and documents with these.
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg poppler-utils
       - run: pnpm env:init
       - run: pnpm infra:up
       - run: pnpm test:integration
@@ -62,11 +62,10 @@ jobs:
       - name: Build the images and start the full stack
         run: docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile app up -d --build
       - run: node scripts/smoke-test.mjs
-      - name: Read a video with the tools inside the worker image
+      - name: Convert files with the tools inside the worker image
         run: |
-          docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile app exec -T worker sh -ec '
-            ffmpeg -v error -f lavfi -i testsrc=duration=1 -pix_fmt yuv420p /tmp/test.mp4
-            node -e "import(\"/app/dist/media/video.js\").then((video) => video.inspectVideo(\"/tmp/test.mp4\")).then(({ width, thumbnail }) => console.log(width, thumbnail.bytes.length))"'
+          docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile app exec -T worker \
+            node --input-type=module < scripts/check-worker-tools.mjs
       # What is in the images, and whether that has known holes. Pinned by digest, because these tools
       # see everything that we ship.
       - name: List the contents of our images and scan them

@@ -3,27 +3,35 @@
 import {
   type App,
   appSchema,
-  CANVAS,
+  type Brand,
+  type Element,
+  isElement,
   type LayoutDetail,
+  type Lock,
+  lockSchema,
+  MAX_ELEMENTS,
   MAX_ZONES,
+  MIN_ELEMENT_SIZE,
   MIN_ZONE_SIZE,
   type Orientation,
   orientationSchema,
   pageSchema,
   type Playlist,
   playlistSchema,
-  type SaveZoneContent,
   type Zone,
-  type ZoneContent,
 } from '@dsignos/contracts';
 import Link from 'next/link';
 import { type KeyboardEvent, type PointerEvent, useCallback, useRef, useState } from 'react';
 import { callApi, fetchAll } from '../lib/api';
-import { APP_LABELS, byName, ORIENTATION_LABELS } from '../lib/labels';
-import { LayoutPreview, placeOf, ZoneView } from './layout-canvas';
+import { APP_LABELS, byName, LOCK_LABELS, ORIENTATION_LABELS } from '../lib/labels';
+import { orientationOf, readableOn, type Size, toSaveZones } from '../lib/layouts';
+import { ShapeFields, TextFields } from './element-fields';
+import { frameOf, LayoutPreview, placeOf, ZoneView } from './layout-canvas';
 import { MediaPicker } from './media-picker';
+import { NumberInput } from './number-input';
 import { PublishBar } from './publish-bar';
 import { Loaded, useResource } from './resource';
+import { ColorField } from './style-fields';
 import { useTenant } from './tenant';
 
 /** Dragging and the arrow keys move in steps, so that edges line up. */
@@ -36,11 +44,11 @@ type Place = Pick<Zone, 'x' | 'y' | 'width' | 'height'>;
 const between = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);
 
 /** The nearest place that lies completely on the canvas. */
-function fitOnCanvas({ x, y, width, height }: Place, orientation: Orientation): Place {
-  const canvas = CANVAS[orientation];
+function fitOnCanvas({ x, y, width, height, content }: Zone, canvas: Size): Place {
+  const smallest = isElement(content) ? MIN_ELEMENT_SIZE : MIN_ZONE_SIZE;
   const size = {
-    width: between(Math.round(width) || 0, MIN_ZONE_SIZE, canvas.width),
-    height: between(Math.round(height) || 0, MIN_ZONE_SIZE, canvas.height),
+    width: between(Math.round(width) || 0, smallest, canvas.width),
+    height: between(Math.round(height) || 0, smallest, canvas.height),
   };
   return {
     ...size,
@@ -49,34 +57,38 @@ function fitOnCanvas({ x, y, width, height }: Place, orientation: Orientation): 
   };
 }
 
-function toSave(content: ZoneContent | null): SaveZoneContent | null {
-  if (content?.type === 'media') return { type: 'media', id: content.media.id };
-  if (content?.type === 'playlist') return { type: 'playlist', id: content.id };
-  if (content?.type === 'app') return { type: 'app', id: content.app.id };
-  return null;
-}
+const kindOf = ({ content }: Zone): string => {
+  if (content?.type === 'text') return 'Tekst';
+  return content?.type === 'shape' ? 'Vorm' : 'Zone';
+};
 
 /** Changes when the draft does. A new name or a renewed address of a picture makes no difference. */
 export function draftKey({ zones, background, published, hasChanges }: LayoutDetail): string {
-  const saved = zones.map((zone) => ({ ...zone, content: toSave(zone.content) }));
-  return JSON.stringify([saved, background, published, hasChanges]);
+  return JSON.stringify([toSaveZones(zones), background, published, hasChanges]);
 }
 
 interface Props {
   layout: LayoutDetail;
+  brand: Brand;
   path: string;
   onChange: () => void;
 }
 
-export function LayoutEditor({ layout, path, onChange }: Props) {
-  const { tenant } = useTenant();
-  const { orientation } = layout;
+export function LayoutEditor({ layout, brand, path, onChange }: Props) {
+  const { tenant, can } = useTenant();
+  const mayDesign = can('design:manage');
+  const size: Size = { width: layout.width, height: layout.height };
+  const orientation = orientationOf(size);
   const [zones, setZones] = useState(layout.zones);
   const [background, setBackground] = useState(layout.background);
   const [selected, setSelected] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [screen, setScreen] = useState<Orientation>(orientation);
   const zone = zones[selected];
+  const elements = zones.filter(({ content }) => isElement(content)).length;
+  const hasLocks = zones.some(({ lock }) => lock !== 'none');
+  /** What this user may not change of a part. The API checks it again. */
+  const lockOf = ({ lock }: Zone): Lock => (mayDesign ? 'none' : lock);
 
   const change = (next: Zone[]) => {
     setZones(next);
@@ -87,7 +99,7 @@ export function LayoutEditor({ layout, path, onChange }: Props) {
       zones.map((it, position) => {
         if (position !== index) return it;
         const next = { ...it, ...changes };
-        return { ...next, ...fitOnCanvas(next, orientation) };
+        return { ...next, ...fitOnCanvas(next, size) };
       }),
     );
   const reorder = (to: number) => {
@@ -96,14 +108,25 @@ export function LayoutEditor({ layout, path, onChange }: Props) {
     change(next);
     setSelected(to);
   };
-  const add = () => {
-    const { width, height } = CANVAS[orientation];
-    // The first zone fills the screen. Later ones are smaller, so that both stay visible.
-    const part = zones.length === 0 ? 1 : 0.4;
-    const size = { width: width * part, height: height * part };
-    const name = `Zone ${zones.length + 1}`;
-    change([...zones, { name, x: 0, y: 0, ...size, fit: 'contain', content: null }]);
+  const add = (added: Zone) => {
+    change([...zones, { ...added, ...fitOnCanvas(added, size) }]);
     setSelected(zones.length);
+  };
+  const addZone = () => {
+    const nth = zones.length - elements + 1;
+    // The first one fills the screen. Later ones are smaller, so that everything stays visible.
+    const part = zones.length === 0 ? 1 : 0.4;
+    add({
+      ...{ name: `Zone ${nth}`, x: 0, y: 0, width: size.width * part, height: size.height * part },
+      ...{ fit: 'contain', lock: 'none', content: null },
+    });
+  };
+  const addElement = (content: Element) => {
+    const name = `${content.type === 'text' ? 'Tekst' : 'Vorm'} ${elements + 1}`;
+    const width = content.type === 'text' ? size.width * 0.6 : size.height * 0.3;
+    const height = size.height * (content.type === 'text' ? 0.2 : 0.3);
+    const [x, y] = [(size.width - width) / 2, (size.height - height) / 2];
+    add({ name, x, y, width, height, fit: 'contain', lock: 'none', content });
   };
 
   return (
@@ -111,18 +134,16 @@ export function LayoutEditor({ layout, path, onChange }: Props) {
       <PublishBar
         publication={layout}
         dirty={dirty}
+        isTemplate={layout.isTemplate}
         errors={{
-          400: 'Controleer de zones. Misschien is media, een app of een afspeellijst intussen verwijderd.',
+          400: 'Controleer de onderdelen. Misschien is media, een app, een lettertype of een afspeellijst intussen verwijderd.',
+          403: 'Een deel van deze schermindeling is vergrendeld door een beheerder.',
           LAYOUT_IN_LAYOUT:
             'Een van deze afspeellijsten bevat zelf een schermindeling, en kan dus niet in een zone staan.',
           409: 'Elke zone moet inhoud hebben, en een afspeellijst in een zone moet zelf al gepubliceerd zijn. Je concept is wel opgeslagen.',
         }}
         onSave={async () => {
-          const body = {
-            background,
-            zones: zones.map(({ content, ...rest }) => ({ ...rest, content: toSave(content) })),
-          };
-          await callApi(path, 'PATCH', body, tenant.id);
+          await callApi(path, 'PATCH', { background, zones: toSaveZones(zones) }, tenant.id);
           setDirty(false);
         }}
         onPublish={async () => {
@@ -133,44 +154,107 @@ export function LayoutEditor({ layout, path, onChange }: Props) {
       <div className="editor">
         <div>
           <EditableCanvas
-            {...{ zones, background, orientation, selected }}
+            {...{ zones, background, size, selected }}
+            isFixed={(index) => lockOf(zones[index]!) !== 'none'}
             onSelect={setSelected}
             onPlace={changeZone}
           />
           <div className="actions">
-            <button type="button" disabled={zones.length >= MAX_ZONES} onClick={add}>
+            <button type="button" disabled={zones.length - elements >= MAX_ZONES} onClick={addZone}>
               Zone toevoegen
             </button>
-            <label className="inline">
-              Achtergrond
-              <input
-                type="color"
-                value={background}
-                onChange={({ target }) => {
-                  setBackground(target.value);
-                  setDirty(true);
-                }}
-              />
-            </label>
+            <button
+              type="button"
+              className="secondary"
+              disabled={elements >= MAX_ELEMENTS}
+              onClick={() =>
+                addElement({
+                  ...{ type: 'text', text: 'Jouw tekst', font: brand.headingFont },
+                  ...{ size: Math.round(size.height * 0.1), bold: true, italic: false },
+                  ...{ color: readableOn(background), background: null },
+                  ...{ align: 'center', vertical: 'middle' },
+                })
+              }
+            >
+              Tekst toevoegen
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={elements >= MAX_ELEMENTS}
+              onClick={() =>
+                addElement({
+                  ...{ type: 'shape', shape: 'rectangle', opacity: 100, radius: 0 },
+                  color: brand.colors[0] ?? '#5b8cff',
+                })
+              }
+            >
+              Vorm toevoegen
+            </button>
           </div>
+          <ColorField
+            label="Achtergrond"
+            value={background}
+            colors={brand.colors}
+            disabled={hasLocks && !mayDesign}
+            onChange={(color) => {
+              setBackground(color);
+              setDirty(true);
+            }}
+          />
         </div>
         {zone ? (
-          <fieldset key={`${selected} ${zones.length}`}>
-            <legend>Gekozen zone</legend>
-            <ZoneFields
-              zone={zone}
-              index={selected}
-              count={zones.length}
-              onChange={(changes) => changeZone(selected, changes)}
-              onReorder={reorder}
-              onRemove={() => {
-                change(zones.filter((_, index) => index !== selected));
-                setSelected(Math.max(0, selected - 1));
-              }}
-            />
-          </fieldset>
+          <div className="fields">
+            {zones.length > 1 && (
+              <label>
+                Kies een onderdeel
+                <select
+                  value={selected}
+                  onChange={({ target }) => setSelected(Number(target.value))}
+                >
+                  {zones
+                    .map((it, index) => (
+                      <option key={index} value={index}>
+                        {it.name}
+                      </option>
+                    ))
+                    // As on the screen: what is in front comes first.
+                    .reverse()}
+                </select>
+              </label>
+            )}
+            <fieldset key={`${selected} ${zones.length}`}>
+              <legend>Gekozen onderdeel</legend>
+              <ZoneFields
+                zone={zone}
+                brand={brand}
+                index={selected}
+                count={zones.length}
+                lock={lockOf(zone)}
+                mayLock={mayDesign}
+                onChange={(changes) => changeZone(selected, changes)}
+                onReorder={reorder}
+                onCopy={
+                  isElement(zone.content) && elements < MAX_ELEMENTS
+                    ? () =>
+                        add({
+                          ...{ ...zone, name: `${zone.name.slice(0, 110)} kopie`, lock: 'none' },
+                          ...{ x: zone.x + 40, y: zone.y + 40 },
+                        })
+                    : undefined
+                }
+                onRemove={() => {
+                  change(zones.filter((_, index) => index !== selected));
+                  setSelected(Math.max(0, selected - 1));
+                }}
+              />
+            </fieldset>
+          </div>
         ) : (
-          <p>Voeg een zone toe om te beginnen.</p>
+          <p>
+            Voeg een onderdeel toe om te beginnen: een zone voor een foto, video, afspeellijst of
+            app, een tekst of een vorm.
+          </p>
         )}
       </div>
       <section>
@@ -190,7 +274,7 @@ export function LayoutEditor({ layout, path, onChange }: Props) {
             </select>
           </label>
         </div>
-        <LayoutPreview {...{ zones, background, orientation, screen }} />
+        <LayoutPreview {...{ zones, background, ...size, screen }} />
         {screen !== orientation && (
           <p>
             Deze indeling is {ORIENTATION_LABELS[orientation]}. Op dit scherm blijven er zwarte
@@ -205,14 +289,16 @@ export function LayoutEditor({ layout, path, onChange }: Props) {
 interface CanvasProps {
   zones: Zone[];
   background: string;
-  orientation: Orientation;
+  size: Size;
   selected: number;
+  /** Whether this user may not move it. */
+  isFixed: (index: number) => boolean;
   onSelect: (index: number) => void;
   onPlace: (index: number, place: Partial<Place>) => void;
 }
 
 function EditableCanvas(props: CanvasProps) {
-  const { zones, background, orientation, selected, onSelect, onPlace } = props;
+  const { zones, background, size, selected, isFixed, onSelect, onPlace } = props;
   const canvas = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; place: Place; resize: boolean }>(null);
 
@@ -220,22 +306,22 @@ function EditableCanvas(props: CanvasProps) {
     const place = zones[index];
     if (!place || event.button !== 0) return;
     event.stopPropagation();
-    event.currentTarget.setPointerCapture(event.pointerId);
     onSelect(index);
+    if (isFixed(index)) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { x: event.clientX, y: event.clientY, place, resize };
   };
   const continueDrag = (event: PointerEvent<HTMLElement>, index: number) => {
     if (!drag.current || !canvas.current) return;
     event.stopPropagation();
     const { x, y, place, resize } = drag.current;
-    const scale = CANVAS[orientation].width / canvas.current.clientWidth;
+    const scale = size.width / canvas.current.clientWidth;
     const snap = (value: number) => Math.round(value / STEP) * STEP;
     const [right, down] = [(event.clientX - x) * scale, (event.clientY - y) * scale];
     if (resize) {
-      const { width, height } = CANVAS[orientation];
       onPlace(index, {
-        width: Math.min(snap(place.width + right), width - place.x),
-        height: Math.min(snap(place.height + down), height - place.y),
+        width: Math.min(snap(place.width + right), size.width - place.x),
+        height: Math.min(snap(place.height + down), size.height - place.y),
       });
     } else onPlace(index, { x: snap(place.x + right), y: snap(place.y + down) });
   };
@@ -249,12 +335,13 @@ function EditableCanvas(props: CanvasProps) {
     ];
     if (!place || !step) return;
     event.preventDefault();
+    if (isFixed(index)) return;
     const [right = 0, down = 0] = step;
     onPlace(index, { x: place.x + right * STEP, y: place.y + down * STEP });
   };
 
   return (
-    <div className={`screen ${orientation}`}>
+    <div className="screen" style={frameOf(size)}>
       <div ref={canvas} className="canvas editable" style={{ background }}>
         {zones.map((zone, index) => (
           <div
@@ -262,9 +349,10 @@ function EditableCanvas(props: CanvasProps) {
             className="zone"
             role="button"
             tabIndex={0}
-            aria-label={`Zone ${zone.name}`}
+            aria-label={`${kindOf(zone)} ${zone.name}`}
             aria-pressed={index === selected}
-            style={placeOf(zone, orientation)}
+            data-fixed={isFixed(index) || undefined}
+            style={placeOf(zone, size)}
             onFocus={() => onSelect(index)}
             onKeyDown={(event) => press(event, index)}
             onPointerDown={(event) => begin(event, index, false)}
@@ -273,7 +361,7 @@ function EditableCanvas(props: CanvasProps) {
             onPointerCancel={end}
           >
             <ZoneView zone={zone} />
-            {index === selected && (
+            {index === selected && !isFixed(index) && (
               <span
                 className="handle"
                 onPointerDown={(event) => begin(event, index, true)}
@@ -298,33 +386,130 @@ const PLACE_LABELS: [keyof Place, string][] = [
 
 interface FieldsProps {
   zone: Zone;
+  brand: Brand;
   index: number;
   count: number;
+  /** What this user may not change. */
+  lock: Lock;
+  mayLock: boolean;
   onChange: (changes: Partial<Zone>) => void;
   onReorder: (to: number) => void;
+  onCopy: (() => void) | undefined;
   onRemove: () => void;
 }
 
-function ZoneFields({ zone, index, count, onChange, onReorder, onRemove }: FieldsProps) {
+function ZoneFields(props: FieldsProps) {
+  const { zone, brand, index, count, lock, mayLock } = props;
+  const { onChange, onReorder, onCopy, onRemove } = props;
+  const { content } = zone;
+  const isFixed = lock !== 'none';
+  return (
+    <>
+      {isFixed && (
+        <p role="note">
+          {lock === 'all'
+            ? 'Een beheerder heeft dit onderdeel vergrendeld.'
+            : 'Een beheerder heeft de plaats en het uitzicht vergrendeld. De inhoud kun je wel aanpassen.'}
+        </p>
+      )}
+      <label>
+        {isElement(content) ? 'Naam van het onderdeel' : 'Naam van de zone'}
+        <input
+          value={zone.name}
+          maxLength={120}
+          disabled={isFixed}
+          onChange={({ target }) => onChange({ name: target.value })}
+        />
+      </label>
+      {content?.type === 'text' ? (
+        <TextFields
+          text={content}
+          brand={brand}
+          locked={{ look: isFixed, words: lock === 'all' }}
+          onChange={(text) => onChange({ content: text })}
+        />
+      ) : content?.type === 'shape' ? (
+        <ShapeFields
+          shape={content}
+          colors={brand.colors}
+          locked={isFixed}
+          onChange={(shape) => onChange({ content: shape })}
+        />
+      ) : (
+        <ContentFields zone={zone} lock={lock} onChange={onChange} />
+      )}
+      <div className="columns even">
+        {PLACE_LABELS.map(([side, label]) => (
+          <label key={side}>
+            {label}
+            <NumberInput
+              min={0}
+              value={zone[side]}
+              disabled={isFixed}
+              onChange={(value) => onChange({ [side]: value })}
+            />
+          </label>
+        ))}
+      </div>
+      {mayLock && (
+        <label>
+          Wat mogen redacteurs hieraan wijzigen
+          <select
+            value={zone.lock}
+            onChange={({ target }) => onChange({ lock: lockSchema.parse(target.value) })}
+          >
+            {lockSchema.options.map((value) => (
+              <option key={value} value={value}>
+                {LOCK_LABELS[value]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <div className="actions">
+        <button
+          type="button"
+          className="secondary"
+          disabled={isFixed || index === count - 1}
+          onClick={() => onReorder(index + 1)}
+        >
+          Naar voren
+        </button>
+        <button
+          type="button"
+          className="secondary"
+          disabled={isFixed || index === 0}
+          onClick={() => onReorder(index - 1)}
+        >
+          Naar achteren
+        </button>
+        {onCopy && (
+          <button type="button" className="secondary" onClick={onCopy}>
+            Kopiëren
+          </button>
+        )}
+        <button type="button" className="danger" disabled={isFixed} onClick={onRemove}>
+          {isElement(content) ? 'Onderdeel verwijderen' : 'Zone verwijderen'}
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** What is in a zone: media, a playlist or an app. */
+function ContentFields({ zone, lock, onChange }: Pick<FieldsProps, 'zone' | 'lock' | 'onChange'>) {
   const { tenant } = useTenant();
   const { content } = zone;
   // The kind that was chosen, while the content itself still has to be chosen.
-  const [kind, setKind] = useState(content?.type ?? '');
+  const [kind, setKind] = useState<string>(content?.type ?? '');
   const [choosing, setChoosing] = useState(content?.type !== 'media');
   const playlists = useResource(
     useCallback(() => fetchAll('/playlists', playlistPages, tenant.id), [tenant.id]),
   );
   const apps = useResource(useCallback(() => fetchAll('/apps', appPages, tenant.id), [tenant.id]));
+  if (lock === 'all') return null;
   return (
     <>
-      <label>
-        Naam van de zone
-        <input
-          value={zone.name}
-          maxLength={120}
-          onChange={({ target }) => onChange({ name: target.value })}
-        />
-      </label>
       <label>
         Inhoud
         <select
@@ -388,7 +573,7 @@ function ZoneFields({ zone, index, count, onChange, onReorder, onRemove }: Field
             </button>
           </div>
         ))}
-      {kind !== 'app' && (
+      {kind !== 'app' && lock === 'none' && (
         <label>
           Als de verhouding niet past
           <select
@@ -400,57 +585,7 @@ function ZoneFields({ zone, index, count, onChange, onReorder, onRemove }: Field
           </select>
         </label>
       )}
-      <div className="columns even">
-        {PLACE_LABELS.map(([side, label]) => (
-          <label key={side}>
-            {label}
-            <PixelInput value={zone[side]} onChange={(value) => onChange({ [side]: value })} />
-          </label>
-        ))}
-      </div>
-      <div className="actions">
-        <button
-          type="button"
-          className="secondary"
-          disabled={index === count - 1}
-          onClick={() => onReorder(index + 1)}
-        >
-          Naar voren
-        </button>
-        <button
-          type="button"
-          className="secondary"
-          disabled={index === 0}
-          onClick={() => onReorder(index - 1)}
-        >
-          Naar achteren
-        </button>
-        <button type="button" className="danger" onClick={onRemove}>
-          Zone verwijderen
-        </button>
-      </div>
     </>
-  );
-}
-
-/** Takes over a number only when somebody has finished typing it, because it is then corrected. */
-function PixelInput({ value, onChange }: { value: number; onChange: (value: number) => void }) {
-  const [typed, setTyped] = useState<string>();
-  const finish = () => {
-    if (typed !== undefined && typed !== '') onChange(Number(typed));
-    setTyped(undefined);
-  };
-  return (
-    <input
-      type="number"
-      min={0}
-      value={typed ?? value}
-      onChange={({ target }) => setTyped(target.value)}
-      onBlur={finish}
-      onKeyDown={({ key }) => {
-        if (key === 'Enter') finish();
-      }}
-    />
   );
 }
 

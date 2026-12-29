@@ -132,7 +132,7 @@ describe('published versions', () => {
   });
 
   it.each(['playlist', 'layout'])('of a %s cannot be changed or deleted', async (kind) => {
-    const extra = kind === 'layout' ? { column: ', orientation', value: `, 'portrait'` } : null;
+    const extra = kind === 'layout' ? { column: ', width, height', value: ', 1080, 1920' } : null;
     await pool.query(
       `INSERT INTO ${kind}s (tenant_id, name${extra?.column ?? ''})
        SELECT id, 'P'${extra?.value ?? ''} FROM tenants`,
@@ -197,7 +197,7 @@ describe('advertisements', () => {
         SELECT p.tenant_id, p.id, 0, r.id FROM playlists p, ad_placements r;
       INSERT INTO playlist_items (tenant_id, playlist_id, position, media_id)
         SELECT p.tenant_id, p.id, 1, m.id FROM playlists p, media_assets m;
-      INSERT INTO layouts (tenant_id, name, orientation) SELECT id, 'I', 'portrait' FROM tenants;
+      INSERT INTO layouts (tenant_id, name, width, height) SELECT id, 'I', 1080, 1920 FROM tenants;
       INSERT INTO layout_zones (tenant_id, layout_id, position, name, x, y, width, height, fit,
           media_id)
         SELECT l.tenant_id, l.id, 0, 'Z', 0, 0, 100, 100, 'cover', m.id
@@ -382,7 +382,7 @@ describe('the migration to smarter playback', () => {
       await client.query(`
         INSERT INTO playlists (tenant_id, name)
           SELECT id, unnest(ARRAY['Outer', 'Inner']) FROM tenants;
-        INSERT INTO layouts (tenant_id, name, orientation) SELECT id, 'I', 'portrait' FROM tenants;
+        INSERT INTO layouts (tenant_id, name, width, height) SELECT id, 'I', 1080, 1920 FROM tenants;
         INSERT INTO playlist_items (tenant_id, playlist_id, position, child_playlist_id)
           SELECT o.tenant_id, o.id, 0, l.id FROM playlists o, playlists l
           WHERE o.name = 'Outer' AND l.name = 'Inner';
@@ -391,6 +391,71 @@ describe('the migration to smarter playback', () => {
       await change(`DELETE FROM playlists WHERE name = 'Inner'`, 'child_playlist_id_fkey');
       await client.query('DELETE FROM tenants');
       expect((await client.query('SELECT 1 FROM playlist_items')).rowCount).toBe(0);
+    } finally {
+      await client.end();
+      await old.drop();
+    }
+  });
+});
+
+describe('the migration to designs', () => {
+  it('keeps the size of layouts, and refuses what cannot be', async () => {
+    const old = await createTemporaryDatabase();
+    const client = new pg.Client({ connectionString: old.url });
+    await client.connect();
+    try {
+      const directory = new URL('../migrations/', import.meta.url);
+      const names = (await readdir(directory)).filter((name) => /^\d/.test(name)).sort();
+      const run = async (name: string) =>
+        client.query(await readFile(new URL(`${name}/migration.sql`, directory), 'utf8'));
+      const last = names.findIndex((name) => name.endsWith('_design'));
+      for (const name of names.slice(0, last)) await run(name);
+      await client.query(`
+        INSERT INTO tenants (name, slug) VALUES ('A', 'a');
+        INSERT INTO media_assets (id, tenant_id, name, mime_type, size_bytes)
+          SELECT gen_random_uuid(), id, 'M', 'image/png', 1 FROM tenants;
+        INSERT INTO layouts (tenant_id, name, orientation)
+          SELECT id, kind, kind FROM tenants, (VALUES ('landscape'), ('portrait')) AS k (kind);
+        INSERT INTO layout_zones (tenant_id, layout_id, position, name, x, y, width, height, fit,
+            media_id)
+          SELECT l.tenant_id, l.id, 0, 'Z', 0, 0, 100, 100, 'cover', m.id
+          FROM layouts l, media_assets m`);
+      for (const name of names.slice(last)) await run(name);
+
+      const { rows } = await client.query(
+        `SELECT l.name, l.width, l.height, l.is_template, z.lock
+         FROM layouts l JOIN layout_zones z ON z.layout_id = l.id ORDER BY l.name`,
+      );
+      expect(rows).toEqual([
+        { name: 'landscape', width: 1920, height: 1080, is_template: false, lock: 'none' },
+        { name: 'portrait', width: 1080, height: 1920, is_template: false, lock: 'none' },
+      ]);
+      const change = async (sql: string, problem: string) =>
+        expect(client.query(sql)).rejects.toThrow(problem);
+      await change(`UPDATE layout_zones SET element = '{}'`, 'layout_zones_content_check');
+      await change(`UPDATE layout_zones SET lock = 'x'`, 'layout_zones_lock_check');
+      await change(`UPDATE layouts SET width = 9999`, 'layouts_size_check');
+      await change(
+        `UPDATE media_assets SET mime_type = 'application/pdf', status = 'ready', sha256 = 'x',
+           width = 1, height = 1`,
+        'media_assets_ready_type_check',
+      );
+
+      // Two folders on the same level cannot have the same name, but in another folder they can.
+      const folder = `INSERT INTO media_folders (tenant_id, name) SELECT id, 'Zomer' FROM tenants`;
+      await client.query(folder);
+      await change(folder.replace('Zomer', 'zomer'), 'media_folders_name_key');
+      await client.query(`
+        INSERT INTO media_folders (tenant_id, name, parent_id)
+          SELECT tenant_id, name, id FROM media_folders;
+        UPDATE media_assets SET folder_id = (SELECT id FROM media_folders WHERE parent_id IS NULL);
+        INSERT INTO brands (tenant_id, colors, logo_id, heading_font, body_font)
+          SELECT tenant_id, '{#112233}', id, 'inter', 'inter' FROM media_assets`);
+      await change('DELETE FROM media_folders', 'media_assets_tenant_id_folder_id_fkey');
+      await client.query('DELETE FROM tenants');
+      for (const table of ['media_folders', 'brands', 'media_assets']) {
+        expect((await client.query(`SELECT 1 FROM ${table}`)).rowCount).toBe(0);
+      }
     } finally {
       await client.end();
       await old.drop();

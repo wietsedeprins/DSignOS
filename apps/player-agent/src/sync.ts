@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
-import type { MediaSnapshot, PlayerProblem } from '@dsignos/contracts';
-import { assetsOf, type ManifestReply, openManifest } from '@dsignos/player-protocol';
+import type { PlayerProblem } from '@dsignos/contracts';
+import { type Asset, assetsOf, type ManifestReply, openManifest } from '@dsignos/player-protocol';
 import type { Api } from './api.js';
 import type { Cache } from './cache.js';
 import { log, reasonOf } from './log.js';
@@ -24,7 +24,7 @@ const KEEP_UNUSED = 8 * DAY;
 interface Target {
   stored: StoredManifest;
   program: Program;
-  assets: MediaSnapshot[];
+  assets: Asset[];
   downloads: Record<string, string>;
   stop: AbortController;
   running: Promise<void> | null;
@@ -100,7 +100,7 @@ export class Sync extends EventEmitter<{ change: [] }> {
   }
 
   /** The screen could not show this file. Finds out whether the copy on this device is damaged. */
-  async recheck(asset: MediaSnapshot): Promise<void> {
+  async recheck(asset: Asset): Promise<void> {
     if (await this.cache.recheck(asset)) return;
     log(`Removed a damaged file: ${asset.sha256.slice(0, 12)}`);
     this.incomplete = true;
@@ -186,7 +186,7 @@ export class Sync extends EventEmitter<{ change: [] }> {
     await this.evict().catch((error: unknown) => log(`Cleaning up failed: ${reasonOf(error)}`));
   }
 
-  private async downloadAll({ stop, ...target }: Target, missing: MediaSnapshot[]): Promise<void> {
+  private async downloadAll({ stop, ...target }: Target, missing: Asset[]): Promise<void> {
     const queue = [...missing];
     const failed: unknown[] = [];
     const work = async () => {
@@ -207,7 +207,7 @@ export class Sync extends EventEmitter<{ change: [] }> {
     if (failed.length > 0) throw failed[0];
   }
 
-  private async makeRoom(target: Target, missing: MediaSnapshot[]): Promise<void> {
+  private async makeRoom(target: Target, missing: Asset[]): Promise<void> {
     if (await this.cache.hasRoomFor(missing)) return;
     await this.evict({ target, keepUnusedFor: 0 });
     if (!(await this.cache.hasRoomFor(missing))) throw new DiskFull();

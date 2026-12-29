@@ -13,8 +13,9 @@ ENV NODE_ENV=production
 # Security fixes since the base image was made. Nothing here installs packages, so npm can go.
 RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn*
 WORKDIR /app
-# Reads videos. A separate program (GPL), not part of our code.
-RUN apk add --no-cache ffmpeg
+# Reads and converts videos, and draws the pages of a PDF. Separate programs (GPL), not part of our
+# code. The font is for documents and drawings that do not bring their own.
+RUN apk add --no-cache ffmpeg poppler-utils font-liberation
 COPY --from=build /out/package.json ./
 COPY --from=build /out/node_modules ./node_modules
 COPY --from=build /out/dist ./dist

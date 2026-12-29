@@ -1,7 +1,14 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { readdir } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import type { MediaMimeType } from '@dsignos/contracts';
+import path from 'node:path';
+import {
+  DEFAULT_STORAGE_GB,
+  GB,
+  MAX_DOCUMENT_PAGES,
+  type UploadMimeType,
+} from '@dsignos/contracts';
 import type { PrismaClient } from '@dsignos/database';
 import {
   mediaKey,
@@ -17,12 +24,15 @@ import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { DATABASE } from '../src/database.js';
 import { workerEnvSchema } from '../src/env.js';
+import { DOCUMENT_CONVERTER, type DocumentConverter } from '../src/media/document.js';
 import { MALWARE_SCANNER, type MalwareScanner } from '../src/media/malware-scanner.js';
 import { MediaMaintenance } from '../src/media/media-maintenance.js';
 import { MediaProcessor } from '../src/media/media-processor.js';
 import { WorkerModule } from '../src/worker.module.js';
-import { padded, picture, rotatedVideo, video } from './support/fixtures.js';
+import { lockedPdf, padded, pdf, picture, rotatedVideo, video } from './support/fixtures.js';
 
+const OFF = { CLAMD_URL: '', DOCUMENT_CONVERTER_URL: '' };
+const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
@@ -33,13 +43,14 @@ let queue: MediaQueue;
 let processor: MediaProcessor;
 let maintenance: MediaMaintenance;
 let scanner: MalwareScanner;
+let documents: DocumentConverter;
 let tenantId: string;
 
 beforeAll(async () => {
   for (const level of ['log', 'warn', 'error'] as const) {
     vi.spyOn(Logger.prototype, level).mockImplementation(() => undefined);
   }
-  const env = parseEnv(workerEnvSchema, { ...process.env, CLAMD_URL: '' });
+  const env = parseEnv(workerEnvSchema, { ...process.env, ...OFF });
   const module = await Test.createTestingModule({ imports: [WorkerModule.forRoot(env)] }).compile();
   app = module.createNestApplication();
   await app.init();
@@ -49,10 +60,12 @@ beforeAll(async () => {
   processor = app.get(MediaProcessor);
   maintenance = app.get(MediaMaintenance);
   scanner = app.get<MalwareScanner>(MALWARE_SCANNER);
+  documents = app.get<DocumentConverter>(DOCUMENT_CONVERTER);
   tenantId = await newTenant();
 });
 afterAll(async () => {
   await queue.queue.obliterate({ force: true });
+  await queue.conversions.obliterate({ force: true });
   await app.close();
 });
 
@@ -65,7 +78,7 @@ const find = ({ assetId }: MediaRef) =>
 /** What the API leaves behind after an upload, with the job still to be queued. */
 async function uploaded(
   bytes: Buffer,
-  claimed: MediaMimeType = 'image/png',
+  claimed: UploadMimeType = 'image/png',
   owner = tenantId,
 ): Promise<MediaRef> {
   const { id } = await db.mediaAsset.create({
@@ -82,11 +95,26 @@ async function uploaded(
   return ref;
 }
 
-async function processed(bytes: Buffer, claimed?: MediaMimeType, owner?: string) {
+async function processed(bytes: Buffer, claimed?: UploadMimeType, owner?: string) {
   const ref = await uploaded(bytes, claimed, owner);
   await processor.process(ref);
   return { ref, asset: await find(ref) };
 }
+
+/** Waits until the worker has converted it in its own queue. */
+async function converted(bytes: Buffer, claimed: UploadMimeType) {
+  const { ref } = await processed(bytes, claimed);
+  await vi.waitFor(async () => expect((await find(ref))?.status).not.toBe('processing'), {
+    timeout: 60_000,
+    interval: 200,
+  });
+  return { ref, asset: await find(ref) };
+}
+
+const contents = async (ref: MediaRef) => {
+  const response = await fetch(await storage.signDownload(mediaKey(ref, 'original')));
+  return Buffer.from(await response.arrayBuffer());
+};
 
 const stored = (ref: MediaRef) =>
   Promise.all(
@@ -175,11 +203,20 @@ describe('good files', () => {
 });
 
 describe('bad files', () => {
-  it.each<[string, string, () => Promise<Buffer> | Buffer, MediaMimeType]>([
+  it.each<[string, string, () => Promise<Buffer> | Buffer, UploadMimeType]>([
     ['a web page', 'unsupported_type', () => Buffer.from('<script>alert(1)</script>'), 'image/png'],
-    ['an SVG image', 'unsupported_type', () => Buffer.from('<svg xmlns="x"/>'), 'image/png'],
-    ['a GIF', 'unsupported_type', () => picture(9, 9).gif().toBuffer(), 'image/png'],
-    ['QuickTime', 'unsupported_type', () => video({ extension: 'mov' }), 'video/mp4'],
+    ['a drawing without a size', 'damaged', () => Buffer.from('<svg xmlns="x"/>'), 'image/png'],
+    ['a font that poses as a picture', 'unsupported_type', () => Buffer.from('wOF2'), 'image/png'],
+    ['a font with nothing in it', 'damaged', () => Buffer.from('wOF2'), 'font/woff2'],
+    ['a PDF with nothing in it', 'damaged', () => Buffer.from('%PDF-1.4'), 'application/pdf'],
+    ['a PDF with a password', 'document_locked', lockedPdf, 'application/pdf'],
+    [
+      'a PDF with too many pages',
+      'too_many_pages',
+      () => pdf(Array<string>(MAX_DOCUMENT_PAGES + 1).fill('X')),
+      'application/pdf',
+    ],
+    ['Word without a converter', 'documents_off', () => Buffer.from('PK\x03\x04'), DOCX],
     [
       'a web page behind the signature of a PNG',
       'damaged',
@@ -204,16 +241,12 @@ describe('bad files', () => {
       () => picture(8_200, 10).png().toBuffer(),
       'image/png',
     ],
-    ['a 4K video', 'video_dimensions', () => video({ size: '3840x2160', seconds: 1 }), 'video/mp4'],
-    ['100 frames per second', 'video_frame_rate', () => video({ rate: 100 }), 'video/mp4'],
-    ['another codec', 'video_codec', () => video({ codec: ['-c:v', 'mpeg4'] }), 'video/mp4'],
     [
-      'colours that a player cannot decode',
-      'video_codec',
-      () => video({ codec: ['-c:v', 'libx264', '-pix_fmt', 'yuv444p'] }),
+      'a video with a lie about its codec',
+      'damaged',
+      () => Buffer.from('\0\0\0\x18ftypisom'),
       'video/mp4',
     ],
-    ['another audio codec', 'video_codec', () => video({ audio: ['-c:a', 'ac3'] }), 'video/mp4'],
     [
       'an image that is too large and poses as a video',
       'too_large',
@@ -231,6 +264,162 @@ describe('bad files', () => {
     vi.spyOn(scanner, 'scan').mockResolvedValueOnce('infected');
     const { asset } = await processed(await picture().png().toBuffer());
     expect(asset).toMatchObject({ status: 'rejected', rejectionReason: 'malware' });
+  });
+});
+
+describe('converting', () => {
+  it.each<[string, () => Promise<Buffer>, UploadMimeType, object]>([
+    [
+      'a 4K video',
+      () => video({ size: '3840x2160', seconds: 1 }),
+      'video/mp4',
+      { width: 1920, height: 1080 },
+    ],
+    ['100 frames per second', () => video({ rate: 100 }), 'video/mp4', { width: 640 }],
+    ['another codec', () => video({ codec: ['-c:v', 'mpeg4'] }), 'video/mp4', { width: 640 }],
+    [
+      'colours that a player cannot decode',
+      () => video({ codec: ['-c:v', 'libx264', '-pix_fmt', 'yuv444p'] }),
+      'video/mp4',
+      { width: 640 },
+    ],
+    ['another audio codec', () => video({ audio: ['-c:a', 'ac3'] }), 'video/mp4', { width: 640 }],
+    ['QuickTime', () => video({ extension: 'mov' }), 'video/quicktime', { width: 640 }],
+    [
+      'WebM',
+      () => video({ extension: 'webm', codec: ['-c:v', 'libvpx'], audio: ['-c:a', 'libvorbis'] }),
+      'video/webm',
+      { width: 640 },
+    ],
+    [
+      'an odd size',
+      () => video({ size: '641x361', extension: 'mkv', codec: ['-c:v', 'ffv1'] }),
+      'video/x-matroska',
+      { width: 640, height: 360 },
+    ],
+    [
+      'Windows Media',
+      () => video({ extension: 'wmv', codec: ['-c:v', 'wmv2'], audio: ['-c:a', 'wmav2'] }),
+      'video/x-ms-wmv',
+      { width: 640 },
+    ],
+  ])('makes %s playable', async (_name, make, claimed, size) => {
+    const { asset } = await converted(await make(), claimed);
+    expect(asset).toMatchObject({
+      ...{ status: 'ready', mimeType: 'video/mp4', convertedFrom: claimed },
+      ...size,
+    });
+    expect(asset?.durationMs).toBeGreaterThan(900);
+    expect(asset?.durationMs).toBeLessThan(2_300);
+  });
+
+  it('keeps a phone video upright', async () => {
+    const bytes = await rotatedVideo(['-c:v', 'mpeg4']);
+    const { asset } = await converted(bytes, 'video/mp4');
+    expect(asset).toMatchObject({ status: 'ready', width: 360, height: 640 });
+  });
+
+  it('makes a video of a GIF that moves, and an image of one that does not', async () => {
+    const still = await processed(await picture(90, 90).gif().toBuffer(), 'image/gif');
+    expect(still.asset).toMatchObject({ status: 'ready', mimeType: 'image/webp', width: 90 });
+    const moving = await converted(
+      await video({ extension: 'gif', size: '120x80', rate: 5, codec: [], audio: ['-an'] }),
+      'image/gif',
+    );
+    expect(moving.asset).toMatchObject({ status: 'ready', mimeType: 'video/mp4', width: 120 });
+  });
+
+  it.each<[string, () => Promise<Buffer>, UploadMimeType]>([
+    ['TIFF', () => picture().tiff().toBuffer(), 'image/tiff'],
+    ['AVIF', () => picture().avif().toBuffer(), 'image/avif'],
+  ])('makes an image of %s', async (_name, make, claimed) => {
+    const { asset } = await processed(await make(), claimed);
+    expect(asset).toMatchObject({
+      ...{ status: 'ready', mimeType: 'image/webp', convertedFrom: claimed },
+      ...{ width: 640, height: 360 },
+    });
+  });
+
+  it('draws a small logo sharply, without the files that it asks for', async () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+      width="100" height="50"><rect width="50" height="50" fill="#ff0000"/>
+      <image xlink:href="/etc/hostname" width="50" height="50"/>
+      <!-- ${Math.random()} --></svg>`;
+    const { ref, asset } = await processed(Buffer.from(svg), 'image/svg+xml');
+    expect(asset).toMatchObject({ status: 'ready', mimeType: 'image/webp', width: 2048 });
+    const { channels } = await sharp(await contents(ref)).stats();
+    // The left half is there, and the right half stayed transparent.
+    expect(channels[3]?.mean).toBeCloseTo(127.5, 0);
+  });
+
+  it('makes an image of every page, in a folder', async () => {
+    const owner = await newTenant();
+    const parent = await db.mediaFolder.create({ data: { tenantId: owner, name: 'Zaal' } });
+    const place = async (ref: MediaRef) => {
+      await db.mediaAsset.update({ where: { id: ref.assetId }, data: { folderId: parent.id } });
+      await processor.process(ref);
+    };
+    // Two pages are the same, and somebody uploads the document again.
+    const bytes = pdf(['Soep', 'Vis', 'Vis']);
+    const refs = [
+      await uploaded(bytes, 'application/pdf', owner),
+      await uploaded(bytes, 'application/pdf', owner),
+    ];
+    for (const ref of refs) await place(ref);
+    const folders = await db.mediaFolder.findMany({
+      where: { tenantId: owner, parentId: parent.id },
+      include: { media: { include: { files: true }, orderBy: { id: 'desc' } } },
+      orderBy: { name: 'asc' },
+    });
+    expect(folders.map(({ name }) => name)).toEqual(['Test', 'Test (2)']);
+    expect(folders[0]?.media).toMatchObject(
+      ['Test 1', 'Test 2', 'Test 3'].map((name) => ({
+        ...{ name, status: 'ready', mimeType: 'image/webp', convertedFrom: 'application/pdf' },
+        ...{ width: 1920, height: 1080 },
+      })),
+    );
+    expect(folders[0]?.media[0]?.id).toBe(refs[0]?.assetId);
+    const page = await sharp(await contents(refs[0] as MediaRef)).stats();
+    expect(page.channels[0]?.min).toBeLessThan(30);
+  });
+
+  it('asks the converter for Office files', async () => {
+    const toPdf = vi.spyOn(documents, 'toPdf').mockImplementationOnce(async (_file, _type, out) => {
+      await writeFile(out, pdf(['Kaart']));
+    });
+    const { asset } = await processed(Buffer.from(`PK\x03\x04${Math.random()}`), DOCX);
+    expect(toPdf).toHaveBeenCalledOnce();
+    expect(asset).toMatchObject({
+      ...{ status: 'ready', name: 'Test', folderId: null },
+      ...{ mimeType: 'image/webp', convertedFrom: DOCX },
+    });
+  });
+
+  it('refuses what no longer fits in the storage', async () => {
+    const owner = await newTenant();
+    await db.mediaAsset.create({
+      data: {
+        ...{ tenantId: owner, name: 'Vol', mimeType: 'video/mp4', status: 'failed' },
+        sizeBytes: BigInt(DEFAULT_STORAGE_GB) * BigInt(GB) - 2_000n,
+      },
+    });
+    const { ref, asset } = await processed(pdf(['Soep', 'Vis']), 'application/pdf', owner);
+    expect(asset).toMatchObject({ status: 'rejected', rejectionReason: 'storage_full' });
+    expect(await db.mediaAsset.count({ where: { tenantId: owner } })).toBe(2);
+    expect(await stored(ref)).toEqual([false, false, false]);
+  });
+});
+
+describe('fonts', () => {
+  it('are kept as they are', async () => {
+    const directory = path.dirname(
+      createRequire(import.meta.url).resolve('@fontsource/inter/package.json'),
+    );
+    const bytes = await readFile(path.join(directory, 'files/inter-latin-400-normal.woff2'));
+    const { ref, asset } = await processed(bytes, 'font/woff2');
+    expect(asset).toMatchObject({ status: 'ready', mimeType: 'font/woff2', width: 0 });
+    expect(asset?.files.map(({ kind }) => kind)).toEqual(['original']);
+    expect((await contents(ref)).equals(bytes)).toBe(true);
   });
 });
 

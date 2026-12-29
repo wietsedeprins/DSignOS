@@ -19,6 +19,15 @@ export async function storageLimit(db: Database, tenantId: string, month: string
   return (subscription?.plan.storageGb ?? DEFAULT_STORAGE_GB) * GB;
 }
 
+/** What a customer has in storage. Deleted files are about to go, so those do not count. */
+export async function usedStorage(db: Database, tenantId: string): Promise<number> {
+  const { _sum } = await db.mediaAsset.aggregate({
+    where: { tenantId, status: { not: 'deleted' } },
+    _sum: { sizeBytes: true },
+  });
+  return Number(_sum.sizeBytes ?? 0);
+}
+
 /** Makes changes to the contracts and invoices of one customer wait for each other. */
 export async function lockTenant(tx: Database, tenantId: string): Promise<boolean> {
   const rows = await tx.$queryRaw<unknown[]>`

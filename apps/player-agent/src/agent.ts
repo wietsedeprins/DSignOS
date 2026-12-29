@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { MediaSnapshot, PlaybackEvent, PlayerProblem, Telemetry } from '@dsignos/contracts';
-import { assetsOf, type Pulse, type ScreenState } from '@dsignos/player-protocol';
+import type { PlaybackEvent, PlayerProblem, Telemetry } from '@dsignos/contracts';
+import { type Asset, assetsOf, type Pulse, type ScreenState } from '@dsignos/player-protocol';
 import { Ads } from './ads.js';
 import { Api } from './api.js';
 import { Cache } from './cache.js';
@@ -39,7 +39,7 @@ export class Agent {
   private refreshes = 0;
   private pulse: (Pulse & { at: number }) | null = null;
   private shown: Program | null = null;
-  private files = new Map<string, MediaSnapshot>();
+  private files = new Map<string, Asset>();
   private readonly rechecked = new Map<string, number>();
   private mediaFailedAt = -Infinity;
   private round: NodeJS.Timeout | undefined;
@@ -183,7 +183,7 @@ export class Agent {
     return performance.now() - (this.pulse?.at ?? this.startedAt) > SILENT_AFTER;
   }
 
-  private assets(): Map<string, MediaSnapshot> {
+  private assets(): Map<string, Asset> {
     const { program } = this.sync;
     if (this.shown !== program) {
       // The page still plays the old content until the new is ready to be shown.

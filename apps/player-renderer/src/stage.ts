@@ -5,13 +5,14 @@ import type {
   AdRequest,
   ScreenAppItem,
   ScreenCanvas,
+  ScreenElementItem,
   ScreenItem,
   ScreenLayoutItem,
   ScreenState,
   ScreenZone,
 } from '@dsignos/player-protocol';
 import { isRunning, toLocal } from '@dsignos/scheduling';
-import { type Medium, prepare, prepareApp, type Problem, sleep } from './media';
+import { type Medium, prepare, prepareApp, prepareElement, type Problem, sleep } from './media';
 import { Sequence, type Slot } from './sequence';
 
 /** New content takes over when it is ready, but does not wait longer than this. */
@@ -46,7 +47,7 @@ export interface StageHost {
 /** Something that has its turn, loading or loaded. */
 interface Loaded {
   slot: Slot;
-  item: ScreenItem | ScreenAppItem | ScreenLayoutItem;
+  item: ScreenItem | ScreenAppItem | ScreenElementItem | ScreenLayoutItem;
   medium: Medium;
   offer: AdOffer | null;
 }
@@ -318,6 +319,7 @@ class ZonePlayer {
 
   private prepare(item: Loaded['item']): Medium {
     if (item.kind === 'app') return prepareApp(item, () => this.momentOf(item));
+    if (item.kind === 'element') return prepareElement(item);
     if (item.kind === 'layout') return this.prepareLayout(item);
     return prepare(item, this.zone.fit, this.zone.muted);
   }
@@ -389,14 +391,14 @@ class ZonePlayer {
     return item.kind !== 'layout' || this.setting.layouts;
   }
 
-  /** Only files are in the playback log. An app shows something else every time. */
+  /** Only pictures and videos are in the playback log. An app shows something else every time. */
   private report(
     { item, offer }: Loaded,
     startedAt: number,
     result: PlaybackEvent['result'],
     errorCode: string | null,
   ): void {
-    if (item.kind === 'app' || item.kind === 'layout') return;
+    if (!('mediaId' in item)) return;
     const { host, playing } = this.setting;
     const { type: contentType, id: contentId } = playing.content;
     host.report({

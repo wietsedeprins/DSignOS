@@ -130,7 +130,7 @@ describe('uploading', () => {
   });
 
   it.each([
-    ['an unknown type', { mimeType: 'image/svg+xml' }],
+    ['an unknown type', { mimeType: 'image/heic' }],
     ['an image over 25 MB', { sizeBytes: 25 * 1024 * 1024 + 1 }],
     ['a video over 1 GB', { mimeType: 'video/mp4', sizeBytes: 1024 ** 3 + 1 }],
     ['an empty file', { sizeBytes: 0 }],

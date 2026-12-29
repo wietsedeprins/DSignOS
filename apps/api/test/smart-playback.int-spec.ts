@@ -50,7 +50,7 @@ const ZONE = { name: 'Zone', x: 0, y: 0, width: 960, height: 1080, fit: 'cover' 
 
 async function newLayout(client: Client, contents: object[]): Promise<string> {
   const { id } = await bodyOf<Layout>(
-    client.post('/layouts', { name: 'Half', orientation: 'landscape' }).expect(201),
+    client.post('/layouts', { name: 'Half', width: 1920, height: 1080 }).expect(201),
   );
   const zones = contents.map((content) => ({ ...ZONE, content }));
   await client.patch(`/layouts/${id}`, { zones }).expect(200);

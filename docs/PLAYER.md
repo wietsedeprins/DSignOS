@@ -74,6 +74,13 @@ The page draws the apps itself, with `packages/app-views`. Their settings are in
 - A menu gets all its products with their normal prices, and the promotions. The page works out which promotion runs now, so a happy hour also starts without a connection. The products do not expire.
 - A clock follows the time of the server, in the time zone of the screen or in its own.
 
+## Designs
+A layout can hold texts and shapes, which the page draws itself with `packages/app-views` (ADR-067). They are not files, so they are not in the playback log.
+
+- Eight fonts are part of the page. An uploaded font is downloaded with the other files, checked, and kept for offline use.
+- A text waits for its font, but not forever: without it, the text is shown in a usual letter.
+- A canvas with another shape than the screen is shown as large as possible, with black next to it.
+
 ## Playback events
 One event per item that was on the screen: event id, manifest version, playlist or layout, media, start, end, outcome (`completed`, `interrupted` or `failed`) and an error code. The queue keeps the newest 300,000 events, which is over a month of ten-second images. The event says what the browser played. It does not say whether the television was on.
 
@@ -144,6 +151,7 @@ Pass: `NRestarts` only goes up through what you did, memory after the first hour
 
 ## Known limits
 - Apps need software 0.9. Older players skip them, and leave their zone in a layout empty. A menu needs 0.10.
+- Texts and shapes in a layout need 0.12. Older players leave them out and show the rest.
 - Items with conditions, nested playlists and layouts, tags, shuffle and transitions need 0.11. Older players skip those items, or play in the normal order without a transition. Takeovers and monthly or yearly schedules work on all of them.
 - Without a connection, a menu shows the prices and sold out dishes of the last contact.
 - Apps are not in the playback log and not in reports.

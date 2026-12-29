@@ -6,9 +6,11 @@ import type { MediaRef } from './media-storage.js';
 import { INFRASTRUCTURE_ENV, REDIS } from './tokens.js';
 
 export const MEDIA_QUEUE = 'media';
+/** For what takes minutes, such as another codec for a video, so that nothing else waits for it. */
+export const CONVERSION_QUEUE = 'media-conversion';
 
 /**
- * `process` checks an upload, `purge` removes the files of deleted media, and `maintain` repairs
+ * `process` checks an upload, and converts it when it is in the other queue. `purge` removes the files of deleted media, and `maintain` repairs
  * what went missing. Every job but the last names the tenant, and the worker looks the media up
  * within that tenant again.
  */
@@ -28,25 +30,38 @@ export const MEDIA_JOB_OPTIONS: DefaultJobOptions = {
 @Injectable()
 export class MediaQueue implements OnModuleDestroy {
   readonly queue: Queue<MediaRef, void, MediaJobName>;
+  readonly conversions: Queue<MediaRef, void, MediaJobName>;
 
   constructor(
     @Inject(INFRASTRUCTURE_ENV) env: Pick<InfrastructureEnv, 'QUEUE_PREFIX'>,
     @Inject(REDIS) private readonly redis: Redis,
   ) {
     const logger = new Logger(MediaQueue.name);
-    this.queue = new Queue(MEDIA_QUEUE, {
-      connection: redis,
-      prefix: env.QUEUE_PREFIX,
-      defaultJobOptions: MEDIA_JOB_OPTIONS,
-    });
-    this.queue.on('error', (error) => logger.debug(`Queue: ${error.message}`));
+    const open = (name: string) => {
+      const queue = new Queue<MediaRef, void, MediaJobName>(name, {
+        connection: redis,
+        prefix: env.QUEUE_PREFIX,
+        defaultJobOptions: MEDIA_JOB_OPTIONS,
+      });
+      queue.on('error', (error) => logger.debug(`Queue: ${error.message}`));
+      return queue;
+    };
+    [this.queue, this.conversions] = [open(MEDIA_QUEUE), open(CONVERSION_QUEUE)];
   }
 
   /** Replaces the remains of an earlier job that failed. Does nothing while one still runs. */
   async process({ tenantId, assetId }: MediaRef): Promise<void> {
     this.requireRedis();
     await this.queue.remove(assetId);
+    await this.conversions.remove(assetId);
     await this.queue.add('process', { tenantId, assetId }, { jobId: assetId });
+  }
+
+  /** From the worker, once it knows that this will take long. */
+  async convert({ tenantId, assetId }: MediaRef): Promise<void> {
+    this.requireRedis();
+    await this.conversions.remove(assetId);
+    await this.conversions.add('process', { tenantId, assetId }, { jobId: assetId });
   }
 
   async purge({ tenantId, assetId }: MediaRef): Promise<void> {
@@ -58,14 +73,19 @@ export class MediaQueue implements OnModuleDestroy {
 
   /** What became of the job that processes this media, or null when there is none. */
   async stateOf(assetId: string): Promise<'open' | 'failed' | null> {
-    const state = await this.queue.getJobState(assetId);
-    if (state === 'unknown') return null;
-    return state === 'failed' ? 'failed' : 'open';
+    const states = [
+      await this.queue.getJobState(assetId),
+      // Afterwards, because a job goes from the first queue to the second.
+      await this.conversions.getJobState(assetId),
+    ].filter((state) => state !== 'unknown');
+    if (states.length === 0) return null;
+    return states.every((state) => state === 'failed') ? 'failed' : 'open';
   }
 
   async onModuleDestroy(): Promise<void> {
     // Without a connection there is nothing to close, and BullMQ would wait for one.
-    if (this.redis.status === 'ready') await this.queue.close();
+    if (this.redis.status !== 'ready') return;
+    await Promise.all([this.queue.close(), this.conversions.close()]);
   }
 
   /** The queue itself waits for the first connection, and a request must not wait along. */

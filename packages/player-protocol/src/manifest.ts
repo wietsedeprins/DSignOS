@@ -1,6 +1,7 @@
 import {
   appDataSchema,
   contentRefSchema,
+  type FontSnapshot,
   idSchema,
   layoutSnapshotSchema,
   type MediaSnapshot,
@@ -148,21 +149,25 @@ export const FEED_TYPES: readonly string[] = ['weather', 'agenda', 'menu'];
 export const feedAppsOf = ({ apps = {} }: Pick<ManifestContent, 'apps'>): string[] =>
   Object.keys(apps).filter((id) => FEED_TYPES.includes(apps[id]?.type ?? ''));
 
+/** A file that a player keeps: a picture, a video or a font. */
+export type Asset = MediaSnapshot | FontSnapshot;
+
 /** Every file that the manifest needs, once. */
 export function assetsOf({
   playlists,
   layouts,
   ads = [],
-}: Pick<ManifestContent, 'playlists' | 'layouts' | 'ads'>): MediaSnapshot[] {
+}: Pick<ManifestContent, 'playlists' | 'layouts' | 'ads'>): Asset[] {
   const inPlaylists = Object.values(playlists).flatMap(({ items, more = [] }) => [
     ...items,
     ...more.flatMap(({ content }) => (content.type === 'media' ? [content.media] : [])),
   ]);
-  const inLayouts = Object.values(layouts).flatMap(({ zones, limitedZones = [] }) => [
+  const inLayouts = Object.values(layouts).flatMap(({ zones, limitedZones = [], fonts = [] }) => [
     ...zones.flatMap(({ content }) => (content.type === 'media' ? [content.media] : [])),
     ...limitedZones.map(({ media }) => media),
+    ...fonts,
   ]);
   const inAds = ads.flatMap(({ creatives }) => creatives);
-  const all = [...inPlaylists, ...inLayouts, ...inAds];
+  const all: Asset[] = [...inPlaylists, ...inLayouts, ...inAds];
   return [...new Map(all.map((it) => [it.sha256, it])).values()];
 }

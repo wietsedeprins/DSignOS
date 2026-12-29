@@ -16,6 +16,13 @@ export const workerEnvSchema = infrastructureEnvSchema
       .or(z.email())
       .or(z.url({ protocol: /^https?$/ }))
       .optional(),
+    /**
+     * Gotenberg, which turns Word, Excel and PowerPoint into PDF. Without it, such files are refused.
+     */
+    DOCUMENT_CONVERTER_URL: z
+      .literal('')
+      .or(z.url({ protocol: /^https?$/ }))
+      .optional(),
     /** The ClamAV daemon that scans uploads. Without it, media is marked as not scanned. */
     CLAMD_URL: z
       .literal('')

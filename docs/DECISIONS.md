@@ -243,3 +243,33 @@ To a player it is a normal schedule with a priority that nobody can choose, so o
 ## ADR-066 — Every month and every year
 Decision: a schedule can repeat on a day of the month, on the first to fourth or the last of a weekday, or on a date of the year. In a month without a 31st, the last day counts; 29 February becomes the 28th. One occurrence can take 28 days in a month and 365 days in a year, so occurrences never overlap.
 Players only know once and every week. The API writes these occurrences out for 14 months, so older players follow them as well. A screen that has no connection for longer than that misses them.
+
+## ADR-067 — Texts and shapes are data, drawn by the player
+Decision: a part of a layout is a file, a playlist, an app, a text or a shape. Texts and shapes have settings from a fixed list that are checked against a schema, so a customer still brings no HTML (ADR-035, ADR-055). `packages/app-views` draws them for the player and for the editor, so the preview is what a screen shows. The size of the letters is in pixels of the canvas and does not adapt itself: somebody who designs decides that.
+A layout has a size of its own, from 320 to 7680 pixels, that cannot change later, because every part has a place in it. A screen shows it as large as possible, with black next to it when the shape differs.
+Layouts for older players keep their form. Texts and shapes are in a separate list, as in ADR-062, so a player of 0.11 shows the rest. This choice and the next six are made by Claude and await confirmation by the product owner.
+
+## ADR-068 — Templates and locks
+Decision: our own templates are code in the dashboard, with places for texts and pictures and the colors of the house style. Choosing one makes a normal layout, so a later version of a template changes nothing on a screen. A template of a customer is a layout that cannot be published or planned, only copied.
+A lock belongs to a part: `place` keeps its place and look but lets others change the text or picture, `all` keeps everything. The API compares what is saved with what was there, so a lock does not depend on the editor. Owners and administrators (`design:manage`) set locks and are not bound by them. Somebody else can still put a part of their own over a locked one.
+Emergency messages are templates too. One click makes and publishes the layout, and the form to send it opens with it. Sending stays a separate step.
+
+## ADR-069 — House style and fonts
+Decision: a customer has up to eight colors, a logo and two fonts. A layout takes these over when it is made. Changing the house style later does not change what is on the screens, because a published version never changes (ADR-029).
+Eight fonts come with the software (SIL Open Font License 1.1, from the `@fontsource` packages, which hold only files), so nothing is fetched from Google. An uploaded font is a file like any other: the worker checks it, and the player keeps it for offline use with a checksum. A damaged font can harm the program that reads it, so the worker checks its structure and it is served only to our own pages. The dashboard says to add only fonts with a licence for screens. Apps use their own letters and not these fonts.
+
+## ADR-070 — Converting instead of refusing
+Decision: this replaces the last part of ADR-023. A video that a player cannot play is converted to H.264 with AAC, at most 1080p and 60 fps, and pictures of other types become WebP. A file that is already good is left alone. The original is not kept, because nothing uses it and it costs space. Videos up to 8K and one hour are accepted. HEIC of iPhones is refused, because the codec has patents and our image library does not read it; browsers on an iPhone usually send a JPEG.
+Converting has its own queue and does one file at a time, so that checking small files goes on. An SVG is drawn from memory, without access to other files, and is never sent to a browser as SVG.
+
+## ADR-071 — Documents become images, and Office files are read elsewhere
+Decision: every page of a PDF becomes a picture, at most 50, in a folder with the name of the document. That way they work in playlists and layouts like all other files, also offline. A document does not change with the original: upload it again for that.
+Office files go through Gotenberg 8 (MIT) with LibreOffice (MPL-2.0) in a container of its own. Such files come from outside and LibreOffice is large, so the container has no secrets, no way to the internet or the database, no privileges and a limit of 1 GB. It stops LibreOffice when nobody needs it. PDF pages are drawn by `pdftoppm` of Poppler (GPL, a separate program) in the worker, with a time limit. The conversion looks slightly different from Microsoft Office when a font is missing.
+Alternatives: LibreOffice in the worker would stand next to the database, and an online service would see the files of customers.
+
+## ADR-072 — Folders besides labels
+Decision: a file is in one folder at most, and can have many labels. Folders go five deep, with at most 500 for a customer. A folder says nothing about access. Only an empty folder can be deleted, so nobody loses files with one click.
+
+## ADR-073 — Free photos from Pexels
+Decision: photos come from Pexels, which allows free commercial use and has a free key (checked on 2026-12-29: pexels.com/license and pexels.com/api/documentation). The API asks, so the key stays on the server and Pexels does not see which customer searches. The thumbnails do come from Pexels, so it sees the address of the browser. A chosen photo is copied to our own storage and goes through the same checks as an upload. The name of the photographer stays with it.
+Without `PEXELS_API_KEY`, the search says that it is off. All customers share 200 requests an hour, so each customer has a limit. Pexels can end this at any time; photos that were copied stay.

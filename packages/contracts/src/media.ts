@@ -5,29 +5,121 @@ import { saveWhenSchema, whenSchema } from './when.js';
 
 const MB = 1024 * 1024;
 
-/** The only files that are accepted. The worker checks the contents, not the name or the claim. */
+/** What screens show. Everything else is converted to one of these after it was uploaded. */
 export const mediaMimeTypeSchema = z.enum(['image/jpeg', 'image/png', 'image/webp', 'video/mp4']);
 export type MediaMimeType = z.infer<typeof mediaMimeTypeSchema>;
 
-export const mediaKindSchema = z.enum(['image', 'video']);
+export const fontMimeTypeSchema = z.enum(['font/woff2', 'font/woff', 'font/ttf', 'font/otf']);
+export type FontMimeType = z.infer<typeof fontMimeTypeSchema>;
+
+/** Every accepted file, by kind, with its usual extensions. The worker checks the contents. */
+const UPLOADS = {
+  image: {
+    'image/jpeg': ['jpg', 'jpeg'],
+    'image/png': ['png'],
+    'image/webp': ['webp'],
+    'image/gif': ['gif'],
+    'image/avif': ['avif'],
+    'image/tiff': ['tif', 'tiff'],
+    'image/svg+xml': ['svg'],
+  },
+  video: {
+    'video/mp4': ['mp4', 'm4v'],
+    'video/quicktime': ['mov'],
+    'video/webm': ['webm'],
+    'video/x-matroska': ['mkv'],
+    'video/x-msvideo': ['avi'],
+    'video/x-ms-wmv': ['wmv'],
+    'video/mpeg': ['mpg', 'mpeg'],
+  },
+  document: {
+    'application/pdf': ['pdf'],
+    'application/msword': ['doc'],
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['docx'],
+    'application/vnd.ms-excel': ['xls'],
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['xlsx'],
+    'application/vnd.ms-powerpoint': ['ppt', 'pps'],
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation': ['pptx'],
+    'application/vnd.openxmlformats-officedocument.presentationml.slideshow': ['ppsx'],
+    'application/vnd.oasis.opendocument.text': ['odt'],
+    'application/vnd.oasis.opendocument.spreadsheet': ['ods'],
+    'application/vnd.oasis.opendocument.presentation': ['odp'],
+  },
+  font: {
+    'font/woff2': ['woff2'],
+    'font/woff': ['woff'],
+    'font/ttf': ['ttf'],
+    'font/otf': ['otf'],
+  },
+} as const satisfies Record<string, Record<string, readonly string[]>>;
+
+/** A document exists only until it was converted: then every page is an image. */
+export const mediaKindSchema = z.enum(['image', 'video', 'document', 'font']);
 export type MediaKind = z.infer<typeof mediaKindSchema>;
 
-export const mediaKindOf = (type: MediaMimeType): MediaKind =>
-  type === 'video/mp4' ? 'video' : 'image';
+type TypesOf<Kind extends MediaKind> = keyof (typeof UPLOADS)[Kind];
+export type UploadMimeType = { [Kind in MediaKind]: TypesOf<Kind> }[MediaKind];
+
+const typesOf = <Kind extends MediaKind>(kind: Kind) =>
+  Object.keys(UPLOADS[kind]) as TypesOf<Kind>[];
+
+export const uploadMimeTypeSchema = z.enum([
+  ...typesOf('image'),
+  ...typesOf('video'),
+  ...typesOf('document'),
+  ...typesOf('font'),
+]);
+
+export const mediaKindOf = (type: UploadMimeType): MediaKind => {
+  const kind = mediaKindSchema.options.find((it) => type in UPLOADS[it]);
+  if (!kind) throw new Error('Unknown type of file');
+  return kind;
+};
+
+const EXTENSIONS = new Map<string, UploadMimeType>(
+  mediaKindSchema.options.flatMap((kind) =>
+    Object.entries<readonly string[]>(UPLOADS[kind]).flatMap(([type, extensions]) =>
+      [...extensions].map((it) => [it, type as UploadMimeType] as const),
+    ),
+  ),
+);
+
+/** By its name, because browsers do not know every type. */
+export const uploadTypeOf = (fileName: string): UploadMimeType | undefined =>
+  EXTENSIONS.get(/\.([^.]+)$/.exec(fileName)?.[1]?.toLowerCase() ?? '');
+
+/** The usual one, to save a file under. */
+export const extensionOf = (type: UploadMimeType): string =>
+  [...EXTENSIONS].find(([, it]) => it === type)?.[0] ?? '';
+
+/** For the `accept` attribute of a file input. */
+export const acceptOf = (kinds: readonly MediaKind[]): string =>
+  [...EXTENSIONS]
+    .filter(([, type]) => kinds.includes(mediaKindOf(type)))
+    .map(([extension]) => `.${extension}`)
+    .join(',');
 
 export const MAX_MEDIA_BYTES: Readonly<Record<MediaKind, number>> = {
   image: 25 * MB,
   video: 1024 * MB,
+  document: 50 * MB,
+  font: 5 * MB,
 };
+/** Each page becomes an image of its own. */
+export const MAX_DOCUMENT_PAGES = 50;
+export const MAX_FONTS = 20;
 export const MAX_IMAGE_SIDE = 8192;
 export const MAX_IMAGE_PIXELS = 50_000_000;
-/** What a Raspberry Pi 5 plays reliably in the MVP. Standing video may be 1080 x 1920. */
+/** What a Raspberry Pi 5 plays reliably. Other videos are converted to this. Standing video may be 1080 x 1920. */
 export const MAX_VIDEO = { longSide: 1920, shortSide: 1080, framesPerSecond: 60, seconds: 3600 };
+
+/** Larger pictures than this are not even converted: 8K. */
+export const MAX_SOURCE_VIDEO_PIXELS = 7680 * 4320;
 
 export const mediaStatusSchema = z.enum([
   /** The file is still on its way to storage. Left out of lists. */
   'uploading',
-  /** The worker is checking the file. */
+  /** The worker is checking the file, and converting it when that is needed. */
   'processing',
   'ready',
   /** The file cannot be used; `rejectionReason` says why. */
@@ -48,6 +140,13 @@ export const rejectionReasonSchema = z.enum([
   'video_too_long',
   'malware',
   'duplicate',
+  /** Too large for the storage of the customer, once it was converted. */
+  'storage_full',
+  'too_many_pages',
+  /** It needs a password. */
+  'document_locked',
+  /** This server cannot convert Office files. */
+  'documents_off',
 ]);
 export type RejectionReason = z.infer<typeof rejectionReasonSchema>;
 
@@ -61,14 +160,23 @@ export const saveTagsSchema = z
   .max(20)
   .transform((tags) => [...new Set(tags)].sort());
 
+export const creditSchema = z.object({
+  /** The photographer. */
+  name: z.string(),
+  /** The page of the photo. */
+  url: z.url({ protocol: /^https$/ }),
+});
+export type Credit = z.infer<typeof creditSchema>;
+
 export const mediaSchema = z.object({
   id: idSchema,
   name: z.string(),
   tags: z.array(z.string()),
   status: mediaStatusSchema,
   kind: mediaKindSchema,
-  mimeType: mediaMimeTypeSchema,
+  mimeType: uploadMimeTypeSchema,
   sizeBytes: z.number().int(),
+  /** 0 for a font. */
   width: z.number().int().nullable(),
   height: z.number().int().nullable(),
   /** Null for an image. */
@@ -77,6 +185,8 @@ export const mediaSchema = z.object({
   /** With reason `duplicate`: the media that already holds this file. It can be gone by now. */
   duplicateOfId: idSchema.nullable(),
   archivedAt: z.iso.datetime().nullable(),
+  /** Null when it is in no folder. */
+  folderId: idSchema.nullable(),
   /** When screens may show it, wherever it is used. Null for always. It does not limit bookings. */
   when: whenSchema.nullable(),
   /** A signed address that works for a short time. */
@@ -88,6 +198,10 @@ export type Media = z.infer<typeof mediaSchema>;
 export const mediaDetailSchema = mediaSchema.extend({
   sha256: z.string().nullable(),
   scanResult: scanResultSchema.nullable(),
+  /** What was uploaded, when it had to be converted. */
+  convertedFrom: uploadMimeTypeSchema.nullable(),
+  /** Who made a photo from the free library. */
+  credit: creditSchema.nullable(),
   /** Signed addresses of the original: to show it, and to save it under its own name. */
   previewUrl: z.url().nullable(),
   downloadUrl: z.url().nullable(),
@@ -99,14 +213,15 @@ export type MediaDetail = z.infer<typeof mediaDetailSchema>;
 export const createMediaSchema = z
   .strictObject({
     name: nameSchema,
-    mimeType: mediaMimeTypeSchema,
+    mimeType: uploadMimeTypeSchema,
     sizeBytes: z.number().int().min(1),
+    folderId: idSchema.nullable().default(null),
   })
   .refine(({ mimeType, sizeBytes }) => sizeBytes <= MAX_MEDIA_BYTES[mediaKindOf(mimeType)], {
     path: ['sizeBytes'],
     message: 'This file is too large',
   });
-export type CreateMedia = z.infer<typeof createMediaSchema>;
+export type CreateMedia = z.input<typeof createMediaSchema>;
 
 /** The code in the error envelope when the storage of the customer is full. */
 export const STORAGE_FULL = 'STORAGE_FULL';
@@ -137,7 +252,10 @@ export const mediaQuerySchema = pageQuerySchema.extend({
   /** Part of the name. */
   search: z.string().trim().max(120).optional(),
   tag: tagSchema.optional(),
+  /** Without this, everything except fonts. */
   kind: mediaKindSchema.optional(),
+  /** `none` for what is in no folder. Leave it out to look in all of them. */
+  folder: z.union([idSchema, z.literal('none')]).optional(),
   /** Archived media is listed separately. */
   archived: z
     .enum(['true', 'false'])
@@ -147,3 +265,9 @@ export const mediaQuerySchema = pageQuerySchema.extend({
 export type MediaQuery = z.infer<typeof mediaQuerySchema>;
 
 export const mediaTagsSchema = z.array(z.string());
+
+export const moveMediaSchema = z.strictObject({
+  ids: z.array(idSchema).min(1).max(100),
+  folderId: idSchema.nullable(),
+});
+export type MoveMedia = z.infer<typeof moveMediaSchema>;

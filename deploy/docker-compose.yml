@@ -150,6 +150,7 @@ services:
       <<: *app-env
       MANIFEST_SIGNING_SECRET: ${MANIFEST_SIGNING_SECRET:?Run pnpm env:init first}
       MFA_SECRET_KEY: ${MFA_SECRET_KEY:?Run pnpm env:init first}
+      PEXELS_API_KEY: ${PEXELS_API_KEY:-}
       TRUSTED_PROXIES: 1
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -175,6 +176,8 @@ services:
       <<: *app-env
       CLAMD_URL: ${CLAMD_URL:-}
       WEATHER_CONTACT: ${WEATHER_CONTACT:-}
+      # Set it to nothing to do without. Word, Excel and PowerPoint files are then refused.
+      DOCUMENT_CONVERTER_URL: ${DOCKER_DOCUMENT_CONVERTER_URL-http://documents:3000}
     depends_on:
       migrate: { condition: service_completed_successfully }
       mailpit: { condition: service_healthy }
@@ -187,7 +190,35 @@ services:
       timeout: 5s
       retries: 6
       start_period: 10s
-    networks: [backend]
+    networks: [backend, documents]
+
+  # Turns Word, Excel and PowerPoint files into PDF, with LibreOffice. Such a file comes from outside,
+  # so this has no secrets, reaches neither the internet nor the other services, and keeps nothing.
+  documents:
+    image: gotenberg/gotenberg:8.40.0-libreoffice
+    profiles: ['app']
+    restart: unless-stopped
+    command:
+      - gotenberg
+      - '--api-timeout=180s'
+      - '--api-body-limit=60MB'
+      - '--api-disable-download-from'
+      - '--libreoffice-deny-private-ips'
+      - '--libreoffice-deny-public-ips'
+      # Gives back the memory when nobody needs it.
+      - '--libreoffice-idle-shutdown-timeout=5m'
+      - '--log-level=warn'
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 1g
+    pids_limit: 256
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:3000/health']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    networks: [documents]
 
   # Scans uploads for viruses. Needs about 1.5 GB of memory, so it is off by default: add `scan` to
   # COMPOSE_PROFILES and set CLAMD_URL=tcp://clamav:3310.
@@ -307,3 +338,6 @@ networks:
   # Not `internal: true`: Docker does not publish ports of containers on an internal network.
   backend:
   edge:
+  # Without a way out.
+  documents:
+    internal: true

@@ -48,7 +48,7 @@ describe('manifest', () => {
     const [inPlaylist, inLayout] = [await media(tenantId), await media(tenantId)];
     const playlist = await newPlaylist(owner, [inPlaylist.id]);
     const layout = await bodyOf<{ id: string }>(
-      owner.post('/layouts', { name: 'Half', orientation: 'landscape' }).expect(201),
+      owner.post('/layouts', { name: 'Half', width: 1920, height: 1080 }).expect(201),
     );
     const zones = [
       { ...ZONE, content: { type: 'playlist', id: playlist } },

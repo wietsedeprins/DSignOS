@@ -10,6 +10,8 @@ import {
   mediaSchema,
   mediaTagsSchema,
   type MediaUpload,
+  type MoveMedia,
+  moveMediaSchema,
   mediaUploadSchema,
   type Page,
   pageSchema,
@@ -55,6 +57,12 @@ export class MediaController {
   @ApiQuery({ name: 'search', required: false, schema: { type: 'string', maxLength: 120 } })
   @ApiQuery({ name: 'tag', required: false, schema: { type: 'string', maxLength: 40 } })
   @ApiQuery({ name: 'kind', required: false, enum: mediaKindSchema.options })
+  @ApiQuery({
+    name: 'folder',
+    required: false,
+    description: 'The id of a folder, or `none` for what is in no folder.',
+    schema: { type: 'string' },
+  })
   @ApiQuery({ name: 'archived', required: false, schema: { type: 'boolean', default: false } })
   @ApiOkResponse({ schema: toOpenApiSchema(pageSchema(mediaSchema)) })
   list(
@@ -94,6 +102,18 @@ export class MediaController {
     @Body(new ZodPipe(createMediaSchema)) body: CreateMedia,
   ): Promise<MediaUpload> {
     return this.media.create(tenant, body);
+  }
+
+  @Post('move')
+  @RequirePermission('media:manage')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiZodBody(moveMediaSchema)
+  @ApiNoContentResponse()
+  async move(
+    @CurrentTenant() tenant: TenantContext,
+    @Body(new ZodPipe(moveMediaSchema)) body: MoveMedia,
+  ): Promise<void> {
+    await this.media.move(tenant, body);
   }
 
   @Post(':id/complete')
@@ -136,7 +156,9 @@ export class MediaController {
   @RequirePermission('media:manage')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse()
-  @ApiConflictResponse({ description: 'A playlist or layout uses it, or screens still show it.' })
+  @ApiConflictResponse({
+    description: 'It is used in content or the house style, or screens still show it.',
+  })
   async remove(
     @CurrentTenant() tenant: TenantContext,
     @Param('id', idPipe) id: string,

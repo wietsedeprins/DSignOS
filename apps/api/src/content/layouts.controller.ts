@@ -1,4 +1,6 @@
 import {
+  type CopyLayout,
+  copyLayoutSchema,
   type CreateLayout,
   createLayoutSchema,
   type Page,
@@ -27,6 +29,7 @@ import {
 import {
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiTags,
@@ -72,8 +75,25 @@ export class LayoutsController {
     return this.layouts.create(tenant, body);
   }
 
+  @Post(':id/copy')
+  @RequirePermission('content:manage')
+  @ApiZodBody(copyLayoutSchema)
+  @ApiCreatedResponse({
+    description: 'A new layout or template with the same draft and the same locks.',
+    schema: toOpenApiSchema(layoutSchema),
+  })
+  @ApiForbiddenResponse({ description: 'Making a template needs the permission design:manage.' })
+  copy(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', idPipe) id: string,
+    @Body(new ZodPipe(copyLayoutSchema)) body: CopyLayout,
+  ): Promise<Layout> {
+    return this.layouts.copy(tenant, id, body);
+  }
+
   @Patch(':id')
   @RequirePermission('content:manage')
+  @ApiForbiddenResponse({ description: 'It changes a template, or a part that is locked.' })
   @ApiZodBody(updateLayoutSchema)
   @ApiOkResponse({
     description: 'The draft was changed. Screens show it after publishing.',

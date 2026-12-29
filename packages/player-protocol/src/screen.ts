@@ -1,4 +1,4 @@
-import type { AdRef, AppData, ScreenApp, Transition, When } from '@dsignos/contracts';
+import type { AdRef, AppData, Element, ScreenApp, Transition, When } from '@dsignos/contracts';
 
 /** What the agent tells the page on the same device. Both always come from the same release. */
 
@@ -26,6 +26,18 @@ export interface ScreenAppItem extends ScreenLimits {
   durationMs: number;
 }
 
+/** A text or a shape of a layout, drawn by the page itself. */
+export interface ScreenElementItem extends ScreenLimits {
+  kind: 'element';
+  element: Element;
+  /** Of the box around it, in pixels of the canvas. */
+  width: number;
+  height: number;
+  /** Where the font is on the agent, when a customer uploaded it. */
+  fontUrl: string | null;
+  durationMs: number;
+}
+
 /** A place for an advertisement. The page asks the agent which one, shortly before its turn. */
 export interface ScreenAdSlot {
   kind: 'ad';
@@ -46,7 +58,7 @@ export interface ScreenLayoutItem extends ScreenLimits {
 }
 
 export type ScreenEntry =
-  ScreenItem | ScreenAppItem | ScreenAdSlot | ScreenListItem | ScreenLayoutItem;
+  ScreenItem | ScreenAppItem | ScreenElementItem | ScreenAdSlot | ScreenListItem | ScreenLayoutItem;
 
 export interface ScreenList {
   items: ScreenEntry[];

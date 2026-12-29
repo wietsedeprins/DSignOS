@@ -5,7 +5,7 @@
 2. Tenants & locations: organisaties, vestigingen, eventlocaties en tijdelijke locaties.
 3. Players & screens: device pairing, status, groepen, remote commands.
 4. Media: upload, metadata, transcoding, thumbnails, checksum en object storage.
-5. Content: playlists, playlist-items, layouts, zones en apps. Daarnaast de catalogus: categorieën, producten en acties.
+5. Content: playlists, playlist-items, layouts met zones, tekst en vormen, sjablonen, huisstijl en apps. Daarnaast de catalogus: categorieën, producten en acties.
 6. Scheduling: tijdschema's, uitzonderingen, timezone en prioriteiten.
 7. Publishing: versiebeheer, signed manifests, rollout en rollback.
 8. Player telemetry: heartbeat, errors, screenshots en playback events.
@@ -21,6 +21,7 @@ Dashboard (Next.js)
      -> S3 (media objects; RustFS locally)
      -> WebSocket gateway (dashboard notifications)
      -> Worker (transcode, package, schedule, reporting)
+        -> Gotenberg (Office files to PDF, without a way out, ADR-071)
 Player:
   Raspberry Pi OS -> systemd player-agent -> local SQLite/cache
                  -> Chromium kiosk renderer -> HDMI display
@@ -117,10 +118,13 @@ Tie-break by explicit priority, then the newest, then the id. Schedules store UT
 - GET `/api/v1/players/:id/measurements`
 - GET/PUT `/api/v1/outage-settings`
 - CRUD `/api/v1/media`, with POST `/api/v1/media/:id/complete` after an upload
+- POST `/api/v1/media/move`, CRUD `/api/v1/media-folders`
+- GET `/api/v1/photos`, POST `/api/v1/photos/import`
+- GET/PUT `/api/v1/brand`
 - CRUD `/api/v1/apps`
 - GET `/api/v1/catalog`, CRUD `/api/v1/catalog/categories`, `/products` and `/promotions`, PUT `/api/v1/catalog/products/:id/sold-out`, POST `/api/v1/catalog/import`
 - CRUD `/api/v1/playlists`, with POST `/api/v1/playlists/:id/publish`
-- CRUD `/api/v1/layouts`, with POST `/api/v1/layouts/:id/publish`
+- CRUD `/api/v1/layouts`, with POST `/api/v1/layouts/:id/publish` and `/copy`
 - CRUD `/api/v1/schedules`
 - POST `/api/v1/schedules/check` (warnings before saving)
 - GET `/api/v1/schedules/calendar`

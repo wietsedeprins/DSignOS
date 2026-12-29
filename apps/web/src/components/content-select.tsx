@@ -24,7 +24,9 @@ export async function loadChoices(tenantId: string): Promise<Choice[]> {
   ]);
   return [
     ...playlists.map((it) => ({ type: 'playlist' as const, ...it })),
-    ...layouts.map((it) => ({ type: 'layout' as const, ...it })),
+    ...layouts
+      .filter(({ isTemplate }) => !isTemplate)
+      .map((it) => ({ type: 'layout' as const, ...it })),
   ];
 }
 

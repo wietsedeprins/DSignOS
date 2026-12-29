@@ -93,6 +93,45 @@ describe('program', () => {
     expect(playlist).toMatchObject({ canvas: null, zones: [{ muted: false }] });
   });
 
+  it('puts texts and shapes between the zones, with the fonts of the customer', () => {
+    const [font, sha256] = [randomUUID(), 'f'.repeat(64)];
+    const text = {
+      ...{ type: 'text' as const, text: 'Welkom', font, size: 80, bold: true, italic: false },
+      ...{ color: '#ffffff', background: null, align: 'left' as const, vertical: 'top' as const },
+    };
+    const shape = {
+      ...{ type: 'shape' as const, shape: 'ellipse' as const, color: '#ff0000' },
+      ...{ opacity: 50, radius: 0 },
+    };
+    const { name, width, height } = zone;
+    const layout = {
+      ...{ schemaVersion: 1 as const, width: 1080, height: 1080, background: '#112233' },
+      zones: [{ ...zone, content: { type: 'media' as const, media: media('b') } }],
+      elements: [
+        { ...{ at: 0, name, x: 1, y: 0, width, height }, element: shape },
+        { ...{ at: 2, name, x: 2, y: 0, width, height }, element: text },
+        {
+          ...{ at: 3, name, x: 3, y: 0, width, height },
+          element: { ...text, font: 'inter' as const },
+        },
+      ],
+      fonts: [
+        {
+          ...{ mediaId: font, mimeType: 'font/woff2' as const, sha256 },
+          ...{ sizeBytes: 10, width: 0, height: 0 },
+        },
+      ],
+    };
+    const program = new Program({ ...manifest, layouts: { [layoutId]: layout } });
+    const zones = program.at(Date.parse('2026-01-10T11:00:00Z'))?.content.zones ?? [];
+    expect(zones.map(({ items: [item] }) => item)).toMatchObject([
+      { kind: 'element', element: shape, width, height, fontUrl: null },
+      { kind: 'video' },
+      { kind: 'element', element: text, fontUrl: `/media/${sha256}` },
+      { kind: 'element', element: { font: 'inter' }, fontUrl: null },
+    ]);
+  });
+
   it('puts apps in their place, between advertisements too, and skips one it does not know', () => {
     const [clock, unknown] = [randomUUID(), randomUUID()];
     const settings = {

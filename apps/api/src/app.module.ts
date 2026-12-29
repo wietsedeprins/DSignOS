@@ -18,6 +18,8 @@ import { BillingController } from './billing/billing.controller.js';
 import { BillingService } from './billing/billing.service.js';
 import { InvoicesService } from './billing/invoices.service.js';
 import { PlatformBillingController } from './billing/platform-billing.controller.js';
+import { BrandController } from './brand/brand.controller.js';
+import { BrandService } from './brand/brand.service.js';
 import { CatalogController } from './catalog/catalog.controller.js';
 import { CatalogService } from './catalog/catalog.service.js';
 import { PromotionsService } from './catalog/promotions.service.js';
@@ -31,8 +33,12 @@ import { CoreModule } from './core.module.js';
 import type { ApiEnv } from './env.js';
 import { AccessGuard } from './identity/access.guard.js';
 import { AuthController } from './identity/auth.controller.js';
+import { FoldersController } from './media/folders.controller.js';
+import { FoldersService } from './media/folders.service.js';
 import { MediaController } from './media/media.controller.js';
 import { MediaService } from './media/media.service.js';
+import { PhotosController } from './media/photos.controller.js';
+import { PhotosService } from './media/photos.service.js';
 import { OutagesController } from './outages/outages.controller.js';
 import { OutagesService } from './outages/outages.service.js';
 import { PlatformController } from './platform/platform.controller.js';
@@ -84,7 +90,10 @@ export class AppModule {
         DevicesController,
         PlayersController,
         OutagesController,
+        FoldersController,
+        PhotosController,
         MediaController,
+        BrandController,
         AppsController,
         CatalogController,
         PlaylistsController,
@@ -121,6 +130,9 @@ export class AppModule {
         MediaStorage,
         MediaQueue,
         MediaService,
+        FoldersService,
+        PhotosService,
+        BrandService,
         AppsService,
         CatalogService,
         PromotionsService,

@@ -2,7 +2,7 @@
   "name": "@dsignos/app-views",
   "version": "0.0.0",
   "private": true,
-  "description": "Draws apps such as the clock and the weather. The player and the dashboard use the same code, so a preview is what a screen shows",
+  "description": "Draws apps such as the clock and the weather, and the texts and shapes of a layout. The player and the dashboard use the same code, so a preview is what a screen shows",
   "type": "module",
   "sideEffects": [
     "*.css"
@@ -12,11 +12,13 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./style.css": "./src/style.css"
+    "./style.css": "./src/style.css",
+    "./fonts.css": "./src/fonts.css"
   },
   "files": [
     "dist",
-    "src/style.css"
+    "src/style.css",
+    "src/fonts.css"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -27,6 +29,14 @@
   "dependencies": {
     "@dsignos/contracts": "workspace:*",
     "@dsignos/scheduling": "workspace:*",
+    "@fontsource/bebas-neue": "6.0.0",
+    "@fontsource/caveat": "6.0.1",
+    "@fontsource/inter": "6.0.1",
+    "@fontsource/lora": "6.0.1",
+    "@fontsource/montserrat": "6.0.1",
+    "@fontsource/oswald": "6.0.1",
+    "@fontsource/pacifico": "6.0.1",
+    "@fontsource/playfair-display": "6.0.1",
     "uqr": "0.1.3"
   }
 }

@@ -67,6 +67,12 @@ async function furnished(harness: Harness) {
       ...{ mimeType: 'image/png', sizeBytes: 100, width: 1920, height: 1080 },
     },
   });
+  const folder = await make('/media-folders', { name: 'F', parentId: null });
+  const fontId = await harness.readyMedia(tenantId, {
+    mimeType: 'font/woff2',
+    width: 0,
+    height: 0,
+  });
   const appId = await harness.newApp(owner, AGENDA);
   const category = await make('/catalog/categories', { name: 'K' });
   const dish = { categoryId: category.id, name: 'D', description: '', prices: [], allergens: null };
@@ -80,7 +86,7 @@ async function furnished(harness: Harness) {
   const playlist = await make<Playlist>('/playlists', { name: 'P' });
   await owner.patch(`/playlists/${playlist.id}`, { items: [{ mediaId }] }).expect(200);
   await owner.post(`/playlists/${playlist.id}/publish`).expect(200);
-  const layout = await make('/layouts', { name: 'I', orientation: 'landscape' });
+  const layout = await make('/layouts', { name: 'I', width: 1920, height: 1080 });
   const schedule = {
     ...{ name: 'S', content: { type: 'playlist', id: playlist.id }, timezone: 'Europe/Brussels' },
     ...{ start: `${day(1)}T10:00`, end: `${day(1)}T12:00` },
@@ -117,6 +123,7 @@ async function furnished(harness: Harness) {
     'screen-groups': group.id,
     players: player.id,
     media: mediaId,
+    'media-folders': folder.id,
     apps: appId,
     categories: category.id,
     products: product.id,
@@ -140,6 +147,7 @@ async function furnished(harness: Harness) {
     dish,
     offer,
     mediaId,
+    fontId,
     advertiserId: advertiser.id,
   };
 }
@@ -173,6 +181,7 @@ beforeAll(async () => {
     'post /players/{id}/pair': { code },
     'post /players/{id}/commands': { type: 'reboot' },
     'patch /media/{id}': { name: 'X' },
+    'put /media-folders/{id}': { name: 'X', parentId: null },
     'put /apps/{id}': AGENDA,
     'put /catalog/categories/{id}': { name: 'X' },
     'put /catalog/categories/{id}/order': { ids: [] },
@@ -181,6 +190,7 @@ beforeAll(async () => {
     'put /catalog/promotions/{id}': offer,
     'patch /playlists/{id}': { name: 'X', items: [{ mediaId }] },
     'patch /layouts/{id}': { name: 'X' },
+    'post /layouts/{id}/copy': { name: 'X' },
     'patch /schedules/{id}': schedule,
     'patch /ad-placements/{id}': { name: 'X' },
     'patch /advertisers/{id}': { name: 'X' },
@@ -211,7 +221,7 @@ async function readable({ owner, ids }: Customer): Promise<Record<string, unknow
   const found: Record<string, unknown> = {};
   for (const route of tenantRoutes) {
     if (route.method !== 'get' || route.name.includes('/audit-logs')) continue;
-    if (/links|calendar|reports|measurements/.test(route.path)) continue;
+    if (/links|calendar|reports|measurements|photos/.test(route.path)) continue;
     const answer = await send(owner, route, pathFor(route.path, { ids } as Customer));
     expect([route.name, answer.status]).toEqual([route.name, 200]);
     // Signed addresses, and the time that everything was looked at, differ every time.
@@ -288,6 +298,14 @@ describe('the owner of another customer', () => {
     const { owner, schedule, booking, ids } = attacker;
     const theirs = victim.ids;
     const zone = { name: 'Z', x: 0, y: 0, width: 100, height: 100, fit: 'cover' };
+    const canvas = { name: 'X', width: 1920, height: 1080 };
+    const foreignMedia = { type: 'media', id: victim.mediaId };
+    const foreignText = {
+      ...{ type: 'text', text: 'X', font: victim.fontId, size: 40, bold: false, italic: false },
+      ...{ color: '#000000', background: null, align: 'left', vertical: 'top' },
+    };
+    const brand = { colors: [], logoId: null, headingFont: 'inter', bodyFont: 'inter' };
+    const upload = { name: 'X', mimeType: 'image/png', sizeBytes: 1 };
     const attempts: [Method, string, object][] = [
       ['post', '/players', { name: 'X', locationId: theirs.locations }],
       ['post', '/players', { name: 'X', screenGroupId: theirs['screen-groups'] }],
@@ -308,6 +326,13 @@ describe('the owner of another customer', () => {
         `/layouts/${ids.layouts}`,
         { zones: [{ ...zone, content: { type: 'playlist', id: theirs.playlists } }] },
       ],
+      ['post', '/layouts', { ...canvas, zones: [{ ...zone, content: foreignText }] }],
+      ['post', '/layouts', { ...canvas, zones: [{ ...zone, content: foreignMedia }] }],
+      ['put', '/brand', { ...brand, logoId: victim.mediaId }],
+      ['put', '/brand', { ...brand, headingFont: victim.fontId }],
+      ['post', '/media-folders', { name: 'X', parentId: theirs['media-folders'] }],
+      ['post', '/media/move', { ids: [attacker.mediaId], folderId: theirs['media-folders'] }],
+      ['post', '/media', { ...upload, folderId: theirs['media-folders'] }],
       ['post', '/schedules', { ...schedule, content: { type: 'playlist', id: theirs.playlists } }],
       ['post', '/schedules', { ...schedule, targets: [{ type: 'player', id: theirs.players }] }],
       [

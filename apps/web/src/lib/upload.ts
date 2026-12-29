@@ -1,19 +1,31 @@
 import {
   MAX_MEDIA_BYTES,
+  type MediaKind,
   mediaKindOf,
-  mediaMimeTypeSchema,
   type MediaUpload,
   mediaUploadSchema,
+  uploadTypeOf,
 } from '@dsignos/contracts';
 import { callApi } from './api';
 
 /** What is wrong with a file before it is sent, in Dutch. The worker checks the contents later. */
-export function problemWith(file: Pick<File, 'type' | 'size'>): string | null {
-  const type = mediaMimeTypeSchema.safeParse(file.type);
-  if (!type.success) return 'Alleen JPEG, PNG, WebP en MP4 kunnen op een scherm.';
+export function problemWith(
+  file: Pick<File, 'name' | 'size'>,
+  kinds: readonly MediaKind[],
+): string | null {
+  const type = uploadTypeOf(file.name);
+  if (!type || !kinds.includes(mediaKindOf(type))) {
+    if (kinds.includes('font'))
+      return 'Kies een lettertype: een ttf-, otf-, woff- of woff2-bestand.';
+    return /\.hei[cf]$/i.test(file.name)
+      ? 'HEIC-foto’s van een iPhone kan DSignOS niet lezen. Bewaar de foto als JPEG.'
+      : 'Dit soort bestand kan niet op een scherm.';
+  }
   if (file.size === 0) return 'Dit bestand is leeg.';
-  if (file.size > MAX_MEDIA_BYTES[mediaKindOf(type.data)]) {
-    return 'Te groot: een afbeelding mag 25 MB zijn en een video 1 GB.';
+  if (file.size > MAX_MEDIA_BYTES[mediaKindOf(type)]) {
+    return kinds.includes('font')
+      ? 'Te groot: een lettertype mag 5 MB zijn.'
+      : 'Te groot: een afbeelding mag 25 MB zijn, een document 50 MB en een video 1 GB.';
   }
   return null;
 }
@@ -31,11 +43,12 @@ export function nameOf(fileName: string): string {
 /** Sends a file straight to storage and hands it over for checking. `onProgress` gets 0 to 1. */
 export async function uploadMedia(
   file: File,
-  tenantId: string,
+  { tenantId, folderId }: { tenantId: string; folderId: string | null },
   onProgress: (part: number) => void,
   signal: AbortSignal,
 ): Promise<void> {
-  const body = { name: nameOf(file.name), mimeType: file.type, sizeBytes: file.size };
+  const [name, mimeType] = [nameOf(file.name), uploadTypeOf(file.name)];
+  const body = { name, mimeType, sizeBytes: file.size, folderId };
   const { media, upload } = mediaUploadSchema.parse(
     await callApi('/media', 'POST', body, tenantId),
   );

@@ -16,6 +16,7 @@ import {
   fileSize,
   hoursText,
   MEDIA_STATUS_LABELS,
+  mediaTypeText,
   playingTime,
   REJECTION_TEXTS,
   SCAN_LABELS,
@@ -120,11 +121,11 @@ function Problem({ media, path, list, onChange }: ProblemProps) {
   return (
     <>
       <p role="alert">
-        Het controleren van dit bestand lukte niet. Dat ligt niet aan het bestand zelf.
+        Het verwerken van dit bestand lukte niet. Dat ligt niet aan het bestand zelf.
       </p>
       {can('media:manage') && (
         <ApiForm
-          submitLabel="Opnieuw controleren"
+          submitLabel="Opnieuw proberen"
           onSubmit={async () => {
             await callApi(`${path}/retry`, 'POST', undefined, tenant.id);
             onChange();
@@ -149,7 +150,10 @@ function Facts({ media }: { media: MediaDetail }) {
       {media.status === 'ready' && (
         <>
           <dt>Soort</dt>
-          <dd>{media.mimeType.replace(/^.*\//, '').toUpperCase()}</dd>
+          <dd>
+            {mediaTypeText(media.mimeType)}
+            {media.convertedFrom && `, omgezet uit ${mediaTypeText(media.convertedFrom)}`}
+          </dd>
         </>
       )}
       <dt>Te zien</dt>
@@ -176,11 +180,21 @@ function Facts({ media }: { media: MediaDetail }) {
           <dd>{SCAN_LABELS[media.scanResult]}</dd>
         </>
       )}
+      {media.credit && (
+        <>
+          <dt>Foto van</dt>
+          <dd>
+            <a href={media.credit.url} target="_blank" rel="noreferrer">
+              {media.credit.name}, Pexels
+            </a>
+          </dd>
+        </>
+      )}
       <dt>Toegevoegd</dt>
       <dd>{dateTime(media.createdAt)}</dd>
       {media.downloadUrl && (
         <>
-          <dt>Origineel</dt>
+          <dt>Bestand</dt>
           <dd>
             <a href={media.downloadUrl}>Downloaden</a>
           </dd>

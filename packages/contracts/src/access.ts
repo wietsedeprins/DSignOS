@@ -20,6 +20,8 @@ export const permissionSchema = z.enum([
   /** Playlists and layouts. */
   'content:read',
   'content:manage',
+  /** The house style, templates, and which parts of a layout others may not change. */
+  'design:manage',
   /** What plays when, and what plays when nothing is planned. */
   'schedules:read',
   'schedules:manage',
@@ -51,7 +53,7 @@ const READ_CONTENT: Permission[] = [
 
 /**
  * What each role may do inside its own tenant. An editor manages content and
- * when it plays, but not the screens or the organisation. Only an owner may appoint, change or remove owners: see MembersService in the API.
+ * when it plays, but not the house style, the screens or the organisation. Only an owner may appoint, change or remove owners: see MembersService in the API.
  */
 export const ROLE_PERMISSIONS: Readonly<Record<TenantRole, readonly Permission[]>> = {
   owner: ALL,

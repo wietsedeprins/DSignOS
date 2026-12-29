@@ -1,89 +1,87 @@
 'use client';
 
-import { layoutSchema, orientationSchema, pageSchema } from '@dsignos/contracts';
+import { type Layout, layoutSchema, pageSchema } from '@dsignos/contracts';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
-import { ApiForm, field } from '../../../../components/api-form';
 import { Loaded, useResource } from '../../../../components/resource';
 import { useTenant } from '../../../../components/tenant';
-import { callApi, fetchAll } from '../../../../lib/api';
-import { byName, ORIENTATION_LABELS, publicationText } from '../../../../lib/labels';
+import { fetchAll } from '../../../../lib/api';
+import { byName, publicationText } from '../../../../lib/labels';
+import { sizeText } from '../../../../lib/layouts';
 
 const layoutPages = pageSchema(layoutSchema);
 
 export default function LayoutsPage() {
   const { tenant, can } = useTenant();
-  const router = useRouter();
   const base = `/klanten/${tenant.id}/schermindelingen`;
   const layouts = useResource(
     useCallback(() => fetchAll('/layouts', layoutPages, tenant.id), [tenant.id]),
   );
   return (
     <>
-      <h1>Schermindelingen</h1>
-      <p>Verdeel een scherm in zones, bijvoorbeeld een menu met een logo en een klok.</p>
+      <div className="heading">
+        <h1>Schermindelingen</h1>
+        {can('content:manage') && (
+          <Link href={`${base}/nieuw`} className="button">
+            Schermindeling maken
+          </Link>
+        )}
+      </div>
+      <p>Ontwerp wat er op een scherm staat, met foto’s, tekst, vormen, afspeellijsten en apps.</p>
       <Loaded resource={layouts}>
-        {(all) =>
-          all.length === 0 ? (
-            <p>Er zijn nog geen schermindelingen.</p>
-          ) : (
-            <div className="scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Naam</th>
-                    <th scope="col">Stand</th>
-                    <th scope="col">Zones</th>
-                    <th scope="col">Gepubliceerd</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {byName(all, ({ name }) => name).map((layout) => (
-                    <tr key={layout.id}>
-                      <td>
-                        <Link href={`${base}/${layout.id}`}>{layout.name}</Link>
-                      </td>
-                      <td>{ORIENTATION_LABELS[layout.orientation]}</td>
-                      <td>{layout.zoneCount}</td>
-                      <td>{publicationText(layout)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )
-        }
+        {(all) => {
+          const [templates, others] = [true, false].map((wanted) =>
+            byName(
+              all.filter(({ isTemplate }) => isTemplate === wanted),
+              ({ name }) => name,
+            ),
+          );
+          return (
+            <>
+              {others?.length ? (
+                <LayoutTable layouts={others} base={base} />
+              ) : (
+                <p>Er zijn nog geen schermindelingen.</p>
+              )}
+              {templates && templates.length > 0 && (
+                <section>
+                  <h2>Eigen sjablonen</h2>
+                  <LayoutTable layouts={templates} base={base} />
+                </section>
+              )}
+            </>
+          );
+        }}
       </Loaded>
-      {can('content:manage') && (
-        <section className="narrow">
-          <h2>Schermindeling maken</h2>
-          <ApiForm
-            submitLabel="Schermindeling maken"
-            onSubmit={async (data) => {
-              const body = { name: field(data, 'name'), orientation: field(data, 'orientation') };
-              const { id } = layoutSchema.parse(await callApi('/layouts', 'POST', body, tenant.id));
-              router.push(`${base}/${id}`);
-            }}
-          >
-            <label>
-              Naam
-              <input name="name" maxLength={120} required />
-            </label>
-            <label>
-              Stand van het scherm
-              <select name="orientation">
-                {orientationSchema.options.map((value) => (
-                  <option key={value} value={value}>
-                    {ORIENTATION_LABELS[value]}
-                  </option>
-                ))}
-              </select>
-              <small>Dit kun je later niet meer wijzigen.</small>
-            </label>
-          </ApiForm>
-        </section>
-      )}
     </>
+  );
+}
+
+function LayoutTable({ layouts, base }: { layouts: Layout[]; base: string }) {
+  return (
+    <div className="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Naam</th>
+            <th scope="col">Formaat</th>
+            <th scope="col">Onderdelen</th>
+            <th scope="col">Gepubliceerd</th>
+          </tr>
+        </thead>
+        <tbody>
+          {layouts.map((layout) => (
+            <tr key={layout.id}>
+              <td>
+                <Link href={`${base}/${layout.id}`}>{layout.name}</Link>
+              </td>
+              <td>{sizeText(layout)}</td>
+              <td>{layout.zoneCount}</td>
+              <td>{layout.isTemplate ? 'sjabloon' : publicationText(layout)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

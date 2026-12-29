@@ -2,7 +2,13 @@ import { z } from 'zod';
 import { appSchema } from './apps.js';
 import { idSchema, nameSchema } from './common.js';
 import { publicationSchema, usageSchema } from './content.js';
-import { mediaMimeTypeSchema, mediaSchema, saveTagsSchema, tagSchema } from './media.js';
+import {
+  fontMimeTypeSchema,
+  mediaMimeTypeSchema,
+  mediaSchema,
+  saveTagsSchema,
+  tagSchema,
+} from './media.js';
 import { saveWhenSchema, whenSchema } from './when.js';
 
 export const DEFAULT_IMAGE_MS = 10_000;
@@ -142,6 +148,10 @@ export const mediaSnapshotSchema = z.object({
   height: z.number().int(),
 });
 export type MediaSnapshot = z.infer<typeof mediaSnapshotSchema>;
+
+/** An uploaded font, which players get like any other file. */
+export const fontSnapshotSchema = mediaSnapshotSchema.extend({ mimeType: fontMimeTypeSchema });
+export type FontSnapshot = z.infer<typeof fontSnapshotSchema>;
 
 /** A published version. It is stored once and never changes. */
 export const playlistSnapshotSchema = z.object({

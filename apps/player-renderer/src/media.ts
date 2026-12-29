@@ -1,5 +1,5 @@
-import { type AppMoment, mountApp } from '@dsignos/app-views';
-import type { ScreenAppItem, ScreenItem } from '@dsignos/player-protocol';
+import { type AppMoment, fontReady, loadFont, mountApp, mountElement } from '@dsignos/app-views';
+import type { ScreenAppItem, ScreenElementItem, ScreenItem } from '@dsignos/player-protocol';
 
 const LOAD_LIMIT = 20_000;
 const STALLED_AFTER = 15_000;
@@ -73,6 +73,33 @@ export function prepareApp({ app, durationMs }: ScreenAppItem, moment: () => App
   return {
     element,
     ready: Promise.resolve(null),
+    play: async (stop) => {
+      await sleep(durationMs, stop);
+      return null;
+    },
+    dispose: () => {
+      unmount();
+      element.remove();
+    },
+  };
+}
+
+/** A text waits for its letters, or everybody would see them change. */
+export function prepareElement(item: ScreenElementItem): Medium {
+  const { element: part, durationMs, fontUrl } = item;
+  const element = document.createElement('div');
+  element.className = 'element-item';
+  const unmount = mountElement(element, part, item);
+  const letters = async (): Promise<Problem> => {
+    if (part.type !== 'text') return null;
+    if (fontUrl !== null) await loadFont(part.font, fontUrl);
+    await fontReady(part);
+    return null;
+  };
+  return {
+    element,
+    // Another font is better than no text.
+    ready: atMost(letters(), LOAD_LIMIT).then(() => null),
     play: async (stop) => {
       await sleep(durationMs, stop);
       return null;
