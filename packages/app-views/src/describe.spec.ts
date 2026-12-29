@@ -1,4 +1,4 @@
-import type { AppData, ScreenApp } from '@dsignos/contracts';
+import type { AppData, DrawnApp } from '@dsignos/contracts';
 import { describe, expect, it } from 'vitest';
 import { describeApp, wifiCode } from './describe.js';
 import { textOf } from './node.js';
@@ -6,18 +6,13 @@ import { textOf } from './node.js';
 const LOOK = { language: 'nl', color: '#ffffff', accent: '#ffffff', background: null } as const;
 const NOW = '2026-12-29T13:27:41Z';
 
-function show(
-  app: ScreenApp,
-  now = NOW,
-  data: AppData | null = null,
-  timezone = 'Europe/Brussels',
-) {
+function show(app: DrawnApp, now = NOW, data: AppData | null = null, timezone = 'Europe/Brussels') {
   const node = describeApp(app, { now: Date.parse(now), timezone, data });
   return node && textOf(node);
 }
 
 describe('the clock', () => {
-  const clock = (changes: object): ScreenApp => ({
+  const clock = (changes: object): DrawnApp => ({
     type: 'clock',
     settings: {
       ...{ ...LOOK, face: 'digital', show: 'both', seconds: false, timezone: null, title: '' },
@@ -33,7 +28,7 @@ describe('the clock', () => {
 });
 
 describe('the countdown', () => {
-  const countdown = (changes: object = {}): ScreenApp => ({
+  const countdown = (changes: object = {}): DrawnApp => ({
     type: 'countdown',
     settings: {
       ...{ ...LOOK, title: '', direction: 'down', at: '2027-01-01T00:00', seconds: true },
@@ -72,7 +67,7 @@ it('writes a wifi code that phones understand, whatever the name and password ho
 });
 
 describe('the weather', () => {
-  const weather = (kind: 'now' | 'hours' | 'days'): ScreenApp => ({
+  const weather = (kind: 'now' | 'hours' | 'days'): DrawnApp => ({
     type: 'weather',
     settings: { ...LOOK, show: kind },
   });
@@ -103,7 +98,7 @@ describe('the weather', () => {
 });
 
 describe('the agenda', () => {
-  const agenda = (changes: object = {}): ScreenApp => ({
+  const agenda = (changes: object = {}): DrawnApp => ({
     type: 'agenda',
     settings: { ...LOOK, title: '', days: 3, maxEvents: 5, showLocation: true, ...changes },
   });

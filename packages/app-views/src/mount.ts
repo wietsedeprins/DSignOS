@@ -1,4 +1,4 @@
-import type { AppOf, ScreenApp } from '@dsignos/contracts';
+import type { AppOf, DrawnApp } from '@dsignos/contracts';
 import { type AppMoment, describeApp, tickerText } from './describe.js';
 import { box, type Drawing, isDrawing, type Node } from './node.js';
 
@@ -15,7 +15,7 @@ const TICKER_SPEED = { slow: 2, normal: 3, fast: 4.5 };
  * Draws an app in this box and keeps it up to date. Letters become as large as fits. Returns how to
  * remove it. Customers' text only ever becomes text, never HTML.
  */
-export function mountApp(parent: HTMLElement, app: ScreenApp, { moment }: AppHost): () => void {
+export function mountApp(parent: HTMLElement, app: DrawnApp, { moment }: AppHost): () => void {
   const { color, accent, background } = app.settings;
   const root = document.createElement('div');
   root.className = 'app';
@@ -71,7 +71,7 @@ export function mountApp(parent: HTMLElement, app: ScreenApp, { moment }: AppHos
   };
 }
 
-function build(node: Node | Drawing | string, app: ScreenApp): Element | Text {
+function build(node: Node | Drawing | string, app: DrawnApp): Element | Text {
   if (typeof node === 'string') return document.createTextNode(node);
   if (isDrawing(node)) return draw(node, app);
   const element = document.createElement('div');
@@ -83,7 +83,7 @@ function build(node: Node | Drawing | string, app: ScreenApp): Element | Text {
   return element;
 }
 
-function draw({ class: name, size, shapes }: Drawing, { settings }: ScreenApp): SVGSVGElement {
+function draw({ class: name, size, shapes }: Drawing, { settings }: DrawnApp): SVGSVGElement {
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('class', `app-${name}`);
   svg.setAttribute('viewBox', `0 0 ${size} ${size}`);

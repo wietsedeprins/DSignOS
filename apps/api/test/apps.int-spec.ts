@@ -185,6 +185,136 @@ describe('apps', () => {
   });
 });
 
+const PAGE = {
+  ...{ name: 'Site', type: 'webpage' },
+  settings: { url: 'https://www.example.be/', zoom: 100, top: 0, refreshMinutes: 60 },
+};
+const RADIO = { name: 'Radio', type: 'radio', settings: { url: 'https://radio.example/live' } };
+const MUSIC = (mediaIds: string[], shuffle = false) => ({
+  ...{ name: 'Muziek', type: 'music', settings: { mediaIds, shuffle } },
+});
+const SONG = { mimeType: 'audio/mp4', width: 0, height: 0, durationMs: 180_000 };
+
+describe('web pages, live pictures and music', () => {
+  it('are checked again only when their address changes', async () => {
+    const { tenantId, owner } = await createOwner(harness);
+    const id = await harness.newApp(owner, PAGE);
+    expect((await read(owner, id)).feed).toEqual({ data: null, fetchedAt: null, problem: null });
+    const where = { tenantId_appId: { tenantId, appId: id } };
+    await harness.db.appFeed.update({
+      where,
+      data: { fetchedAt: new Date(), problem: 'no_embedding' },
+    });
+    const zoomed = { ...PAGE, settings: { ...PAGE.settings, zoom: 150 } };
+    await owner.put(`/apps/${id}`, zoomed).expect(200);
+    expect((await read(owner, id)).feed?.problem).toBe('no_embedding');
+    const moved = { ...PAGE, settings: { ...PAGE.settings, url: 'https://www.example.be/menu' } };
+    await owner.put(`/apps/${id}`, moved).expect(200);
+    expect((await read(owner, id)).feed).toEqual({ data: null, fetchedAt: null, problem: null });
+  });
+
+  it('never open something in the network of the customer', async () => {
+    const { owner } = await createOwner(harness);
+    for (const url of ['http://a.example/', 'https://192.168.1.1/', 'https://kassa.local/']) {
+      for (const app of [PAGE, RADIO]) {
+        await owner.post('/apps', { ...app, settings: { ...app.settings, url } }).expect(400);
+      }
+    }
+  });
+
+  it('use only sound of this customer, which then cannot be deleted', async () => {
+    const { tenantId, owner } = await createOwner(harness);
+    const other = await createOwner(harness);
+    const theirs = await harness.readyMedia(other.tenantId, SONG);
+    const [song, picture] = [
+      await harness.readyMedia(tenantId, SONG),
+      await harness.readyMedia(tenantId),
+    ];
+    for (const id of [theirs, picture, randomUUID()]) {
+      await owner.post('/apps', MUSIC([song, id])).expect(400);
+    }
+    await owner.post('/apps', MUSIC([song, song])).expect(400);
+    const id = await harness.newApp(owner, MUSIC([song]));
+    await owner.delete(`/media/${song}`).expect(409);
+    const detail = await bodyOf<{ usedIn: object[] }>(owner.get(`/media/${song}`).expect(200));
+    expect(detail.usedIn).toEqual([{ type: 'app', id, name: 'Muziek' }]);
+
+    const shown = await bodyOf<Page<{ id: string }>>(owner.get('/media?kind=shown').expect(200));
+    expect(shown.items.map((it) => it.id)).toEqual([picture]);
+    const heard = await bodyOf<Page<{ id: string }>>(owner.get('/media?kind=audio').expect(200));
+    expect(heard.items.map((it) => it.id)).toEqual([song]);
+    await owner.delete(`/apps/${id}`).expect(204);
+    await owner.delete(`/media/${song}`).expect(204);
+  });
+
+  it('cannot be mixed up: sound is not an item, and a page is not music', async () => {
+    const { tenantId, owner } = await createOwner(harness);
+    const other = await createOwner(harness);
+    const [page, radio] = [await harness.newApp(owner, PAGE), await harness.newApp(owner, RADIO)];
+    const theirs = await harness.newApp(other.owner, RADIO);
+    const song = await harness.readyMedia(tenantId, SONG);
+    const playlist = await newPlaylist(owner, [{ appId: page }]);
+    const { id: layout } = await bodyOf<Layout>(
+      owner.post('/layouts', { name: 'Raam', width: 1920, height: 1080 }).expect(201),
+    );
+    const zone = { name: 'Z', x: 0, y: 0, width: 100, height: 100, fit: 'cover' };
+    for (const items of [[{ appId: radio }], [{ mediaId: song }]]) {
+      await owner.patch(`/playlists/${playlist}`, { items }).expect(400);
+    }
+    for (const content of [
+      { type: 'app', id: radio },
+      { type: 'media', id: song },
+    ]) {
+      await owner.patch(`/layouts/${layout}`, { zones: [{ ...zone, content }] }).expect(400);
+    }
+    for (const musicAppId of [page, theirs, randomUUID()]) {
+      await owner.patch(`/playlists/${playlist}`, { musicAppId }).expect(400);
+      await owner.patch(`/layouts/${layout}`, { musicAppId }).expect(400);
+    }
+    await owner.patch(`/playlists/${playlist}`, { musicAppId: radio }).expect(200);
+    await owner.patch(`/layouts/${layout}`, { musicAppId: radio }).expect(200);
+    expect((await read(owner, radio)).usedIn).toHaveLength(2);
+    await owner.delete(`/apps/${radio}`).expect(409);
+  });
+
+  it('reach the screen with their files, but only from what is planned', async () => {
+    const { tenantId, owner, manifest, playerId } = await withScreen();
+    const [first, second] = [
+      await harness.readyMedia(tenantId, SONG),
+      await harness.readyMedia(tenantId, SONG),
+    ];
+    const [music, radio, page] = [
+      await harness.newApp(owner, MUSIC([second, first], true)),
+      await harness.newApp(owner, RADIO),
+      await harness.newApp(owner, PAGE),
+    ];
+    const inner = await newPlaylist(owner, [{ appId: page }]);
+    await owner.patch(`/playlists/${inner}`, { musicAppId: radio }).expect(200);
+    await publish(owner, `/playlists/${inner}`);
+    const outer = await newPlaylist(owner, [{ playlistId: inner }]);
+    await publish(owner, `/playlists/${outer}`);
+    const change = await owner.patch(`/playlists/${outer}`, { musicAppId: music }).expect(200);
+    expect(change.body).toMatchObject({ hasChanges: true, musicAppId: music });
+    await publish(owner, `/playlists/${outer}`);
+    await setDefault(owner, outer);
+
+    const found = await manifest();
+    expect(found.playlists[outer]?.musicAppId).toBe(music);
+    expect(found.playlists[inner]).not.toHaveProperty('musicAppId');
+    expect(Object.keys(found.apps ?? {}).sort()).toEqual([music, page].sort());
+    expect(found.music?.[music]?.map(({ mediaId }) => mediaId)).toEqual([second, first]);
+
+    // Another order comes without publishing, and an earlier version keeps its files.
+    await owner.put(`/apps/${music}`, MUSIC([first])).expect(200);
+    const next = await manifest();
+    expect(next.version).toBe(found.version + 1);
+    expect(next.music?.[music]?.map(({ mediaId }) => mediaId)).toEqual([first]);
+    await owner.post(`/players/${playerId}/rollback`, { version: found.version }).expect(204);
+    expect((await manifest()).music?.[music]).toHaveLength(2);
+    await owner.delete(`/media/${second}`).expect(409);
+  });
+});
+
 describe('an app in use', () => {
   it('plays in a playlist, between the rest, for its own or the usual time', async () => {
     const { tenantId, owner } = await createOwner(harness);

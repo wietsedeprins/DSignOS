@@ -3,6 +3,7 @@ import { appSchema } from './apps.js';
 import { idSchema, nameSchema } from './common.js';
 import { publicationSchema, usageSchema } from './content.js';
 import {
+  audioMimeTypeSchema,
   fontMimeTypeSchema,
   mediaMimeTypeSchema,
   mediaSchema,
@@ -114,6 +115,8 @@ export const playlistDetailSchema = playlistSchema.extend({
   /** Every round in another order. Places for advertisements stay where they are. */
   shuffle: z.boolean(),
   transition: transitionSchema,
+  /** The app with the music behind it, while it is what the screen shows, and not when it is part of something else. */
+  musicAppId: idSchema.nullable(),
   usedIn: z.array(usageSchema),
 });
 export type PlaylistDetail = z.infer<typeof playlistDetailSchema>;
@@ -133,6 +136,7 @@ export const updatePlaylistSchema = z
       }),
     shuffle: z.boolean(),
     transition: transitionSchema,
+    musicAppId: idSchema.nullable(),
   })
   .partial();
 export type UpdatePlaylist = z.infer<typeof updatePlaylistSchema>;
@@ -152,6 +156,10 @@ export type MediaSnapshot = z.infer<typeof mediaSnapshotSchema>;
 /** An uploaded font, which players get like any other file. */
 export const fontSnapshotSchema = mediaSnapshotSchema.extend({ mimeType: fontMimeTypeSchema });
 export type FontSnapshot = z.infer<typeof fontSnapshotSchema>;
+
+/** A piece of music, which players get like any other file. */
+export const audioSnapshotSchema = mediaSnapshotSchema.extend({ mimeType: audioMimeTypeSchema });
+export type AudioSnapshot = z.infer<typeof audioSnapshotSchema>;
 
 /** A published version. It is stored once and never changes. */
 export const playlistSnapshotSchema = z.object({
@@ -209,6 +217,8 @@ export const playlistSnapshotSchema = z.object({
     .optional(),
   shuffle: z.literal(true).optional(),
   transition: transitionSchema.exclude(['none']).optional(),
+  /** A reference, like the other apps. Players before 0.13 stay silent. */
+  musicAppId: idSchema.optional(),
 });
 export type PlaylistSnapshot = z.infer<typeof playlistSnapshotSchema>;
 

@@ -5472,6 +5472,7 @@
                       "enum": [
                         "image",
                         "video",
+                        "audio",
                         "document",
                         "font"
                       ]
@@ -5493,6 +5494,12 @@
                         "video/x-msvideo",
                         "video/x-ms-wmv",
                         "video/mpeg",
+                        "audio/mpeg",
+                        "audio/mp4",
+                        "audio/aac",
+                        "audio/wav",
+                        "audio/flac",
+                        "audio/ogg",
                         "application/pdf",
                         "application/msword",
                         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -5545,6 +5552,7 @@
                         "video_dimensions",
                         "video_frame_rate",
                         "video_too_long",
+                        "audio_too_long",
                         "malware",
                         "duplicate",
                         "storage_full",
@@ -5686,6 +5694,7 @@
               "enum": [
                 "image",
                 "video",
+                "audio",
                 "document",
                 "font"
               ],
@@ -5781,6 +5790,7 @@
                             "enum": [
                               "image",
                               "video",
+                              "audio",
                               "document",
                               "font"
                             ]
@@ -5802,6 +5812,12 @@
                               "video/x-msvideo",
                               "video/x-ms-wmv",
                               "video/mpeg",
+                              "audio/mpeg",
+                              "audio/mp4",
+                              "audio/aac",
+                              "audio/wav",
+                              "audio/flac",
+                              "audio/ogg",
                               "application/pdf",
                               "application/msword",
                               "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -5854,6 +5870,7 @@
                               "video_dimensions",
                               "video_frame_rate",
                               "video_too_long",
+                              "audio_too_long",
                               "malware",
                               "duplicate",
                               "storage_full",
@@ -6015,6 +6032,12 @@
                       "video/x-msvideo",
                       "video/x-ms-wmv",
                       "video/mpeg",
+                      "audio/mpeg",
+                      "audio/mp4",
+                      "audio/aac",
+                      "audio/wav",
+                      "audio/flac",
+                      "audio/ogg",
                       "application/pdf",
                       "application/msword",
                       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -6095,6 +6118,7 @@
                           "enum": [
                             "image",
                             "video",
+                            "audio",
                             "document",
                             "font"
                           ]
@@ -6116,6 +6140,12 @@
                             "video/x-msvideo",
                             "video/x-ms-wmv",
                             "video/mpeg",
+                            "audio/mpeg",
+                            "audio/mp4",
+                            "audio/aac",
+                            "audio/wav",
+                            "audio/flac",
+                            "audio/ogg",
                             "application/pdf",
                             "application/msword",
                             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -6168,6 +6198,7 @@
                             "video_dimensions",
                             "video_frame_rate",
                             "video_too_long",
+                            "audio_too_long",
                             "malware",
                             "duplicate",
                             "storage_full",
@@ -6417,6 +6448,7 @@
                       "enum": [
                         "image",
                         "video",
+                        "audio",
                         "document",
                         "font"
                       ]
@@ -6438,6 +6470,12 @@
                         "video/x-msvideo",
                         "video/x-ms-wmv",
                         "video/mpeg",
+                        "audio/mpeg",
+                        "audio/mp4",
+                        "audio/aac",
+                        "audio/wav",
+                        "audio/flac",
+                        "audio/ogg",
                         "application/pdf",
                         "application/msword",
                         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -6490,6 +6528,7 @@
                         "video_dimensions",
                         "video_frame_rate",
                         "video_too_long",
+                        "audio_too_long",
                         "malware",
                         "duplicate",
                         "storage_full",
@@ -6592,6 +6631,12 @@
                         "video/x-msvideo",
                         "video/x-ms-wmv",
                         "video/mpeg",
+                        "audio/mpeg",
+                        "audio/mp4",
+                        "audio/aac",
+                        "audio/wav",
+                        "audio/flac",
+                        "audio/ogg",
                         "application/pdf",
                         "application/msword",
                         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -6651,7 +6696,8 @@
                               "default",
                               "player",
                               "campaign",
-                              "brand"
+                              "brand",
+                              "app"
                             ]
                           },
                           "id": {
@@ -6846,6 +6892,7 @@
                       "enum": [
                         "image",
                         "video",
+                        "audio",
                         "document",
                         "font"
                       ]
@@ -6867,6 +6914,12 @@
                         "video/x-msvideo",
                         "video/x-ms-wmv",
                         "video/mpeg",
+                        "audio/mpeg",
+                        "audio/mp4",
+                        "audio/aac",
+                        "audio/wav",
+                        "audio/flac",
+                        "audio/ogg",
                         "application/pdf",
                         "application/msword",
                         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -6919,6 +6972,7 @@
                         "video_dimensions",
                         "video_frame_rate",
                         "video_too_long",
+                        "audio_too_long",
                         "malware",
                         "duplicate",
                         "storage_full",
@@ -7186,6 +7240,7 @@
                       "enum": [
                         "image",
                         "video",
+                        "audio",
                         "document",
                         "font"
                       ]
@@ -7207,6 +7262,12 @@
                         "video/x-msvideo",
                         "video/x-ms-wmv",
                         "video/mpeg",
+                        "audio/mpeg",
+                        "audio/mp4",
+                        "audio/aac",
+                        "audio/wav",
+                        "audio/flac",
+                        "audio/ogg",
                         "application/pdf",
                         "application/msword",
                         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -7259,6 +7320,7 @@
                         "video_dimensions",
                         "video_frame_rate",
                         "video_too_long",
+                        "audio_too_long",
                         "malware",
                         "duplicate",
                         "storage_full",
@@ -7429,6 +7491,7 @@
                       "enum": [
                         "image",
                         "video",
+                        "audio",
                         "document",
                         "font"
                       ]
@@ -7450,6 +7513,12 @@
                         "video/x-msvideo",
                         "video/x-ms-wmv",
                         "video/mpeg",
+                        "audio/mpeg",
+                        "audio/mp4",
+                        "audio/aac",
+                        "audio/wav",
+                        "audio/flac",
+                        "audio/ogg",
                         "application/pdf",
                         "application/msword",
                         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -7502,6 +7571,7 @@
                         "video_dimensions",
                         "video_frame_rate",
                         "video_too_long",
+                        "audio_too_long",
                         "malware",
                         "duplicate",
                         "storage_full",
@@ -7720,6 +7790,7 @@
                           "enum": [
                             "image",
                             "video",
+                            "audio",
                             "document",
                             "font"
                           ]
@@ -7741,6 +7812,12 @@
                             "video/x-msvideo",
                             "video/x-ms-wmv",
                             "video/mpeg",
+                            "audio/mpeg",
+                            "audio/mp4",
+                            "audio/aac",
+                            "audio/wav",
+                            "audio/flac",
+                            "audio/ogg",
                             "application/pdf",
                             "application/msword",
                             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -7793,6 +7870,7 @@
                             "video_dimensions",
                             "video_frame_rate",
                             "video_too_long",
+                            "audio_too_long",
                             "malware",
                             "duplicate",
                             "storage_full",
@@ -8119,6 +8197,7 @@
                           "enum": [
                             "image",
                             "video",
+                            "audio",
                             "document",
                             "font"
                           ]
@@ -8140,6 +8219,12 @@
                             "video/x-msvideo",
                             "video/x-ms-wmv",
                             "video/mpeg",
+                            "audio/mpeg",
+                            "audio/mp4",
+                            "audio/aac",
+                            "audio/wav",
+                            "audio/flac",
+                            "audio/ogg",
                             "application/pdf",
                             "application/msword",
                             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -8192,6 +8277,7 @@
                             "video_dimensions",
                             "video_frame_rate",
                             "video_too_long",
+                            "audio_too_long",
                             "malware",
                             "duplicate",
                             "storage_full",
@@ -9055,6 +9141,203 @@
                                   "settings"
                                 ],
                                 "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "webpage"
+                                    ]
+                                  },
+                                  "settings": {
+                                    "type": "object",
+                                    "properties": {
+                                      "url": {
+                                        "type": "string",
+                                        "format": "uri"
+                                      },
+                                      "zoom": {
+                                        "type": "integer",
+                                        "minimum": 25,
+                                        "maximum": 400
+                                      },
+                                      "top": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 10000
+                                      },
+                                      "refreshMinutes": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 1440
+                                      }
+                                    },
+                                    "required": [
+                                      "url",
+                                      "zoom",
+                                      "top",
+                                      "refreshMinutes"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "settings"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "stream"
+                                    ]
+                                  },
+                                  "settings": {
+                                    "type": "object",
+                                    "properties": {
+                                      "url": {
+                                        "type": "string",
+                                        "format": "uri"
+                                      },
+                                      "fit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "contain",
+                                          "cover"
+                                        ]
+                                      },
+                                      "sound": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "url",
+                                      "fit",
+                                      "sound"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "settings"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "camera"
+                                    ]
+                                  },
+                                  "settings": {
+                                    "type": "object",
+                                    "properties": {
+                                      "device": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                      },
+                                      "fit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "contain",
+                                          "cover"
+                                        ]
+                                      },
+                                      "sound": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "device",
+                                      "fit",
+                                      "sound"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "settings"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "radio"
+                                    ]
+                                  },
+                                  "settings": {
+                                    "type": "object",
+                                    "properties": {
+                                      "url": {
+                                        "type": "string",
+                                        "format": "uri"
+                                      }
+                                    },
+                                    "required": [
+                                      "url"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "settings"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "music"
+                                    ]
+                                  },
+                                  "settings": {
+                                    "type": "object",
+                                    "properties": {
+                                      "mediaIds": {
+                                        "minItems": 1,
+                                        "maxItems": 200,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        }
+                                      },
+                                      "shuffle": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "mediaIds",
+                                      "shuffle"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "settings"
+                                ],
+                                "additionalProperties": false
                               }
                             ]
                           },
@@ -9481,7 +9764,11 @@
                                   "not_allowed",
                                   "not_a_calendar",
                                   "too_large",
-                                  "not_configured"
+                                  "not_configured",
+                                  "no_embedding",
+                                  "no_sharing",
+                                  "not_a_stream",
+                                  "not_audio"
                                 ]
                               }
                             },
@@ -10300,6 +10587,228 @@
                       "settings"
                     ],
                     "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "webpage"
+                        ]
+                      },
+                      "settings": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          "zoom": {
+                            "type": "integer",
+                            "minimum": 25,
+                            "maximum": 400
+                          },
+                          "top": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 10000
+                          },
+                          "refreshMinutes": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 1440
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "zoom",
+                          "top",
+                          "refreshMinutes"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "type",
+                      "settings"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "stream"
+                        ]
+                      },
+                      "settings": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          "fit": {
+                            "type": "string",
+                            "enum": [
+                              "contain",
+                              "cover"
+                            ]
+                          },
+                          "sound": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "fit",
+                          "sound"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "type",
+                      "settings"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "camera"
+                        ]
+                      },
+                      "settings": {
+                        "type": "object",
+                        "properties": {
+                          "device": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "fit": {
+                            "type": "string",
+                            "enum": [
+                              "contain",
+                              "cover"
+                            ]
+                          },
+                          "sound": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "device",
+                          "fit",
+                          "sound"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "type",
+                      "settings"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "radio"
+                        ]
+                      },
+                      "settings": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string",
+                            "maxLength": 2000
+                          }
+                        },
+                        "required": [
+                          "url"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "type",
+                      "settings"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "music"
+                        ]
+                      },
+                      "settings": {
+                        "type": "object",
+                        "properties": {
+                          "mediaIds": {
+                            "minItems": 1,
+                            "maxItems": 200,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            }
+                          },
+                          "shuffle": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "mediaIds",
+                          "shuffle"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "type",
+                      "settings"
+                    ],
+                    "additionalProperties": false
                   }
                 ]
               }
@@ -10987,6 +11496,203 @@
                             "settings"
                           ],
                           "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "webpage"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "url": {
+                                  "type": "string",
+                                  "format": "uri"
+                                },
+                                "zoom": {
+                                  "type": "integer",
+                                  "minimum": 25,
+                                  "maximum": 400
+                                },
+                                "top": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000
+                                },
+                                "refreshMinutes": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 1440
+                                }
+                              },
+                              "required": [
+                                "url",
+                                "zoom",
+                                "top",
+                                "refreshMinutes"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "stream"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "url": {
+                                  "type": "string",
+                                  "format": "uri"
+                                },
+                                "fit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "contain",
+                                    "cover"
+                                  ]
+                                },
+                                "sound": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "url",
+                                "fit",
+                                "sound"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "camera"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "device": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                },
+                                "fit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "contain",
+                                    "cover"
+                                  ]
+                                },
+                                "sound": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "device",
+                                "fit",
+                                "sound"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "radio"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "url": {
+                                  "type": "string",
+                                  "format": "uri"
+                                }
+                              },
+                              "required": [
+                                "url"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "music"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "mediaIds": {
+                                  "minItems": 1,
+                                  "maxItems": 200,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "shuffle": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "mediaIds",
+                                "shuffle"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
                         }
                       ]
                     },
@@ -11413,7 +12119,11 @@
                             "not_allowed",
                             "not_a_calendar",
                             "too_large",
-                            "not_configured"
+                            "not_configured",
+                            "no_embedding",
+                            "no_sharing",
+                            "not_a_stream",
+                            "not_audio"
                           ]
                         }
                       },
@@ -11480,7 +12190,8 @@
                               "default",
                               "player",
                               "campaign",
-                              "brand"
+                              "brand",
+                              "app"
                             ]
                           },
                           "id": {
@@ -12233,6 +12944,203 @@
                             "settings"
                           ],
                           "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "webpage"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "url": {
+                                  "type": "string",
+                                  "format": "uri"
+                                },
+                                "zoom": {
+                                  "type": "integer",
+                                  "minimum": 25,
+                                  "maximum": 400
+                                },
+                                "top": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000
+                                },
+                                "refreshMinutes": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 1440
+                                }
+                              },
+                              "required": [
+                                "url",
+                                "zoom",
+                                "top",
+                                "refreshMinutes"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "stream"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "url": {
+                                  "type": "string",
+                                  "format": "uri"
+                                },
+                                "fit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "contain",
+                                    "cover"
+                                  ]
+                                },
+                                "sound": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "url",
+                                "fit",
+                                "sound"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "camera"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "device": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                },
+                                "fit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "contain",
+                                    "cover"
+                                  ]
+                                },
+                                "sound": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "device",
+                                "fit",
+                                "sound"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "radio"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "url": {
+                                  "type": "string",
+                                  "format": "uri"
+                                }
+                              },
+                              "required": [
+                                "url"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "music"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "mediaIds": {
+                                  "minItems": 1,
+                                  "maxItems": 200,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "shuffle": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "mediaIds",
+                                "shuffle"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
                         }
                       ]
                     },
@@ -12659,7 +13567,11 @@
                             "not_allowed",
                             "not_a_calendar",
                             "too_large",
-                            "not_configured"
+                            "not_configured",
+                            "no_embedding",
+                            "no_sharing",
+                            "not_a_stream",
+                            "not_audio"
                           ]
                         }
                       },
@@ -12726,7 +13638,8 @@
                               "default",
                               "player",
                               "campaign",
-                              "brand"
+                              "brand",
+                              "app"
                             ]
                           },
                           "id": {
@@ -13548,6 +14461,228 @@
                       "settings"
                     ],
                     "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "webpage"
+                        ]
+                      },
+                      "settings": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          "zoom": {
+                            "type": "integer",
+                            "minimum": 25,
+                            "maximum": 400
+                          },
+                          "top": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 10000
+                          },
+                          "refreshMinutes": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 1440
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "zoom",
+                          "top",
+                          "refreshMinutes"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "type",
+                      "settings"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "stream"
+                        ]
+                      },
+                      "settings": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          "fit": {
+                            "type": "string",
+                            "enum": [
+                              "contain",
+                              "cover"
+                            ]
+                          },
+                          "sound": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "fit",
+                          "sound"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "type",
+                      "settings"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "camera"
+                        ]
+                      },
+                      "settings": {
+                        "type": "object",
+                        "properties": {
+                          "device": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "fit": {
+                            "type": "string",
+                            "enum": [
+                              "contain",
+                              "cover"
+                            ]
+                          },
+                          "sound": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "device",
+                          "fit",
+                          "sound"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "type",
+                      "settings"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "radio"
+                        ]
+                      },
+                      "settings": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string",
+                            "maxLength": 2000
+                          }
+                        },
+                        "required": [
+                          "url"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "type",
+                      "settings"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "music"
+                        ]
+                      },
+                      "settings": {
+                        "type": "object",
+                        "properties": {
+                          "mediaIds": {
+                            "minItems": 1,
+                            "maxItems": 200,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            }
+                          },
+                          "shuffle": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "mediaIds",
+                          "shuffle"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "type",
+                      "settings"
+                    ],
+                    "additionalProperties": false
                   }
                 ]
               }
@@ -14235,6 +15370,203 @@
                             "settings"
                           ],
                           "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "webpage"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "url": {
+                                  "type": "string",
+                                  "format": "uri"
+                                },
+                                "zoom": {
+                                  "type": "integer",
+                                  "minimum": 25,
+                                  "maximum": 400
+                                },
+                                "top": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000
+                                },
+                                "refreshMinutes": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 1440
+                                }
+                              },
+                              "required": [
+                                "url",
+                                "zoom",
+                                "top",
+                                "refreshMinutes"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "stream"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "url": {
+                                  "type": "string",
+                                  "format": "uri"
+                                },
+                                "fit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "contain",
+                                    "cover"
+                                  ]
+                                },
+                                "sound": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "url",
+                                "fit",
+                                "sound"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "camera"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "device": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                },
+                                "fit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "contain",
+                                    "cover"
+                                  ]
+                                },
+                                "sound": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "device",
+                                "fit",
+                                "sound"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "radio"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "url": {
+                                  "type": "string",
+                                  "format": "uri"
+                                }
+                              },
+                              "required": [
+                                "url"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "music"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "mediaIds": {
+                                  "minItems": 1,
+                                  "maxItems": 200,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "shuffle": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "mediaIds",
+                                "shuffle"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
                         }
                       ]
                     },
@@ -14661,7 +15993,11 @@
                             "not_allowed",
                             "not_a_calendar",
                             "too_large",
-                            "not_configured"
+                            "not_configured",
+                            "no_embedding",
+                            "no_sharing",
+                            "not_a_stream",
+                            "not_audio"
                           ]
                         }
                       },
@@ -14728,7 +16064,8 @@
                               "default",
                               "player",
                               "campaign",
-                              "brand"
+                              "brand",
+                              "app"
                             ]
                           },
                           "id": {
@@ -16698,6 +18035,7 @@
                                 "enum": [
                                   "image",
                                   "video",
+                                  "audio",
                                   "document",
                                   "font"
                                 ]
@@ -16719,6 +18057,12 @@
                                   "video/x-msvideo",
                                   "video/x-ms-wmv",
                                   "video/mpeg",
+                                  "audio/mpeg",
+                                  "audio/mp4",
+                                  "audio/aac",
+                                  "audio/wav",
+                                  "audio/flac",
+                                  "audio/ogg",
                                   "application/pdf",
                                   "application/msword",
                                   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -16771,6 +18115,7 @@
                                   "video_dimensions",
                                   "video_frame_rate",
                                   "video_too_long",
+                                  "audio_too_long",
                                   "malware",
                                   "duplicate",
                                   "storage_full",
@@ -17542,6 +18887,203 @@
                                       "settings"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "enum": [
+                                          "webpage"
+                                        ]
+                                      },
+                                      "settings": {
+                                        "type": "object",
+                                        "properties": {
+                                          "url": {
+                                            "type": "string",
+                                            "format": "uri"
+                                          },
+                                          "zoom": {
+                                            "type": "integer",
+                                            "minimum": 25,
+                                            "maximum": 400
+                                          },
+                                          "top": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 10000
+                                          },
+                                          "refreshMinutes": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 1440
+                                          }
+                                        },
+                                        "required": [
+                                          "url",
+                                          "zoom",
+                                          "top",
+                                          "refreshMinutes"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "settings"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "enum": [
+                                          "stream"
+                                        ]
+                                      },
+                                      "settings": {
+                                        "type": "object",
+                                        "properties": {
+                                          "url": {
+                                            "type": "string",
+                                            "format": "uri"
+                                          },
+                                          "fit": {
+                                            "type": "string",
+                                            "enum": [
+                                              "contain",
+                                              "cover"
+                                            ]
+                                          },
+                                          "sound": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": [
+                                          "url",
+                                          "fit",
+                                          "sound"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "settings"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "enum": [
+                                          "camera"
+                                        ]
+                                      },
+                                      "settings": {
+                                        "type": "object",
+                                        "properties": {
+                                          "device": {
+                                            "type": "string",
+                                            "maxLength": 100
+                                          },
+                                          "fit": {
+                                            "type": "string",
+                                            "enum": [
+                                              "contain",
+                                              "cover"
+                                            ]
+                                          },
+                                          "sound": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": [
+                                          "device",
+                                          "fit",
+                                          "sound"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "settings"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "enum": [
+                                          "radio"
+                                        ]
+                                      },
+                                      "settings": {
+                                        "type": "object",
+                                        "properties": {
+                                          "url": {
+                                            "type": "string",
+                                            "format": "uri"
+                                          }
+                                        },
+                                        "required": [
+                                          "url"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "settings"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "enum": [
+                                          "music"
+                                        ]
+                                      },
+                                      "settings": {
+                                        "type": "object",
+                                        "properties": {
+                                          "mediaIds": {
+                                            "minItems": 1,
+                                            "maxItems": 200,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            }
+                                          },
+                                          "shuffle": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": [
+                                          "mediaIds",
+                                          "shuffle"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "settings"
+                                    ],
+                                    "additionalProperties": false
                                   }
                                 ]
                               },
@@ -17968,7 +19510,11 @@
                                       "not_allowed",
                                       "not_a_calendar",
                                       "too_large",
-                                      "not_configured"
+                                      "not_configured",
+                                      "no_embedding",
+                                      "no_sharing",
+                                      "not_a_stream",
+                                      "not_audio"
                                     ]
                                   }
                                 },
@@ -18156,6 +19702,12 @@
                         "slide"
                       ]
                     },
+                    "musicAppId": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
                     "usedIn": {
                       "type": "array",
                       "items": {
@@ -18170,7 +19722,8 @@
                               "default",
                               "player",
                               "campaign",
-                              "brand"
+                              "brand",
+                              "app"
                             ]
                           },
                           "id": {
@@ -18203,6 +19756,7 @@
                     "items",
                     "shuffle",
                     "transition",
+                    "musicAppId",
                     "usedIn"
                   ],
                   "additionalProperties": false
@@ -18648,6 +20202,12 @@
                       "fade",
                       "slide"
                     ]
+                  },
+                  "musicAppId": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   }
                 },
                 "additionalProperties": false
@@ -18748,6 +20308,7 @@
                                 "enum": [
                                   "image",
                                   "video",
+                                  "audio",
                                   "document",
                                   "font"
                                 ]
@@ -18769,6 +20330,12 @@
                                   "video/x-msvideo",
                                   "video/x-ms-wmv",
                                   "video/mpeg",
+                                  "audio/mpeg",
+                                  "audio/mp4",
+                                  "audio/aac",
+                                  "audio/wav",
+                                  "audio/flac",
+                                  "audio/ogg",
                                   "application/pdf",
                                   "application/msword",
                                   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -18821,6 +20388,7 @@
                                   "video_dimensions",
                                   "video_frame_rate",
                                   "video_too_long",
+                                  "audio_too_long",
                                   "malware",
                                   "duplicate",
                                   "storage_full",
@@ -19592,6 +21160,203 @@
                                       "settings"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "enum": [
+                                          "webpage"
+                                        ]
+                                      },
+                                      "settings": {
+                                        "type": "object",
+                                        "properties": {
+                                          "url": {
+                                            "type": "string",
+                                            "format": "uri"
+                                          },
+                                          "zoom": {
+                                            "type": "integer",
+                                            "minimum": 25,
+                                            "maximum": 400
+                                          },
+                                          "top": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 10000
+                                          },
+                                          "refreshMinutes": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 1440
+                                          }
+                                        },
+                                        "required": [
+                                          "url",
+                                          "zoom",
+                                          "top",
+                                          "refreshMinutes"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "settings"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "enum": [
+                                          "stream"
+                                        ]
+                                      },
+                                      "settings": {
+                                        "type": "object",
+                                        "properties": {
+                                          "url": {
+                                            "type": "string",
+                                            "format": "uri"
+                                          },
+                                          "fit": {
+                                            "type": "string",
+                                            "enum": [
+                                              "contain",
+                                              "cover"
+                                            ]
+                                          },
+                                          "sound": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": [
+                                          "url",
+                                          "fit",
+                                          "sound"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "settings"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "enum": [
+                                          "camera"
+                                        ]
+                                      },
+                                      "settings": {
+                                        "type": "object",
+                                        "properties": {
+                                          "device": {
+                                            "type": "string",
+                                            "maxLength": 100
+                                          },
+                                          "fit": {
+                                            "type": "string",
+                                            "enum": [
+                                              "contain",
+                                              "cover"
+                                            ]
+                                          },
+                                          "sound": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": [
+                                          "device",
+                                          "fit",
+                                          "sound"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "settings"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "enum": [
+                                          "radio"
+                                        ]
+                                      },
+                                      "settings": {
+                                        "type": "object",
+                                        "properties": {
+                                          "url": {
+                                            "type": "string",
+                                            "format": "uri"
+                                          }
+                                        },
+                                        "required": [
+                                          "url"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "settings"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "enum": [
+                                          "music"
+                                        ]
+                                      },
+                                      "settings": {
+                                        "type": "object",
+                                        "properties": {
+                                          "mediaIds": {
+                                            "minItems": 1,
+                                            "maxItems": 200,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            }
+                                          },
+                                          "shuffle": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": [
+                                          "mediaIds",
+                                          "shuffle"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "settings"
+                                    ],
+                                    "additionalProperties": false
                                   }
                                 ]
                               },
@@ -20018,7 +21783,11 @@
                                       "not_allowed",
                                       "not_a_calendar",
                                       "too_large",
-                                      "not_configured"
+                                      "not_configured",
+                                      "no_embedding",
+                                      "no_sharing",
+                                      "not_a_stream",
+                                      "not_audio"
                                     ]
                                   }
                                 },
@@ -20206,6 +21975,12 @@
                         "slide"
                       ]
                     },
+                    "musicAppId": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
                     "usedIn": {
                       "type": "array",
                       "items": {
@@ -20220,7 +21995,8 @@
                               "default",
                               "player",
                               "campaign",
-                              "brand"
+                              "brand",
+                              "app"
                             ]
                           },
                           "id": {
@@ -20253,6 +22029,7 @@
                     "items",
                     "shuffle",
                     "transition",
+                    "musicAppId",
                     "usedIn"
                   ],
                   "additionalProperties": false
@@ -20427,6 +22204,7 @@
                                 "enum": [
                                   "image",
                                   "video",
+                                  "audio",
                                   "document",
                                   "font"
                                 ]
@@ -20448,6 +22226,12 @@
                                   "video/x-msvideo",
                                   "video/x-ms-wmv",
                                   "video/mpeg",
+                                  "audio/mpeg",
+                                  "audio/mp4",
+                                  "audio/aac",
+                                  "audio/wav",
+                                  "audio/flac",
+                                  "audio/ogg",
                                   "application/pdf",
                                   "application/msword",
                                   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -20500,6 +22284,7 @@
                                   "video_dimensions",
                                   "video_frame_rate",
                                   "video_too_long",
+                                  "audio_too_long",
                                   "malware",
                                   "duplicate",
                                   "storage_full",
@@ -21271,6 +23056,203 @@
                                       "settings"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "enum": [
+                                          "webpage"
+                                        ]
+                                      },
+                                      "settings": {
+                                        "type": "object",
+                                        "properties": {
+                                          "url": {
+                                            "type": "string",
+                                            "format": "uri"
+                                          },
+                                          "zoom": {
+                                            "type": "integer",
+                                            "minimum": 25,
+                                            "maximum": 400
+                                          },
+                                          "top": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 10000
+                                          },
+                                          "refreshMinutes": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 1440
+                                          }
+                                        },
+                                        "required": [
+                                          "url",
+                                          "zoom",
+                                          "top",
+                                          "refreshMinutes"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "settings"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "enum": [
+                                          "stream"
+                                        ]
+                                      },
+                                      "settings": {
+                                        "type": "object",
+                                        "properties": {
+                                          "url": {
+                                            "type": "string",
+                                            "format": "uri"
+                                          },
+                                          "fit": {
+                                            "type": "string",
+                                            "enum": [
+                                              "contain",
+                                              "cover"
+                                            ]
+                                          },
+                                          "sound": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": [
+                                          "url",
+                                          "fit",
+                                          "sound"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "settings"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "enum": [
+                                          "camera"
+                                        ]
+                                      },
+                                      "settings": {
+                                        "type": "object",
+                                        "properties": {
+                                          "device": {
+                                            "type": "string",
+                                            "maxLength": 100
+                                          },
+                                          "fit": {
+                                            "type": "string",
+                                            "enum": [
+                                              "contain",
+                                              "cover"
+                                            ]
+                                          },
+                                          "sound": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": [
+                                          "device",
+                                          "fit",
+                                          "sound"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "settings"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "enum": [
+                                          "radio"
+                                        ]
+                                      },
+                                      "settings": {
+                                        "type": "object",
+                                        "properties": {
+                                          "url": {
+                                            "type": "string",
+                                            "format": "uri"
+                                          }
+                                        },
+                                        "required": [
+                                          "url"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "settings"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "enum": [
+                                          "music"
+                                        ]
+                                      },
+                                      "settings": {
+                                        "type": "object",
+                                        "properties": {
+                                          "mediaIds": {
+                                            "minItems": 1,
+                                            "maxItems": 200,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            }
+                                          },
+                                          "shuffle": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": [
+                                          "mediaIds",
+                                          "shuffle"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "settings"
+                                    ],
+                                    "additionalProperties": false
                                   }
                                 ]
                               },
@@ -21697,7 +23679,11 @@
                                       "not_allowed",
                                       "not_a_calendar",
                                       "too_large",
-                                      "not_configured"
+                                      "not_configured",
+                                      "no_embedding",
+                                      "no_sharing",
+                                      "not_a_stream",
+                                      "not_audio"
                                     ]
                                   }
                                 },
@@ -21885,6 +23871,12 @@
                         "slide"
                       ]
                     },
+                    "musicAppId": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
                     "usedIn": {
                       "type": "array",
                       "items": {
@@ -21899,7 +23891,8 @@
                               "default",
                               "player",
                               "campaign",
-                              "brand"
+                              "brand",
+                              "app"
                             ]
                           },
                           "id": {
@@ -21932,6 +23925,7 @@
                     "items",
                     "shuffle",
                     "transition",
+                    "musicAppId",
                     "usedIn"
                   ],
                   "additionalProperties": false
@@ -22669,6 +24663,7 @@
                                         "enum": [
                                           "image",
                                           "video",
+                                          "audio",
                                           "document",
                                           "font"
                                         ]
@@ -22690,6 +24685,12 @@
                                           "video/x-msvideo",
                                           "video/x-ms-wmv",
                                           "video/mpeg",
+                                          "audio/mpeg",
+                                          "audio/mp4",
+                                          "audio/aac",
+                                          "audio/wav",
+                                          "audio/flac",
+                                          "audio/ogg",
                                           "application/pdf",
                                           "application/msword",
                                           "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -22742,6 +24743,7 @@
                                           "video_dimensions",
                                           "video_frame_rate",
                                           "video_too_long",
+                                          "audio_too_long",
                                           "malware",
                                           "duplicate",
                                           "storage_full",
@@ -22893,6 +24895,7 @@
                                         "enum": [
                                           "image",
                                           "video",
+                                          "audio",
                                           "document",
                                           "font"
                                         ]
@@ -22914,6 +24917,12 @@
                                           "video/x-msvideo",
                                           "video/x-ms-wmv",
                                           "video/mpeg",
+                                          "audio/mpeg",
+                                          "audio/mp4",
+                                          "audio/aac",
+                                          "audio/wav",
+                                          "audio/flac",
+                                          "audio/ogg",
                                           "application/pdf",
                                           "application/msword",
                                           "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -22966,6 +24975,7 @@
                                           "video_dimensions",
                                           "video_frame_rate",
                                           "video_too_long",
+                                          "audio_too_long",
                                           "malware",
                                           "duplicate",
                                           "storage_full",
@@ -23754,6 +25764,203 @@
                                               "settings"
                                             ],
                                             "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "webpage"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "url": {
+                                                    "type": "string",
+                                                    "format": "uri"
+                                                  },
+                                                  "zoom": {
+                                                    "type": "integer",
+                                                    "minimum": 25,
+                                                    "maximum": 400
+                                                  },
+                                                  "top": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 10000
+                                                  },
+                                                  "refreshMinutes": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 1440
+                                                  }
+                                                },
+                                                "required": [
+                                                  "url",
+                                                  "zoom",
+                                                  "top",
+                                                  "refreshMinutes"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "stream"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "url": {
+                                                    "type": "string",
+                                                    "format": "uri"
+                                                  },
+                                                  "fit": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "contain",
+                                                      "cover"
+                                                    ]
+                                                  },
+                                                  "sound": {
+                                                    "type": "boolean"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "url",
+                                                  "fit",
+                                                  "sound"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "camera"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "device": {
+                                                    "type": "string",
+                                                    "maxLength": 100
+                                                  },
+                                                  "fit": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "contain",
+                                                      "cover"
+                                                    ]
+                                                  },
+                                                  "sound": {
+                                                    "type": "boolean"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "device",
+                                                  "fit",
+                                                  "sound"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "radio"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "url": {
+                                                    "type": "string",
+                                                    "format": "uri"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "url"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "music"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "mediaIds": {
+                                                    "minItems": 1,
+                                                    "maxItems": 200,
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "shuffle": {
+                                                    "type": "boolean"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "mediaIds",
+                                                  "shuffle"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
                                           }
                                         ]
                                       },
@@ -24180,7 +26387,11 @@
                                               "not_allowed",
                                               "not_a_calendar",
                                               "too_large",
-                                              "not_configured"
+                                              "not_configured",
+                                              "no_embedding",
+                                              "no_sharing",
+                                              "not_a_stream",
+                                              "not_audio"
                                             ]
                                           }
                                         },
@@ -24357,6 +26568,12 @@
                         "additionalProperties": false
                       }
                     },
+                    "musicAppId": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
                     "usedIn": {
                       "type": "array",
                       "items": {
@@ -24371,7 +26588,8 @@
                               "default",
                               "player",
                               "campaign",
-                              "brand"
+                              "brand",
+                              "app"
                             ]
                           },
                           "id": {
@@ -24405,6 +26623,7 @@
                     "updatedAt",
                     "background",
                     "zones",
+                    "musicAppId",
                     "usedIn"
                   ],
                   "additionalProperties": false
@@ -24714,6 +26933,12 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "musicAppId": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   }
                 },
                 "additionalProperties": false
@@ -24876,6 +27101,7 @@
                                         "enum": [
                                           "image",
                                           "video",
+                                          "audio",
                                           "document",
                                           "font"
                                         ]
@@ -24897,6 +27123,12 @@
                                           "video/x-msvideo",
                                           "video/x-ms-wmv",
                                           "video/mpeg",
+                                          "audio/mpeg",
+                                          "audio/mp4",
+                                          "audio/aac",
+                                          "audio/wav",
+                                          "audio/flac",
+                                          "audio/ogg",
                                           "application/pdf",
                                           "application/msword",
                                           "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -24949,6 +27181,7 @@
                                           "video_dimensions",
                                           "video_frame_rate",
                                           "video_too_long",
+                                          "audio_too_long",
                                           "malware",
                                           "duplicate",
                                           "storage_full",
@@ -25100,6 +27333,7 @@
                                         "enum": [
                                           "image",
                                           "video",
+                                          "audio",
                                           "document",
                                           "font"
                                         ]
@@ -25121,6 +27355,12 @@
                                           "video/x-msvideo",
                                           "video/x-ms-wmv",
                                           "video/mpeg",
+                                          "audio/mpeg",
+                                          "audio/mp4",
+                                          "audio/aac",
+                                          "audio/wav",
+                                          "audio/flac",
+                                          "audio/ogg",
                                           "application/pdf",
                                           "application/msword",
                                           "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -25173,6 +27413,7 @@
                                           "video_dimensions",
                                           "video_frame_rate",
                                           "video_too_long",
+                                          "audio_too_long",
                                           "malware",
                                           "duplicate",
                                           "storage_full",
@@ -25961,6 +28202,203 @@
                                               "settings"
                                             ],
                                             "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "webpage"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "url": {
+                                                    "type": "string",
+                                                    "format": "uri"
+                                                  },
+                                                  "zoom": {
+                                                    "type": "integer",
+                                                    "minimum": 25,
+                                                    "maximum": 400
+                                                  },
+                                                  "top": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 10000
+                                                  },
+                                                  "refreshMinutes": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 1440
+                                                  }
+                                                },
+                                                "required": [
+                                                  "url",
+                                                  "zoom",
+                                                  "top",
+                                                  "refreshMinutes"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "stream"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "url": {
+                                                    "type": "string",
+                                                    "format": "uri"
+                                                  },
+                                                  "fit": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "contain",
+                                                      "cover"
+                                                    ]
+                                                  },
+                                                  "sound": {
+                                                    "type": "boolean"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "url",
+                                                  "fit",
+                                                  "sound"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "camera"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "device": {
+                                                    "type": "string",
+                                                    "maxLength": 100
+                                                  },
+                                                  "fit": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "contain",
+                                                      "cover"
+                                                    ]
+                                                  },
+                                                  "sound": {
+                                                    "type": "boolean"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "device",
+                                                  "fit",
+                                                  "sound"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "radio"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "url": {
+                                                    "type": "string",
+                                                    "format": "uri"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "url"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "music"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "mediaIds": {
+                                                    "minItems": 1,
+                                                    "maxItems": 200,
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "shuffle": {
+                                                    "type": "boolean"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "mediaIds",
+                                                  "shuffle"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
                                           }
                                         ]
                                       },
@@ -26387,7 +28825,11 @@
                                               "not_allowed",
                                               "not_a_calendar",
                                               "too_large",
-                                              "not_configured"
+                                              "not_configured",
+                                              "no_embedding",
+                                              "no_sharing",
+                                              "not_a_stream",
+                                              "not_audio"
                                             ]
                                           }
                                         },
@@ -26564,6 +29006,12 @@
                         "additionalProperties": false
                       }
                     },
+                    "musicAppId": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
                     "usedIn": {
                       "type": "array",
                       "items": {
@@ -26578,7 +29026,8 @@
                               "default",
                               "player",
                               "campaign",
-                              "brand"
+                              "brand",
+                              "app"
                             ]
                           },
                           "id": {
@@ -26612,6 +29061,7 @@
                     "updatedAt",
                     "background",
                     "zones",
+                    "musicAppId",
                     "usedIn"
                   ],
                   "additionalProperties": false
@@ -26992,6 +29442,7 @@
                                         "enum": [
                                           "image",
                                           "video",
+                                          "audio",
                                           "document",
                                           "font"
                                         ]
@@ -27013,6 +29464,12 @@
                                           "video/x-msvideo",
                                           "video/x-ms-wmv",
                                           "video/mpeg",
+                                          "audio/mpeg",
+                                          "audio/mp4",
+                                          "audio/aac",
+                                          "audio/wav",
+                                          "audio/flac",
+                                          "audio/ogg",
                                           "application/pdf",
                                           "application/msword",
                                           "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -27065,6 +29522,7 @@
                                           "video_dimensions",
                                           "video_frame_rate",
                                           "video_too_long",
+                                          "audio_too_long",
                                           "malware",
                                           "duplicate",
                                           "storage_full",
@@ -27216,6 +29674,7 @@
                                         "enum": [
                                           "image",
                                           "video",
+                                          "audio",
                                           "document",
                                           "font"
                                         ]
@@ -27237,6 +29696,12 @@
                                           "video/x-msvideo",
                                           "video/x-ms-wmv",
                                           "video/mpeg",
+                                          "audio/mpeg",
+                                          "audio/mp4",
+                                          "audio/aac",
+                                          "audio/wav",
+                                          "audio/flac",
+                                          "audio/ogg",
                                           "application/pdf",
                                           "application/msword",
                                           "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -27289,6 +29754,7 @@
                                           "video_dimensions",
                                           "video_frame_rate",
                                           "video_too_long",
+                                          "audio_too_long",
                                           "malware",
                                           "duplicate",
                                           "storage_full",
@@ -28077,6 +30543,203 @@
                                               "settings"
                                             ],
                                             "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "webpage"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "url": {
+                                                    "type": "string",
+                                                    "format": "uri"
+                                                  },
+                                                  "zoom": {
+                                                    "type": "integer",
+                                                    "minimum": 25,
+                                                    "maximum": 400
+                                                  },
+                                                  "top": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 10000
+                                                  },
+                                                  "refreshMinutes": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 1440
+                                                  }
+                                                },
+                                                "required": [
+                                                  "url",
+                                                  "zoom",
+                                                  "top",
+                                                  "refreshMinutes"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "stream"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "url": {
+                                                    "type": "string",
+                                                    "format": "uri"
+                                                  },
+                                                  "fit": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "contain",
+                                                      "cover"
+                                                    ]
+                                                  },
+                                                  "sound": {
+                                                    "type": "boolean"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "url",
+                                                  "fit",
+                                                  "sound"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "camera"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "device": {
+                                                    "type": "string",
+                                                    "maxLength": 100
+                                                  },
+                                                  "fit": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "contain",
+                                                      "cover"
+                                                    ]
+                                                  },
+                                                  "sound": {
+                                                    "type": "boolean"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "device",
+                                                  "fit",
+                                                  "sound"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "radio"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "url": {
+                                                    "type": "string",
+                                                    "format": "uri"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "url"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "music"
+                                                ]
+                                              },
+                                              "settings": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "mediaIds": {
+                                                    "minItems": 1,
+                                                    "maxItems": 200,
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "shuffle": {
+                                                    "type": "boolean"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "mediaIds",
+                                                  "shuffle"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "settings"
+                                            ],
+                                            "additionalProperties": false
                                           }
                                         ]
                                       },
@@ -28503,7 +31166,11 @@
                                               "not_allowed",
                                               "not_a_calendar",
                                               "too_large",
-                                              "not_configured"
+                                              "not_configured",
+                                              "no_embedding",
+                                              "no_sharing",
+                                              "not_a_stream",
+                                              "not_audio"
                                             ]
                                           }
                                         },
@@ -28680,6 +31347,12 @@
                         "additionalProperties": false
                       }
                     },
+                    "musicAppId": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
                     "usedIn": {
                       "type": "array",
                       "items": {
@@ -28694,7 +31367,8 @@
                               "default",
                               "player",
                               "campaign",
-                              "brand"
+                              "brand",
+                              "app"
                             ]
                           },
                           "id": {
@@ -28728,6 +31402,7 @@
                     "updatedAt",
                     "background",
                     "zones",
+                    "musicAppId",
                     "usedIn"
                   ],
                   "additionalProperties": false
@@ -32605,6 +35280,7 @@
                                 "enum": [
                                   "image",
                                   "video",
+                                  "audio",
                                   "document",
                                   "font"
                                 ]
@@ -32626,6 +35302,12 @@
                                   "video/x-msvideo",
                                   "video/x-ms-wmv",
                                   "video/mpeg",
+                                  "audio/mpeg",
+                                  "audio/mp4",
+                                  "audio/aac",
+                                  "audio/wav",
+                                  "audio/flac",
+                                  "audio/ogg",
                                   "application/pdf",
                                   "application/msword",
                                   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -32678,6 +35360,7 @@
                                   "video_dimensions",
                                   "video_frame_rate",
                                   "video_too_long",
+                                  "audio_too_long",
                                   "malware",
                                   "duplicate",
                                   "storage_full",
@@ -33238,6 +35921,7 @@
                                 "enum": [
                                   "image",
                                   "video",
+                                  "audio",
                                   "document",
                                   "font"
                                 ]
@@ -33259,6 +35943,12 @@
                                   "video/x-msvideo",
                                   "video/x-ms-wmv",
                                   "video/mpeg",
+                                  "audio/mpeg",
+                                  "audio/mp4",
+                                  "audio/aac",
+                                  "audio/wav",
+                                  "audio/flac",
+                                  "audio/ogg",
                                   "application/pdf",
                                   "application/msword",
                                   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -33311,6 +36001,7 @@
                                   "video_dimensions",
                                   "video_frame_rate",
                                   "video_too_long",
+                                  "audio_too_long",
                                   "malware",
                                   "duplicate",
                                   "storage_full",
@@ -33893,6 +36584,7 @@
                                 "enum": [
                                   "image",
                                   "video",
+                                  "audio",
                                   "document",
                                   "font"
                                 ]
@@ -33914,6 +36606,12 @@
                                   "video/x-msvideo",
                                   "video/x-ms-wmv",
                                   "video/mpeg",
+                                  "audio/mpeg",
+                                  "audio/mp4",
+                                  "audio/aac",
+                                  "audio/wav",
+                                  "audio/flac",
+                                  "audio/ogg",
                                   "application/pdf",
                                   "application/msword",
                                   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -33966,6 +36664,7 @@
                                   "video_dimensions",
                                   "video_frame_rate",
                                   "video_too_long",
+                                  "audio_too_long",
                                   "malware",
                                   "duplicate",
                                   "storage_full",
@@ -34656,6 +37355,7 @@
                                 "enum": [
                                   "image",
                                   "video",
+                                  "audio",
                                   "document",
                                   "font"
                                 ]
@@ -34677,6 +37377,12 @@
                                   "video/x-msvideo",
                                   "video/x-ms-wmv",
                                   "video/mpeg",
+                                  "audio/mpeg",
+                                  "audio/mp4",
+                                  "audio/aac",
+                                  "audio/wav",
+                                  "audio/flac",
+                                  "audio/ogg",
                                   "application/pdf",
                                   "application/msword",
                                   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -34729,6 +37435,7 @@
                                   "video_dimensions",
                                   "video_frame_rate",
                                   "video_too_long",
+                                  "audio_too_long",
                                   "malware",
                                   "duplicate",
                                   "storage_full",
@@ -35316,6 +38023,7 @@
                                 "enum": [
                                   "image",
                                   "video",
+                                  "audio",
                                   "document",
                                   "font"
                                 ]
@@ -35337,6 +38045,12 @@
                                   "video/x-msvideo",
                                   "video/x-ms-wmv",
                                   "video/mpeg",
+                                  "audio/mpeg",
+                                  "audio/mp4",
+                                  "audio/aac",
+                                  "audio/wav",
+                                  "audio/flac",
+                                  "audio/ogg",
                                   "application/pdf",
                                   "application/msword",
                                   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -35389,6 +38103,7 @@
                                   "video_dimensions",
                                   "video_frame_rate",
                                   "video_too_long",
+                                  "audio_too_long",
                                   "malware",
                                   "duplicate",
                                   "storage_full",
@@ -36007,6 +38722,7 @@
                                 "enum": [
                                   "image",
                                   "video",
+                                  "audio",
                                   "document",
                                   "font"
                                 ]
@@ -36028,6 +38744,12 @@
                                   "video/x-msvideo",
                                   "video/x-ms-wmv",
                                   "video/mpeg",
+                                  "audio/mpeg",
+                                  "audio/mp4",
+                                  "audio/aac",
+                                  "audio/wav",
+                                  "audio/flac",
+                                  "audio/ogg",
                                   "application/pdf",
                                   "application/msword",
                                   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -36080,6 +38802,7 @@
                                   "video_dimensions",
                                   "video_frame_rate",
                                   "video_too_long",
+                                  "audio_too_long",
                                   "malware",
                                   "duplicate",
                                   "storage_full",
@@ -36789,6 +39512,7 @@
                                 "enum": [
                                   "image",
                                   "video",
+                                  "audio",
                                   "document",
                                   "font"
                                 ]
@@ -36810,6 +39534,12 @@
                                   "video/x-msvideo",
                                   "video/x-ms-wmv",
                                   "video/mpeg",
+                                  "audio/mpeg",
+                                  "audio/mp4",
+                                  "audio/aac",
+                                  "audio/wav",
+                                  "audio/flac",
+                                  "audio/ogg",
                                   "application/pdf",
                                   "application/msword",
                                   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -36862,6 +39592,7 @@
                                   "video_dimensions",
                                   "video_frame_rate",
                                   "video_too_long",
+                                  "audio_too_long",
                                   "malware",
                                   "duplicate",
                                   "storage_full",
@@ -37534,6 +40265,7 @@
                                 "enum": [
                                   "image",
                                   "video",
+                                  "audio",
                                   "document",
                                   "font"
                                 ]
@@ -37555,6 +40287,12 @@
                                   "video/x-msvideo",
                                   "video/x-ms-wmv",
                                   "video/mpeg",
+                                  "audio/mpeg",
+                                  "audio/mp4",
+                                  "audio/aac",
+                                  "audio/wav",
+                                  "audio/flac",
+                                  "audio/ogg",
                                   "application/pdf",
                                   "application/msword",
                                   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -37607,6 +40345,7 @@
                                   "video_dimensions",
                                   "video_frame_rate",
                                   "video_too_long",
+                                  "audio_too_long",
                                   "malware",
                                   "duplicate",
                                   "storage_full",

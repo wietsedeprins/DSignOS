@@ -20,9 +20,9 @@ export const usageSchema = z.object({
   /**
    * default: it plays when nothing is planned. That has no name of its own. player: this screen was
    * put back to an earlier version that shows it. campaign: it is an advertisement.
-   * brand: it is the logo or a font of the house style.
+   * brand: it is the logo or a font of the house style. app: it is in its music.
    */
-  type: z.enum(['playlist', 'layout', 'schedule', 'default', 'player', 'campaign', 'brand']),
+  type: z.enum(['playlist', 'layout', 'schedule', 'default', 'player', 'campaign', 'brand', 'app']),
   id: idSchema,
   name: z.string().nullable(),
 });

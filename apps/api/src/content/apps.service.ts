@@ -5,6 +5,7 @@ import {
   type AppDetail,
   appFeedSchema,
   type AppFeed,
+  CHECKED_TYPES,
   type AppType,
   MAX_APPS,
   type Page,
@@ -27,6 +28,7 @@ import { requireCategories } from '../catalog/catalog-rows.js';
 import { DATABASE } from '../database.js';
 import type { TenantContext } from '../identity/access.js';
 import { toPage } from '../validation.js';
+import { requireMedia } from './usage.js';
 
 export const WITH_FEED = { feed: true } as const;
 type AppRow = Prisma.AppGetPayload<{ include: typeof WITH_FEED }>;
@@ -81,7 +83,8 @@ export class AppsService {
       const { id } = await tx.app.create({
         data: {
           ...{ tenantId, name, type, settings },
-          ...(source && { source, feed: { create: {} } }),
+          ...(source && { source }),
+          ...(addressOf(input) !== null && { feed: { create: {} } }),
         },
       });
       await this.audit.record(tx, context, {
@@ -106,7 +109,8 @@ export class AppsService {
       const source = sourceOf(input);
       await requireContents(tx, tenantId, input);
       await tx.app.update({ where: key, data: { name, settings, ...(source && { source }) } });
-      const isNewSource = source !== null && !isDeepStrictEqual(before.source, source);
+      const address = addressOf(input);
+      const isNewSource = address !== null && !isDeepStrictEqual(addressOf(before), address);
       if (isNewSource) {
         // What was fetched belongs to another place or calendar, so no screen may show it any more.
         await tx.appFeed.update({
@@ -159,9 +163,25 @@ function toFeed({ data, fetchedAt, problem }: NonNullable<AppRow['feed']>): AppF
 
 const sourceOf = (input: SaveApp): Source | null => ('source' in input ? input.source : null);
 
-/** A menu names categories, which must belong to this customer. */
+/** What the worker looks at: where the data comes from, or what a player opens itself. */
+function addressOf({
+  type,
+  source,
+  settings,
+}: {
+  type: string;
+  source?: unknown;
+  settings: unknown;
+}) {
+  if (source) return source;
+  if (!CHECKED_TYPES.includes(type as AppType)) return null;
+  return (settings as { url: string }).url;
+}
+
+/** A menu names categories, and music names files. These must belong to this customer. */
 async function requireContents(tx: Database, tenantId: string, input: SaveApp): Promise<void> {
   if (input.type === 'menu') await requireCategories(tx, tenantId, input.settings.categoryIds);
+  if (input.type === 'music') await requireMedia(tx, tenantId, input.settings.mediaIds, 'audio');
 }
 
 /** Whoever has the address of a private calendar can read all of it. */
@@ -174,13 +194,25 @@ async function lockApp(tx: Database, tenantId: string, id: string): Promise<bool
   return rows.length > 0;
 }
 
-/** Checks that these apps exist, and keeps them from being deleted until this transaction ends. */
-export async function requireApps(tx: Database, tenantId: string, ids: string[]): Promise<void> {
+const MUSIC_TYPES: AppType[] = ['radio', 'music'];
+
+/**
+ * Checks that these apps exist, and keeps them from being deleted until this transaction ends. Music
+ * has nothing to show, and only passes when somebody asks for it.
+ */
+export async function requireApps(
+  tx: Database,
+  tenantId: string,
+  ids: string[],
+  kind: 'shown' | 'music' | 'any' = 'shown',
+): Promise<void> {
   const wanted = [...new Set(ids)];
   if (wanted.length === 0) return;
   const rows = await tx.$queryRaw<unknown[]>`
     SELECT 1 FROM apps
-    WHERE tenant_id = ${tenantId}::uuid AND id = ANY(${wanted}::uuid[]) ORDER BY id FOR SHARE`;
+    WHERE tenant_id = ${tenantId}::uuid AND id = ANY(${wanted}::uuid[])
+      AND (${kind} = 'any' OR (type = ANY(${MUSIC_TYPES})) = (${kind} = 'music'))
+    ORDER BY id FOR SHARE`;
   if (rows.length < wanted.length) {
     throw new BadRequestException('Some of these apps do not exist.');
   }
@@ -191,11 +223,11 @@ async function appUsage(db: Database, tenantId: string, id: string): Promise<Usa
   const options = { select: { id: true, name: true }, orderBy: { name: 'asc' } } as const;
   const published = { published: { appIds: { has: id } } };
   const playlists = await db.playlist.findMany({
-    where: { tenantId, OR: [{ items: { some: { appId: id } } }, published] },
+    where: { tenantId, OR: [{ items: { some: { appId: id } } }, { musicAppId: id }, published] },
     ...options,
   });
   const layouts = await db.layout.findMany({
-    where: { tenantId, OR: [{ zones: { some: { appId: id } } }, published] },
+    where: { tenantId, OR: [{ zones: { some: { appId: id } } }, { musicAppId: id }, published] },
     ...options,
   });
   const players = await db.player.findMany({

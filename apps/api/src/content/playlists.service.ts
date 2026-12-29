@@ -113,8 +113,9 @@ export class PlaylistsService {
       ),
       contentUsage(this.db, tenantId, { type: 'playlist', id }),
     ]);
-    const { shuffle } = row;
-    return { ...toPlaylist(row), items, shuffle, transition: row.transition as Transition, usedIn };
+    const { shuffle, musicAppId } = row;
+    const transition = row.transition as Transition;
+    return { ...toPlaylist(row), items, shuffle, transition, musicAppId, usedIn };
   }
 
   private async tagged(tenantId: string, name: string) {
@@ -147,9 +148,11 @@ export class PlaylistsService {
       if (nests) await lockNesting(tx, tenantId);
       if (!(await lockPlaylist(tx, tenantId, id))) throw notFound();
       if (items) await replaceItems(tx, tenantId, id, items);
+      if (changes.musicAppId) await requireApps(tx, tenantId, [changes.musicAppId], 'music');
       if (nests) await requireSoundNesting(tx, tenantId);
       await tx.playlist.update({ where: key, data: changes });
-      if (items || changes.shuffle !== undefined || changes.transition !== undefined) {
+      const { shuffle, transition, musicAppId } = changes;
+      if (items || [shuffle, transition, musicAppId].some((it) => it !== undefined)) {
         const hasChanges = await differsFromPublished(tx, tenantId, id);
         await tx.playlist.update({ where: key, data: { hasChanges } });
       }
@@ -196,7 +199,10 @@ export class PlaylistsService {
           ...{ tenantId, playlistId: id, version, snapshot, publishedById: userId },
           mediaIds: idsIn((it) => (it.type === 'media' ? it.media.mediaId : null)),
           placementIds: idsIn((it) => (it.type === 'ad' ? it.placementId : null)),
-          appIds: idsIn((it) => (it.type === 'app' ? it.appId : null)),
+          appIds: [
+            ...idsIn((it) => (it.type === 'app' ? it.appId : null)),
+            ...(snapshot.musicAppId ? [snapshot.musicAppId] : []),
+          ],
           playlistIds: idsIn((it) => (it.type === 'playlist' ? it.playlistId : null)),
           layoutIds: idsIn((it) => (it.type === 'layout' ? it.layoutId : null)),
         },
@@ -282,10 +288,10 @@ async function replaceItems(
 }
 
 async function takeSnapshot(tx: Database, tenantId: string, id: string) {
-  const { items, shuffle, transition } = await tx.playlist.findUniqueOrThrow({
+  const { items, shuffle, transition, musicAppId } = await tx.playlist.findUniqueOrThrow({
     where: { tenantId_id: { tenantId, id } },
     select: {
-      ...{ shuffle: true, transition: true },
+      ...{ shuffle: true, transition: true, musicAppId: true },
       items: { include: { media: { select: SNAPSHOT_MEDIA } }, ...IN_ORDER },
     },
   });
@@ -308,6 +314,7 @@ async function takeSnapshot(tx: Database, tenantId: string, id: string) {
     ...(transition !== 'none' && {
       transition: transition as NonNullable<PlaylistSnapshot['transition']>,
     }),
+    ...(musicAppId !== null && { musicAppId }),
   } satisfies PlaylistSnapshot;
   return { snapshot, entries };
 }

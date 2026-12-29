@@ -3,8 +3,12 @@ import { MAX_CATEGORIES, menuDataSchema } from './catalog.js';
 import { colorSchema, idSchema, nameSchema, timezoneSchema } from './common.js';
 import { usageSchema } from './content.js';
 import { localTimeSchema } from './schedules.js';
+import { webAddressSchema } from './web-address.js';
 
-/** Apps are programs of our own with settings. A customer can never bring code to a player. */
+/**
+ * Apps are programs of our own with settings. Only a `webpage` shows something of others, and that
+ * gets a place of its own in the browser of the player (ADR-074).
+ */
 export const appTypeSchema = z.enum([
   'clock',
   'countdown',
@@ -15,11 +19,17 @@ export const appTypeSchema = z.enum([
   'weather',
   'agenda',
   'menu',
+  'webpage',
+  'stream',
+  'camera',
+  'radio',
+  'music',
 ]);
 export type AppType = z.infer<typeof appTypeSchema>;
 
 export const DEFAULT_APP_MS = 15_000;
 export const MAX_APPS = 200;
+export const MAX_TRACKS = 200;
 
 export const appLanguageSchema = z.enum(['nl', 'fr', 'de', 'en']);
 export type AppLanguage = z.infer<typeof appLanguageSchema>;
@@ -154,6 +164,46 @@ const menuSettingsSchema = z.object({
   soldOut: z.enum(['strike', 'hide']),
 });
 
+const fitSchema = z.enum(['contain', 'cover']);
+
+const webpageSettingsSchema = z.object({
+  url: webAddressSchema,
+  /** In percent. */
+  zoom: z.number().int().min(25).max(400),
+  /** Leaves out this many pixels at the top, such as the menu of a website. */
+  top: z.number().int().min(0).max(10_000),
+  /** Loads the page again while it stays on the screen. 0 for never. */
+  refreshMinutes: z.number().int().min(0).max(1_440),
+});
+
+/** Live pictures over HLS, the usual way to send them to browsers. */
+const streamSettingsSchema = z.object({
+  url: webAddressSchema,
+  fit: fitSchema,
+  /** Also in a zone of a layout, because somebody asks for it here. */
+  sound: z.boolean(),
+});
+
+/** A camera, or a decoder with an HDMI input, in a USB port of the player. */
+const cameraSettingsSchema = z.object({
+  /** Part of its name, for a player that has several. Empty for the first one. */
+  device: z.string().trim().max(100),
+  fit: fitSchema,
+  sound: z.boolean(),
+});
+
+const radioSettingsSchema = z.object({ url: webAddressSchema });
+
+const musicSettingsSchema = z.object({
+  /** Uploaded sound, in this order. */
+  mediaIds: z
+    .array(idSchema)
+    .min(1)
+    .max(MAX_TRACKS)
+    .refine((ids) => new Set(ids).size === ids.length, 'Every track can be in the list once'),
+  shuffle: z.boolean(),
+});
+
 const app = {
   clock: { type: z.literal('clock'), settings: clockSettingsSchema },
   countdown: { type: z.literal('countdown'), settings: countdownSettingsSchema },
@@ -164,6 +214,11 @@ const app = {
   weather: { type: z.literal('weather'), settings: weatherSettingsSchema },
   agenda: { type: z.literal('agenda'), settings: agendaSettingsSchema },
   menu: { type: z.literal('menu'), settings: menuSettingsSchema },
+  webpage: { type: z.literal('webpage'), settings: webpageSettingsSchema },
+  stream: { type: z.literal('stream'), settings: streamSettingsSchema },
+  camera: { type: z.literal('camera'), settings: cameraSettingsSchema },
+  radio: { type: z.literal('radio'), settings: radioSettingsSchema },
+  music: { type: z.literal('music'), settings: musicSettingsSchema },
 };
 
 /** What a screen needs to know. Where the server gets its data from is left out. */
@@ -177,9 +232,29 @@ export const screenAppSchema = z.discriminatedUnion('type', [
   z.object(app.weather),
   z.object(app.agenda),
   z.object(app.menu),
+  z.object(app.webpage),
+  z.object(app.stream),
+  z.object(app.camera),
+  z.object(app.radio),
+  z.object(app.music),
 ]);
 export type ScreenApp = z.infer<typeof screenAppSchema>;
 export type AppOf<T extends AppType> = Extract<ScreenApp, { type: T }>;
+
+/** These are only heard: a playlist or layout has one as its background music. */
+export type MusicApp = AppOf<'radio' | 'music'>;
+export const isMusic = (app: ScreenApp): app is MusicApp =>
+  app.type === 'radio' || app.type === 'music';
+/** These come from outside while they are shown. */
+export type LiveApp = AppOf<'webpage' | 'stream' | 'camera'>;
+export const isLive = (app: ScreenApp): app is LiveApp =>
+  app.type === 'webpage' || app.type === 'stream' || app.type === 'camera';
+/** The others are drawn from their settings and data. */
+export type DrawnApp = Exclude<ScreenApp, MusicApp | LiveApp>;
+export const isDrawn = (app: ScreenApp): app is DrawnApp => !isMusic(app) && !isLive(app);
+
+/** The server looks whether these addresses can be used, but gets no data from them. */
+export const CHECKED_TYPES: readonly AppType[] = ['webpage', 'stream', 'radio'];
 
 /** `source` says where the server gets the data. The other apps need nothing from outside. */
 export const saveAppSchema = z.discriminatedUnion('type', [
@@ -192,6 +267,11 @@ export const saveAppSchema = z.discriminatedUnion('type', [
   z.strictObject({ name: nameSchema, ...app.weather, source: weatherSourceSchema }),
   z.strictObject({ name: nameSchema, ...app.agenda, source: agendaSourceSchema }),
   z.strictObject({ name: nameSchema, ...app.menu }),
+  z.strictObject({ name: nameSchema, ...app.webpage }),
+  z.strictObject({ name: nameSchema, ...app.stream }),
+  z.strictObject({ name: nameSchema, ...app.camera }),
+  z.strictObject({ name: nameSchema, ...app.radio }),
+  z.strictObject({ name: nameSchema, ...app.music }),
 ]);
 export type SaveApp = z.infer<typeof saveAppSchema>;
 
@@ -267,11 +347,17 @@ export const feedProblemSchema = z.enum([
   'too_large',
   /** This server has no source for this kind of data. */
   'not_configured',
+  /** This website does not allow other pages to show it. */
+  'no_embedding',
+  /** This stream may only be played on the website of its maker. */
+  'no_sharing',
+  'not_a_stream',
+  'not_audio',
 ]);
 export type FeedProblem = z.infer<typeof feedProblemSchema>;
 
 export const appFeedSchema = z.object({
-  /** Null while nothing was fetched yet. */
+  /** Null while nothing was fetched yet, and for an app of which only the address is checked. */
   data: appDataSchema.nullable(),
   fetchedAt: z.iso.datetime().nullable(),
   problem: feedProblemSchema.nullable(),

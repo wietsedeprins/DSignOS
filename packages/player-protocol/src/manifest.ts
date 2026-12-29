@@ -1,5 +1,7 @@
 import {
   appDataSchema,
+  type AudioSnapshot,
+  audioSnapshotSchema,
   contentRefSchema,
   type FontSnapshot,
   idSchema,
@@ -85,6 +87,8 @@ export const manifestContentSchema = z.object({
    * text, so that a player goes on when a newer server has an app that it does not know.
    */
   apps: z.record(idSchema, z.object({ type: z.string(), settings: z.json() })).optional(),
+  /** The files of the apps of type `music`, by the id of the app, in the order in which they play. */
+  music: z.record(idSchema, z.array(audioSnapshotSchema)).optional(),
   /** Left out when there are none. */
   ads: z.array(adBookingSchema).min(1).optional(),
 });
@@ -149,15 +153,16 @@ export const FEED_TYPES: readonly string[] = ['weather', 'agenda', 'menu'];
 export const feedAppsOf = ({ apps = {} }: Pick<ManifestContent, 'apps'>): string[] =>
   Object.keys(apps).filter((id) => FEED_TYPES.includes(apps[id]?.type ?? ''));
 
-/** A file that a player keeps: a picture, a video or a font. */
-export type Asset = MediaSnapshot | FontSnapshot;
+/** A file that a player keeps: a picture, a video, music or a font. */
+export type Asset = MediaSnapshot | FontSnapshot | AudioSnapshot;
 
 /** Every file that the manifest needs, once. */
 export function assetsOf({
   playlists,
   layouts,
+  music = {},
   ads = [],
-}: Pick<ManifestContent, 'playlists' | 'layouts' | 'ads'>): Asset[] {
+}: Pick<ManifestContent, 'playlists' | 'layouts' | 'music' | 'ads'>): Asset[] {
   const inPlaylists = Object.values(playlists).flatMap(({ items, more = [] }) => [
     ...items,
     ...more.flatMap(({ content }) => (content.type === 'media' ? [content.media] : [])),
@@ -168,6 +173,6 @@ export function assetsOf({
     ...fonts,
   ]);
   const inAds = ads.flatMap(({ creatives }) => creatives);
-  const all: Asset[] = [...inPlaylists, ...inLayouts, ...inAds];
+  const all: Asset[] = [...inPlaylists, ...inLayouts, ...Object.values(music).flat(), ...inAds];
   return [...new Map(all.map((it) => [it.sha256, it])).values()];
 }

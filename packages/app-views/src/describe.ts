@@ -1,4 +1,4 @@
-import type { AppData, AppLanguage, AppOf, ScreenApp } from '@dsignos/contracts';
+import type { AppData, AppLanguage, AppOf, DrawnApp } from '@dsignos/contracts';
 import { addDays, toInstant, toLocal } from '@dsignos/scheduling';
 import { clockFace, qrCode, weatherIcon } from './drawings.js';
 import { menu } from './menu.js';
@@ -48,7 +48,7 @@ const title = (text: string) => (text ? box('title', breakable(text)) : null);
  * What this app shows at this moment. Null when it has nothing to show, such as the weather before
  * it was fetched: a playlist then skips it.
  */
-export function describeApp(app: ScreenApp, moment: AppMoment): Node | null {
+export function describeApp(app: DrawnApp, moment: AppMoment): Node | null {
   switch (app.type) {
     case 'clock':
       return clock(app.settings, moment);

@@ -1,4 +1,5 @@
 import {
+  type AudioSnapshot,
   type ContentRef,
   DEFAULT_IMAGE_MS,
   entriesOf,
@@ -9,6 +10,7 @@ import {
   type PlaylistEntry,
   type PlaylistSnapshot,
   playlistSnapshotSchema,
+  type ScreenApp,
   screenAppSchema,
   type When,
   zoneListsOf,
@@ -25,7 +27,13 @@ import {
   toInstant,
   toLocal,
 } from '@dsignos/scheduling';
-import { SNAPSHOT_MEDIA, taggedMedia, toMediaSnapshot, toWhen } from '../content/usage.js';
+import {
+  SNAPSHOT_MEDIA,
+  taggedMedia,
+  toAudioSnapshot,
+  toMediaSnapshot,
+  toWhen,
+} from '../content/usage.js';
 import type { PlayerContext } from '../identity/access.js';
 import { type Choice, choicesFor } from '../schedules/choices.js';
 import { appIdsIn, appsPart, refsIn } from './holds.js';
@@ -60,19 +68,38 @@ export async function contentFor(
     where: { tenantId, id: { in: appIdsIn(shown) } },
     select: { id: true, type: true, settings: true },
   });
+  // Not `source`: where the data comes from can be a secret of the customer.
+  const byId: Record<string, ScreenApp> = Object.fromEntries(
+    apps.map(({ id, type, settings }) => [id, screenAppSchema.parse({ type, settings })]),
+  );
   return {
     schemaVersion: 1,
     playerId,
     timezone,
     program: choices.flatMap((choice) => entriesFor(choice, now)),
     ...shown,
-    // Not `source`: where the data comes from can be a secret of the customer.
-    ...appsPart(
-      Object.fromEntries(
-        apps.map(({ id, type, settings }) => [id, screenAppSchema.parse({ type, settings })]),
-      ),
-    ),
+    ...appsPart(byId, await musicOf(tx, tenantId, byId)),
   };
+}
+
+/** The files behind the apps with music, in the order in which they play. */
+async function musicOf(
+  tx: Database,
+  tenantId: string,
+  apps: Record<string, ScreenApp>,
+): Promise<Record<string, AudioSnapshot[]>> {
+  const lists = Object.entries(apps).flatMap(([id, app]) =>
+    app.type === 'music' ? [[id, app.settings.mediaIds] as const] : [],
+  );
+  if (lists.length === 0) return {};
+  const rows = await tx.mediaAsset.findMany({
+    where: { tenantId, status: 'ready', id: { in: lists.flatMap(([, ids]) => ids) } },
+    select: SNAPSHOT_MEDIA,
+  });
+  const files = new Map(rows.map((row) => [row.id, toAudioSnapshot(row)]));
+  return Object.fromEntries(
+    lists.map(([id, ids]) => [id, ids.flatMap((it) => files.get(it) ?? [])] as const),
+  );
 }
 
 function entriesFor(choice: Choice, now: Date): ManifestContent['program'] {
@@ -136,8 +163,21 @@ class Loader {
       ];
       wanted = found.flatMap(refsIn);
     }
+    this.silenceWithin(refs);
     await this.applyLimitsOfMedia();
     return { playlists: this.playlists, layouts: this.layouts };
+  }
+
+  /** Only what the screen shows as a whole has music, so nothing else brings files for it. */
+  private silenceWithin(planned: ContentRef[]): void {
+    const isPlanned = (type: ContentRef['type'], id: string) =>
+      planned.some((ref) => ref.type === type && ref.id === id);
+    for (const [id, playlist] of Object.entries(this.playlists)) {
+      if (!isPlanned('playlist', id)) delete playlist.musicAppId;
+    }
+    for (const [id, layout] of Object.entries(this.layouts)) {
+      if (!isPlanned('layout', id)) delete layout.musicAppId;
+    }
   }
 
   private async readPlaylists(ids: string[]): Promise<PlaylistSnapshot[]> {
@@ -242,7 +282,7 @@ class Loader {
   }
 
   private limitZones(layout: LayoutSnapshot, limits: Map<string, When | null>): LayoutSnapshot {
-    const { schemaVersion, width, height, background, fonts } = layout;
+    const { schemaVersion, width, height, background, fonts, musicAppId } = layout;
     const zones = zonesOf(layout).map((zone) => {
       const own = zone.type === 'media' ? limits.get(zone.media.mediaId) : null;
       return own && zone.type === 'media' ? { ...zone, when: [...zone.when, own] } : zone;
@@ -251,6 +291,7 @@ class Loader {
       ...{ schemaVersion, width, height, background },
       ...zoneListsOf(zones.filter((zone) => zone.type !== 'media' || !this.isOver(zone.when))),
       ...(fonts && { fonts }),
+      ...(musicAppId && { musicAppId }),
     };
   }
 
@@ -262,11 +303,12 @@ class Loader {
 }
 
 function withEntries(snapshot: PlaylistSnapshot, entries: PlaylistEntry[]): PlaylistSnapshot {
-  const { schemaVersion, shuffle, transition } = snapshot;
+  const { schemaVersion, shuffle, transition, musicAppId } = snapshot;
   return {
     ...{ schemaVersion, ...listsOf(entries) },
     ...(shuffle && { shuffle }),
     ...(transition && { transition }),
+    ...(musicAppId && { musicAppId }),
   };
 }
 

@@ -17,7 +17,7 @@ export interface ScreenItem extends ScreenLimits {
   durationMs: number | null;
 }
 
-/** An app, drawn by the page itself. */
+/** An app, drawn by the page itself, or something that comes from outside while it is shown. */
 export interface ScreenAppItem extends ScreenLimits {
   kind: 'app';
   /** To find its data in the state. */
@@ -112,6 +112,11 @@ export interface ScreenContent extends ScreenCanvas {
   layouts: Record<string, ScreenCanvas>;
 }
 
+/** What sounds behind everything on the screen. */
+export type ScreenMusic =
+  | { kind: 'radio'; url: string }
+  | { kind: 'tracks'; /** On the agent. */ urls: string[]; shuffle: boolean };
+
 export interface ScreenState {
   /** Changes when the page must load itself again. */
   build: string;
@@ -126,7 +131,13 @@ export interface ScreenState {
   /** Set while the device has no access. `code` is null when the server cannot be reached. */
   pairing: { code: string | null } | null;
   /** Null when nothing plays. `key` changes when the content does. */
-  playing: { key: string; manifestVersion: number; content: ScreenContent } | null;
+  playing: {
+    key: string;
+    manifestVersion: number;
+    content: ScreenContent;
+    /** With music, everything else is silent. */
+    music: ScreenMusic | null;
+  } | null;
   /** Why nothing plays. Null when nothing is planned for this moment. */
   notice: 'downloading' | 'nothing_planned' | null;
 }

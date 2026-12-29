@@ -434,7 +434,7 @@ model PlaybackEvent {
   @@map("playback_events")
 }
 
-/// One image or video of a tenant. The worker checks an upload before it becomes `ready`.
+/// One image, video, sound or font of a tenant. The worker checks an upload before it becomes `ready`.
 model MediaAsset {
   /// Version 7 ids sort by time, so the newest media can be listed page by page.
   id              String    @id @default(uuid(7)) @db.Uuid
@@ -557,6 +557,8 @@ model App {
   feed          AppFeed?
   playlistItems PlaylistItem[]
   layoutZones   LayoutZone[]
+  playlists     Playlist[]
+  layouts       Layout[]
 
   @@unique([tenantId, id])
   @@map("apps")
@@ -685,12 +687,15 @@ model Playlist {
   /// Every round in another order.
   shuffle     Boolean  @default(false)
   transition  String   @default("none")
+  /// A radio or a list of music, behind everything in it.
+  musicAppId  String?  @map("music_app_id") @db.Uuid
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   published       PlaylistVersion?  @relation("published", fields: [tenantId, publishedId], references: [tenantId, id], onDelete: NoAction)
   versions        PlaylistVersion[] @relation("versions")
+  musicApp        App?              @relation(fields: [tenantId, musicAppId], references: [tenantId, id], onDelete: NoAction)
   items           PlaylistItem[]    @relation("items")
   usedInItems     PlaylistItem[]    @relation("child")
   layoutZones     LayoutZone[]
@@ -699,6 +704,7 @@ model Playlist {
 
   @@unique([tenantId, id])
   @@index([tenantId, publishedId])
+  @@index([tenantId, musicAppId])
   @@map("playlists")
 }
 
@@ -777,6 +783,8 @@ model Layout {
   /// Only to make layouts from. It is never published.
   isTemplate  Boolean  @default(false) @map("is_template")
   background  String   @default("#000000")
+  /// A radio or a list of music, behind everything in it.
+  musicAppId  String?  @map("music_app_id") @db.Uuid
   publishedId String?  @map("published_id") @db.Uuid
   hasChanges  Boolean  @default(true) @map("has_changes")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -785,6 +793,7 @@ model Layout {
   tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   published       LayoutVersion?   @relation("published", fields: [tenantId, publishedId], references: [tenantId, id], onDelete: NoAction)
   versions        LayoutVersion[]  @relation("versions")
+  musicApp        App?             @relation(fields: [tenantId, musicAppId], references: [tenantId, id], onDelete: NoAction)
   zones           LayoutZone[]
   playlistItems   PlaylistItem[]
   schedules       Schedule[]
@@ -792,6 +801,7 @@ model Layout {
 
   @@unique([tenantId, id])
   @@index([tenantId, publishedId])
+  @@index([tenantId, musicAppId])
   @@map("layouts")
 }
 
