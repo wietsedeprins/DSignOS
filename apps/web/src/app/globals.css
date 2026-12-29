@@ -1030,3 +1030,42 @@ tfoot td {
 details > form {
   margin-bottom: 1rem;
 }
+
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.actions.compact {
+  flex-wrap: nowrap;
+}
+
+.line .actions.compact,
+.items .actions.compact {
+  margin: 0;
+}
+
+.heading.category {
+  margin: 2.5rem 0 0;
+}
+
+.heading.category h2 {
+  margin: 0;
+}
+
+.items .what {
+  flex: 1 1 14rem;
+  overflow-wrap: anywhere;
+}
+
+.items li[data-sold-out] .what strong {
+  text-decoration: line-through;
+}
+
+.items .edit {
+  flex-basis: 100%;
+  max-width: 32rem;
+  padding: 0.5rem 0;
+}

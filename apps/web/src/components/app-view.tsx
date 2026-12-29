@@ -3,6 +3,7 @@
 import { type AppMoment, mountApp } from '@dsignos/app-views';
 import type { App, ScreenApp } from '@dsignos/contracts';
 import { useEffect, useRef } from 'react';
+import { useMenuData } from './menu-data';
 import { useTenant } from './tenant';
 
 interface Props {
@@ -17,11 +18,12 @@ interface Props {
 export function AppView({ app, feed, empty }: Props) {
   const { tenant } = useTenant();
   const box = useRef<HTMLDivElement>(null);
+  const menu = useMenuData(app);
   const data = useRef<AppMoment['data']>(null);
   const timezone = tenant.defaultTimezone;
   useEffect(() => {
-    data.current = feed?.data ?? null;
-  }, [feed]);
+    data.current = menu ?? feed?.data ?? null;
+  }, [menu, feed]);
 
   // Starting again on every render would make a ticker jump.
   const key = JSON.stringify(app);

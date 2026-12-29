@@ -1,4 +1,7 @@
 import type {
+  Allergen,
+  Discount,
+  Promotion,
   AppType,
   FeedProblem,
   AdvertiserStatus,
@@ -29,6 +32,7 @@ import type {
   Tenant,
   TenantRole,
 } from '@dsignos/contracts';
+import { euroText } from './prices';
 
 export const ROLE_LABELS: Record<TenantRole, string> = {
   owner: 'eigenaar',
@@ -228,6 +232,7 @@ export const APP_LABELS: Record<AppType, string> = {
   wifi: 'Wifi delen',
   weather: 'Weer',
   agenda: 'Agenda',
+  menu: 'Menukaart of prijslijst',
 };
 
 export const APP_DESCRIPTIONS: Record<AppType, string> = {
@@ -239,7 +244,57 @@ export const APP_DESCRIPTIONS: Record<AppType, string> = {
   wifi: 'Een code waarmee gasten meteen op je wifi zitten.',
   weather: 'Het weer van nu, de komende uren of de komende dagen.',
   agenda: 'Wat er op je Google- of Outlook-agenda staat.',
+  menu: 'Je producten met hun prijzen, allergenen en acties.',
 };
+
+export const ALLERGEN_LABELS: Record<Allergen, string> = {
+  gluten: 'gluten',
+  crustaceans: 'schaaldieren',
+  eggs: 'ei',
+  fish: 'vis',
+  peanuts: 'pinda',
+  soy: 'soja',
+  milk: 'melk',
+  nuts: 'noten',
+  celery: 'selderij',
+  mustard: 'mosterd',
+  sesame: 'sesam',
+  sulphites: 'sulfiet',
+  lupin: 'lupine',
+  molluscs: 'weekdieren',
+};
+
+export function discountText(discount: Discount): string {
+  switch (discount.type) {
+    case 'percent':
+      return `${discount.percent}% korting`;
+    case 'amount':
+      return `${euroText(discount.cents)} korting`;
+    case 'price':
+      return `voor ${euroText(discount.cents)}`;
+    case 'none':
+      return 'alleen tekst';
+  }
+}
+
+/** "elke vr, za van 17:00 tot 19:00, vanaf 01/02/2027". */
+export function promotionHoursText(
+  promotion: Pick<Promotion, 'weekdays' | 'startTime' | 'endTime' | 'firstDate' | 'lastDate'>,
+): string {
+  const { weekdays, startTime, endTime, firstDate, lastDate } = promotion;
+  const days =
+    weekdays.length === 7
+      ? 'elke dag'
+      : `elke ${weekdays.map((day) => WEEKDAYS[day - 1]?.slice(0, 2)).join(', ')}`;
+  const isAllDay = startTime === '00:00' && endTime === '00:00';
+  return [
+    `${days} ${isAllDay ? 'de hele dag' : `van ${startTime} tot ${endTime}`}`,
+    firstDate && `vanaf ${localDate(firstDate)}`,
+    lastDate && `tot en met ${localDate(lastDate)}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
 
 export const FEED_PROBLEM_TEXTS: Record<FeedProblem, string> = {
   unreachable: 'De bron antwoordt niet. We blijven het proberen.',

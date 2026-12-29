@@ -50,6 +50,16 @@ function defaults(type: AppType, timezone: string): ScreenApp {
       const settings = { title: '', days: 7, maxEvents: 5, showLocation: true };
       return { type, settings: { ...LOOK, ...settings } };
     }
+    case 'menu': {
+      const settings = { title: '', categoryIds: [], columns: 2, soldOut: 'strike' } as const;
+      return {
+        type,
+        settings: {
+          ...{ ...LOOK, ...settings, categoryIds: [] },
+          ...{ showDescriptions: true, showAllergens: true },
+        },
+      };
+    }
   }
 }
 
@@ -87,6 +97,7 @@ function problemOf(type: AppType, field: string): string {
   if (type === 'text') return 'Vul een titel of een tekst in.';
   if (field === 'password') return 'Een wifi-wachtwoord heeft minstens 8 tekens.';
   if (field === 'url') return 'Vul een adres in dat begint met https:// of webcal://.';
+  if (field === 'categoryIds') return 'Kies minstens één categorie.';
   if (field === 'lines') return 'Vul minstens één bericht in, van hoogstens 300 tekens.';
   return 'Controleer wat je hebt ingevuld.';
 }
