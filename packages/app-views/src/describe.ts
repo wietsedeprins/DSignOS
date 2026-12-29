@@ -1,6 +1,7 @@
 import type { AppData, AppLanguage, AppOf, ScreenApp } from '@dsignos/contracts';
 import { addDays, toInstant, toLocal } from '@dsignos/scheduling';
 import { clockFace, qrCode, weatherIcon } from './drawings.js';
+import { menu } from './menu.js';
 import { box, type Node } from './node.js';
 import { LOCALES, WORDS } from './words.js';
 
@@ -69,6 +70,8 @@ export function describeApp(app: ScreenApp, moment: AppMoment): Node | null {
       return weather(app.settings, moment);
     case 'agenda':
       return agenda(app.settings, moment);
+    case 'menu':
+      return menu(app.settings, moment);
   }
 }
 

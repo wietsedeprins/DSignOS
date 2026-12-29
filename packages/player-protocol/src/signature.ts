@@ -6,6 +6,7 @@ import {
   sign,
   verify,
 } from 'node:crypto';
+import { appDataSchema } from '@dsignos/contracts';
 import {
   type AppFeeds,
   appFeedsSchema,
@@ -61,9 +62,15 @@ export function openManifest(signed: SignedManifest, publicKey: string): Manifes
   return manifestSchema.parse(open(CONTEXT, signed, publicKey));
 }
 
-/** The same for the data of apps. */
-export function openFeeds(signed: SignedManifest, publicKey: string): AppFeeds {
-  return appFeedsSchema.parse(open(FEEDS_CONTEXT, signed, publicKey));
+/** The same for the data of apps. Gives all of it in `apps`, except what is too new to read. */
+export function openFeeds(signed: SignedManifest, publicKey: string): Omit<AppFeeds, 'more'> {
+  const { more = {}, ...feeds } = appFeedsSchema.parse(open(FEEDS_CONTEXT, signed, publicKey));
+  const apps = { ...feeds.apps };
+  for (const [id, data] of Object.entries(more)) {
+    const known = appDataSchema.safeParse(data);
+    if (known.success) apps[id] = known.data;
+  }
+  return { ...feeds, apps };
 }
 
 function open(context: string, { payload, signature }: SignedManifest, publicKey: string): unknown {

@@ -124,6 +124,11 @@ export const appFeedsSchema = z.object({
   /** Of the data, to find out whether anything changed. */
   digest: z.string().regex(/^[0-9a-f]{64}$/),
   apps: z.record(idSchema, appDataSchema),
+  /**
+   * Data of types that came after software 0.9, which refuses everything when `apps` holds one that
+   * it does not know. A player skips here what it cannot read.
+   */
+  more: z.record(idSchema, z.json()).optional(),
 });
 export type AppFeeds = z.infer<typeof appFeedsSchema>;
 
@@ -133,8 +138,8 @@ export const appFeedsReplySchema = z.object({
 });
 export type AppFeedsReply = z.infer<typeof appFeedsReplySchema>;
 
-/** The apps for which the server fetches data. */
-export const FEED_TYPES: readonly string[] = ['weather', 'agenda'];
+/** The apps that need data from the server. */
+export const FEED_TYPES: readonly string[] = ['weather', 'agenda', 'menu'];
 export const feedAppsOf = ({ apps = {} }: Pick<ManifestContent, 'apps'>): string[] =>
   Object.keys(apps).filter((id) => FEED_TYPES.includes(apps[id]?.type ?? ''));
 

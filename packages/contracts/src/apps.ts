@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_CATEGORIES, menuDataSchema } from './catalog.js';
 import { colorSchema, idSchema, nameSchema, timezoneSchema } from './common.js';
 import { usageSchema } from './content.js';
 import { localTimeSchema } from './schedules.js';
@@ -13,6 +14,7 @@ export const appTypeSchema = z.enum([
   'wifi',
   'weather',
   'agenda',
+  'menu',
 ]);
 export type AppType = z.infer<typeof appTypeSchema>;
 
@@ -139,6 +141,19 @@ const agendaSourceSchema = z.strictObject({
 });
 export type AgendaSource = z.infer<typeof agendaSourceSchema>;
 
+/** The products are not in here. They come apart, so that a new price is no new manifest. */
+const menuSettingsSchema = z.object({
+  ...look,
+  title: titleSchema,
+  /** In the order in which they are shown. */
+  categoryIds: z.array(idSchema).min(1).max(MAX_CATEGORIES),
+  columns: z.number().int().min(1).max(4),
+  showDescriptions: z.boolean(),
+  showAllergens: z.boolean(),
+  /** strike shows it crossed out, hide leaves it out. */
+  soldOut: z.enum(['strike', 'hide']),
+});
+
 const app = {
   clock: { type: z.literal('clock'), settings: clockSettingsSchema },
   countdown: { type: z.literal('countdown'), settings: countdownSettingsSchema },
@@ -148,6 +163,7 @@ const app = {
   wifi: { type: z.literal('wifi'), settings: wifiSettingsSchema },
   weather: { type: z.literal('weather'), settings: weatherSettingsSchema },
   agenda: { type: z.literal('agenda'), settings: agendaSettingsSchema },
+  menu: { type: z.literal('menu'), settings: menuSettingsSchema },
 };
 
 /** What a screen needs to know. Where the server gets its data from is left out. */
@@ -160,6 +176,7 @@ export const screenAppSchema = z.discriminatedUnion('type', [
   z.object(app.wifi),
   z.object(app.weather),
   z.object(app.agenda),
+  z.object(app.menu),
 ]);
 export type ScreenApp = z.infer<typeof screenAppSchema>;
 export type AppOf<T extends AppType> = Extract<ScreenApp, { type: T }>;
@@ -174,6 +191,7 @@ export const saveAppSchema = z.discriminatedUnion('type', [
   z.strictObject({ name: nameSchema, ...app.wifi }),
   z.strictObject({ name: nameSchema, ...app.weather, source: weatherSourceSchema }),
   z.strictObject({ name: nameSchema, ...app.agenda, source: agendaSourceSchema }),
+  z.strictObject({ name: nameSchema, ...app.menu }),
 ]);
 export type SaveApp = z.infer<typeof saveAppSchema>;
 
@@ -230,7 +248,11 @@ const agendaDataSchema = z.object({
 });
 export type AgendaData = z.infer<typeof agendaDataSchema>;
 
-export const appDataSchema = z.discriminatedUnion('type', [weatherDataSchema, agendaDataSchema]);
+export const appDataSchema = z.discriminatedUnion('type', [
+  weatherDataSchema,
+  agendaDataSchema,
+  menuDataSchema,
+]);
 export type AppData = z.infer<typeof appDataSchema>;
 
 /** Why there is nothing new. Screens go on with what they have for as long as that is useful. */
