@@ -7,6 +7,15 @@ export const workerEnvSchema = infrastructureEnvSchema
   .extend(billingEnvSchema.shape)
   .extend({
     WORKER_PORT: portSchema.default(4100),
+    /**
+     * How MET Norway, the source of the weather, can reach whoever runs this server: an email address
+     * or a website. Its terms ask for that. Without it, weather apps stay empty.
+     */
+    WEATHER_CONTACT: z
+      .literal('')
+      .or(z.email())
+      .or(z.url({ protocol: /^https?$/ }))
+      .optional(),
     /** The ClamAV daemon that scans uploads. Without it, media is marked as not scanned. */
     CLAMD_URL: z
       .literal('')

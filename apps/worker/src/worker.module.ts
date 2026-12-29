@@ -11,6 +11,9 @@ import {
 } from '@dsignos/server-kit';
 import { type DynamicModule, Module } from '@nestjs/common';
 import type pg from 'pg';
+import { AppFeeds, CALENDAR_FETCH } from './apps/app-feeds.js';
+import { fetchText } from './apps/safe-fetch.js';
+import { MetNorway, NoWeather, WEATHER_PROVIDER } from './apps/weather.js';
 import { BillingJobs } from './billing/billing-jobs.js';
 import { DATABASE } from './database.js';
 import type { WorkerEnv } from './env.js';
@@ -48,6 +51,12 @@ export class WorkerModule {
         MediaWorker,
         { provide: INVOICE_PROVIDER, useFactory: () => createInvoiceProvider(env) },
         BillingJobs,
+        {
+          provide: WEATHER_PROVIDER,
+          useValue: env.WEATHER_CONTACT ? new MetNorway(env.WEATHER_CONTACT) : new NoWeather(),
+        },
+        { provide: CALENDAR_FETCH, useValue: fetchText },
+        AppFeeds,
         PlatformMetrics,
         OutageMonitor,
         PlaybackRetention,
