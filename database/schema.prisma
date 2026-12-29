@@ -32,6 +32,9 @@ model Tenant {
   players         Player[]
   mediaAssets     MediaAsset[]
   apps            App[]
+  categories      ProductCategory[]
+  products        Product[]
+  promotions      Promotion[]
   playlists       Playlist[]
   playlistItems   PlaylistItem[]
   layouts         Layout[]
@@ -528,6 +531,98 @@ model AppFeed {
   @@id([tenantId, appId])
   @@index([nextFetchAt])
   @@map("app_feeds")
+}
+
+/// A part of a menu, such as the starters. Menu apps name categories in their settings.
+model ProductCategory {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  name      String
+  /// The name without case and extra spaces, so that a name occurs once.
+  nameKey   String   @map("name_key")
+  position  Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant     Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  products   Product[]
+  promotions PromotionTarget[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, nameKey])
+  @@map("product_categories")
+}
+
+/// A dish or an article. There is no draft: a change is on every screen as soon as it is saved.
+model Product {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  categoryId     String   @map("category_id") @db.Uuid
+  name           String
+  nameKey        String   @map("name_key")
+  description    String   @default("")
+  /// A list of a label and an amount in cents, with VAT.
+  prices         Json
+  /// Only counts when `allergensKnown`.
+  allergens      String[]
+  /// False: nobody filled them in, which is not the same as none.
+  allergensKnown Boolean  @default(false) @map("allergens_known")
+  soldOut        Boolean  @default(false) @map("sold_out")
+  position       Int
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  /// Also directly, or the order in which a tenant is deleted would break the relation below.
+  tenant     Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  category   ProductCategory   @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: NoAction)
+  promotions PromotionTarget[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, categoryId, nameKey])
+  @@map("products")
+}
+
+/// A discount or a text beside a price, at fixed hours by the clock of the screen.
+model Promotion {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  name      String
+  discount  Json
+  /// 1 is Monday and 7 is Sunday.
+  weekdays  Int[]
+  /// Clock times such as 17:00. An end that is not later than the start is on the next day.
+  startTime String    @map("start_time")
+  endTime   String    @map("end_time")
+  firstDate DateTime? @map("first_date") @db.Date
+  lastDate  DateTime? @map("last_date") @db.Date
+  enabled   Boolean   @default(true)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant  Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  targets PromotionTarget[]
+
+  @@unique([tenantId, id])
+  @@map("promotions")
+}
+
+/// One product, or everything in a category at that moment.
+model PromotionTarget {
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String  @map("tenant_id") @db.Uuid
+  promotionId String  @map("promotion_id") @db.Uuid
+  categoryId  String? @map("category_id") @db.Uuid
+  productId   String? @map("product_id") @db.Uuid
+
+  promotion Promotion        @relation(fields: [tenantId, promotionId], references: [tenantId, id], onDelete: Cascade)
+  category  ProductCategory? @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: Cascade)
+  product   Product?         @relation(fields: [tenantId, productId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([tenantId, promotionId, categoryId])
+  @@unique([tenantId, promotionId, productId])
+  @@index([tenantId, categoryId])
+  @@index([tenantId, productId])
+  @@map("promotion_targets")
 }
 
 /// The name and the items are the draft. Screens only show `published`.

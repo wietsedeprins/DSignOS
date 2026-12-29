@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import {
   appDataSchema,
   layoutSnapshotSchema,
+  type MenuData,
+  menuOf,
   playlistSnapshotSchema,
   screenAppSchema,
 } from '@dsignos/contracts';
@@ -22,6 +24,7 @@ import { isFinished } from '@dsignos/scheduling';
 import { MediaStorage } from '@dsignos/server-kit';
 import { Inject, Injectable } from '@nestjs/common';
 import { ScreenAdsService } from '../ads/screen-ads.service.js';
+import { loadCatalog } from '../catalog/catalog-rows.js';
 import { DATABASE } from '../database.js';
 import { API_ENV, type ApiEnv } from '../env.js';
 import type { PlayerContext } from '../identity/access.js';
@@ -103,8 +106,8 @@ export class ManifestsService {
   }
 
   /**
-   * What was fetched for the apps in the newest manifest, such as the weather. `have` is the digest
-   * of what the player has.
+   * What the apps in the newest manifest need, such as the weather and the products of a menu. `have`
+   * is the digest of what the player has.
    */
   async feedsForPlayer(player: PlayerContext, have?: string): Promise<AppFeedsReply> {
     const { tenantId, playerId } = player;
@@ -114,7 +117,8 @@ export class ManifestsService {
       orderBy: { version: 'desc' },
       select: { payload: true },
     });
-    const ids = newest ? feedAppsOf(manifestSchema.parse(JSON.parse(newest.payload))) : [];
+    const manifest = newest && manifestSchema.parse(JSON.parse(newest.payload));
+    const ids = manifest ? feedAppsOf(manifest) : [];
     const rows = await this.db.appFeed.findMany({
       where: { tenantId, appId: { in: ids }, data: { not: Prisma.DbNull } },
       select: { appId: true, data: true },
@@ -122,10 +126,13 @@ export class ManifestsService {
     const apps = Object.fromEntries(
       rows.map(({ appId, data }) => [appId, appDataSchema.parse(data)]),
     );
-    const digest = createHash('sha256').update(canonicalJson(apps)).digest('hex');
+    const menus = await menusFor(this.db, tenantId, manifest?.apps ?? {});
+    // Apart, because players before 0.10 refuse everything when `apps` holds a type they do not know.
+    const data = { apps, ...(Object.keys(menus).length > 0 && { more: menus }) };
+    const digest = createHash('sha256').update(canonicalJson(data)).digest('hex');
     if (digest === have) return { feeds: null };
     const issuedAt = new Date().toISOString();
-    return { feeds: this.key().signFeeds(canonicalJson({ playerId, issuedAt, digest, apps })) };
+    return { feeds: this.key().signFeeds(canonicalJson({ playerId, issuedAt, digest, ...data })) };
   }
 
   /** The newest stored version, after adding one when the contents have changed. */
@@ -166,6 +173,27 @@ export class ManifestsService {
   private key(): ManifestSigner {
     return (this.signer ??= new ManifestSigner(this.env.MANIFEST_SIGNING_SECRET));
   }
+}
+
+/**
+ * The menus in a manifest, with the products and prices of now. Also on a screen that was put back
+ * to an earlier version: old prices must never return.
+ */
+async function menusFor(
+  db: Database,
+  tenantId: string,
+  apps: NonNullable<Manifest['apps']>,
+): Promise<Record<string, MenuData>> {
+  const menus = Object.entries(apps).flatMap(([id, app]) => {
+    const { data } = screenAppSchema.safeParse(app);
+    return data?.type === 'menu' ? [[id, data.settings.categoryIds] as const] : [];
+  });
+  if (menus.length === 0) return {};
+  const wanted = [...new Set(menus.flatMap(([, categoryIds]) => categoryIds))];
+  const catalog = await loadCatalog(db, tenantId, wanted);
+  return Object.fromEntries(
+    menus.map(([id, categoryIds]) => [id, menuOf(catalog, categoryIds)] as const),
+  );
 }
 
 const placementsIn = ({ playlists }: ManifestContent): string[] => [

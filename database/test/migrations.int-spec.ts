@@ -225,6 +225,42 @@ describe('advertisements', () => {
   });
 });
 
+describe('products', () => {
+  it('go away with their tenant, and take their place in a promotion along', async () => {
+    database = await createTemporaryDatabase();
+    await database.prisma('migrate', 'deploy');
+    pool = new pg.Pool({ connectionString: database.url });
+    try {
+      await pool.query(`
+        INSERT INTO tenants (name, slug) VALUES ('A', 'a');
+        INSERT INTO product_categories (tenant_id, name, name_key, position)
+          SELECT id, 'K', 'k', 1 FROM tenants;
+        INSERT INTO products (tenant_id, category_id, name, name_key, prices, position)
+          SELECT tenant_id, id, 'P', 'p', '[]', 1 FROM product_categories;
+        INSERT INTO promotions (tenant_id, name, discount, weekdays, start_time, end_time)
+          SELECT id, 'H', '{"type":"none"}', '{1}', '17:00', '19:00' FROM tenants;
+        INSERT INTO promotion_targets (tenant_id, promotion_id, product_id)
+          SELECT p.tenant_id, p.id, d.id FROM promotions p, products d;
+        INSERT INTO promotion_targets (tenant_id, promotion_id, category_id)
+          SELECT p.tenant_id, p.id, c.id FROM promotions p, product_categories c`);
+      await expect(pool.query(`UPDATE products SET allergens = '{milk}'`)).rejects.toThrow(
+        'products_allergens_check',
+      );
+      await expect(pool.query('DELETE FROM product_categories')).rejects.toThrow('products');
+      await pool.query('DELETE FROM products');
+      expect((await pool.query('SELECT 1 FROM promotion_targets')).rowCount).toBe(1);
+      await pool.query(`
+        INSERT INTO products (tenant_id, category_id, name, name_key, prices, position)
+          SELECT tenant_id, id, 'P', 'p', '[]', 1 FROM product_categories`);
+      await pool.query('DELETE FROM tenants');
+      expect((await pool.query('SELECT 1 FROM products')).rowCount).toBe(0);
+    } finally {
+      await pool.end();
+      await database.drop();
+    }
+  });
+});
+
 describe('migrations on a database of sprint 1', () => {
   it('keep the existing data', async () => {
     const previous = '20261228220000_identity_and_tenants';

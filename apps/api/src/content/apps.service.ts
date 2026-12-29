@@ -23,6 +23,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
+import { requireCategories } from '../catalog/catalog-rows.js';
 import { DATABASE } from '../database.js';
 import type { TenantContext } from '../identity/access.js';
 import { toPage } from '../validation.js';
@@ -76,6 +77,7 @@ export class AppsService {
       }
       const { name, type, settings } = input;
       const source = sourceOf(input);
+      await requireContents(tx, tenantId, input);
       const { id } = await tx.app.create({
         data: {
           ...{ tenantId, name, type, settings },
@@ -102,6 +104,7 @@ export class AppsService {
       const { name, type, settings } = input;
       if (before.type !== type) throw new BadRequestException('The type of an app cannot change.');
       const source = sourceOf(input);
+      await requireContents(tx, tenantId, input);
       await tx.app.update({ where: key, data: { name, settings, ...(source && { source }) } });
       const isNewSource = source !== null && !isDeepStrictEqual(before.source, source);
       if (isNewSource) {
@@ -155,6 +158,11 @@ function toFeed({ data, fetchedAt, problem }: NonNullable<AppRow['feed']>): AppF
 }
 
 const sourceOf = (input: SaveApp): Source | null => ('source' in input ? input.source : null);
+
+/** A menu names categories, which must belong to this customer. */
+async function requireContents(tx: Database, tenantId: string, input: SaveApp): Promise<void> {
+  if (input.type === 'menu') await requireCategories(tx, tenantId, input.settings.categoryIds);
+}
 
 /** Whoever has the address of a private calendar can read all of it. */
 const withoutSecret = (source: Source): Source =>
