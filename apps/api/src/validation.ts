@@ -1,7 +1,14 @@
-import { type PageQuery, pageQuerySchema } from '@dsignos/contracts';
+import { IDEMPOTENCY_HEADER, type PageQuery, pageQuerySchema } from '@dsignos/contracts';
 import { toOpenApiSchema } from '@dsignos/server-kit';
-import { applyDecorators, BadRequestException, type PipeTransform } from '@nestjs/common';
-import { ApiBody, ApiQuery } from '@nestjs/swagger';
+import {
+  applyDecorators,
+  BadRequestException,
+  createParamDecorator,
+  type ExecutionContext,
+  type PipeTransform,
+} from '@nestjs/common';
+import { ApiBody, ApiHeader, ApiQuery } from '@nestjs/swagger';
+import type { Request } from 'express';
 import { z } from 'zod';
 
 /** Validates input against a shared contract. The error names fields and never repeats values. */
@@ -18,6 +25,23 @@ export class ZodPipe<T extends z.ZodType> implements PipeTransform<unknown, z.in
     throw new BadRequestException(`Invalid input. ${problems.join('; ')}`);
   }
 }
+
+/** For requests that add something: the id of what is added, so that a repeat adds nothing. */
+export const ApiIdempotencyKey = (): MethodDecorator =>
+  ApiHeader({
+    name: IDEMPOTENCY_HEADER,
+    required: true,
+    description: 'A new UUID for every new thing. Use the same one to repeat a request safely.',
+    schema: { type: 'string', format: 'uuid' },
+  });
+
+export const IdempotencyKey = createParamDecorator((_data: unknown, context: ExecutionContext) => {
+  const key = z
+    .uuid()
+    .safeParse(context.switchToHttp().getRequest<Request>().header(IDEMPOTENCY_HEADER));
+  if (key.success) return key.data;
+  throw new BadRequestException(`The ${IDEMPOTENCY_HEADER} header must hold a UUID.`);
+});
 
 export const idPipe = new ZodPipe(z.uuid());
 export const pagePipe: ZodPipe<z.ZodType<PageQuery>> = new ZodPipe(pageQuerySchema);

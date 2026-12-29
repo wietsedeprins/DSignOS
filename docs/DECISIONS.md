@@ -154,3 +154,34 @@ Not included: prices, invoices, a PDF, a portal for advertisers, a forecast of h
 
 ## ADR-046 — Playback events: 90 days, and 2 years for advertisements
 Decision: this completes ADR-033. The worker removes events of the customer's own content after 90 days, because those only help to find faults. Events of advertisements stay for 2 years, as proof for an invoice after the longest booking of one year. Sprint 7 added no external dependencies.
+
+## ADR-047 — Staff log in with a second step
+Decision: everybody with a platform role needs a code from an authenticator app (TOTP, RFC 6238) before any platform route or support mode opens. Other users may switch it on. A code works once. The key is encrypted with `MFA_SECRET_KEY`, ten recovery codes are stored as hashes, and a password reset does not get around it. Who loses both the phone and the codes needs `reset-mfa` on the server. TOTP and its QR code are used instead of passkeys, because they work on an address without a public certificate, such as the pilot server. New dependency: `uqr` (MIT, no dependencies of its own), which draws the QR code in the browser, so that the key goes nowhere else.
+
+## ADR-048 — Mollie makes the invoice, DSignOS decides what is on it
+Decision: the product owner chose Mollie on 2026-12-29. Companies in Belgium must send each other structured invoices through Peppol since 1 January 2026, so a PDF of our own would not be a valid invoice. The Sales Invoices API of Mollie numbers the invoice, delivers it through Peppol and by mail, makes the PDF and takes the payment. That leaves one series of numbers, which is Mollie's; DSignOS has no numbering of its own. Credit notes are made in Mollie, and DSignOS takes over the status.
+All of this is behind `InvoiceProvider` in `packages/billing`. The adapter uses `fetch`: the SDK of Mollie would be a large dependency for three requests.
+The worker asks Mollie for the state of open invoices every ten minutes and there is no webhook. So no address has to be open to the internet, and nobody can pretend that something was paid. When an answer never came, DSignOS looks for the invoice by our own id before it allows sending again.
+Not included: automatic collection (SEPA direct debit), customers outside Belgium, other VAT rates than 21%, reminders for late payment. The accountant must approve the VAT treatment, the texts and the numbering before the first real invoice.
+
+## ADR-049 — Billing per month, in advance, for paired screens
+Decision: a subscription (price per screen) and rented hardware (price per piece) are separate contracts, both in whole months in Belgian time. On the first day the worker counts the screens that belong to a device, switched on or not, and makes a draft. A platform admin checks and sends it: nothing leaves without a person. Screens that are added later count from the next month. There is no settlement for part of a month.
+The price is copied to the customer, so changing a plan changes no agreement. The lines of an invoice can only change while it is a draft; the database refuses the rest. Months are unique per customer, unless the earlier invoice was cancelled or failed.
+Contracts and invoices are records of the platform itself. Platform admins see them without support mode, and every change is in the audit log of the customer. Support agents have no access.
+Invoices from test mode are marked, and are the only ones that can be deleted.
+
+## ADR-050 — Storage per plan
+Decision: a plan says how much media a customer may store. Without a subscription that is 20 GB. The size is reserved when an upload starts. A customer who goes over the limit after a change of plan keeps everything and cannot add more.
+
+## ADR-051 — Suspending does not switch screens off
+Decision: when a customer is suspended or closed, nobody of that customer can log in and players get nothing new. The screens keep playing what they have (ADR-036). Nothing is deleted. Contracts keep running until somebody ends them, because closing access and ending an agreement are two decisions.
+
+## ADR-052 — Backups with pg_dump and rclone
+Decision: `deploy/backup.sh` needs only Docker. It makes a full dump of the database and copies media that is new, encrypted before it is written (rclone, MIT, `crypt`). A file that was deleted moves aside until no backup needs it. `check` restores the dump into a temporary database and reads every file. `restore` loads into a new database and swaps the names at the end, so that a failure changes nothing and the old data stays. CI loses everything and restores it on every pull request. Up to a day of changes can be lost, because this is no continuous archive; for more customers, use a managed PostgreSQL with point-in-time recovery.
+
+## ADR-053 — Metrics without customers in them
+Decision: the API and the worker have `/metrics` for Prometheus (`prom-client`, Apache-2.0), which the reverse proxy does not pass on. Routes appear as patterns. No metric or request log holds an id of a customer, an address or a query. Prometheus, Alertmanager and node-exporter are in an optional Compose profile. Every request has an id, in the answer and in the log.
+Tracing with OpenTelemetry is left out: there are two services and one database, and the request id finds the same. Warnings from the same machine say nothing when that machine is down, so the runbook asks for a check from outside.
+
+## ADR-054 — Scans on every pull request
+Decision: CI fails on a known vulnerability of level high or critical in production packages (`pnpm audit`) and in our images (grype), when a fix exists. The contents of the images are kept as an SBOM in CycloneDX. The scanners are pinned by digest. An accepted risk goes in `deploy/grype.yaml` with a reason and a date.

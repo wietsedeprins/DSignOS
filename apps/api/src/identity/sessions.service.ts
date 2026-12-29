@@ -17,6 +17,9 @@ export interface AuthenticatedUser {
   displayName: string;
   platformRole: PlatformRole;
   sessionId: string;
+  mfaEnabled: boolean;
+  /** Whether this login passed the second step. */
+  mfaVerified: boolean;
 }
 
 interface IssuedToken {
@@ -36,7 +39,7 @@ export class SessionsService {
     private readonly audit: AuditService,
   ) {}
 
-  async start(db: Database, userId: string): Promise<IssuedTokens> {
+  async start(db: Database, userId: string, mfaVerified: boolean): Promise<IssuedTokens> {
     // Sessions that ended have no further use, and keeping them would keep personal data.
     await db.session.deleteMany({ where: { userId, expiresAt: { lt: new Date() } } });
     const access = createToken();
@@ -46,6 +49,7 @@ export class SessionsService {
     await db.session.create({
       data: {
         userId,
+        mfaVerified,
         accessTokenHash: access.hash,
         accessExpiresAt,
         expiresAt: inFuture(SESSION_TTL),
@@ -69,12 +73,24 @@ export class SessionsService {
       },
       select: {
         id: true,
-        user: { select: { id: true, email: true, displayName: true, platformRole: true } },
+        mfaVerified: true,
+        user: {
+          select: {
+            ...{ id: true, email: true, displayName: true, platformRole: true },
+            mfaEnabledAt: true,
+          },
+        },
       },
     });
     if (!session) return null;
-    const { user } = session;
-    return { ...user, platformRole: user.platformRole as PlatformRole, sessionId: session.id };
+    const { mfaEnabledAt, ...user } = session.user;
+    return {
+      ...user,
+      platformRole: user.platformRole as PlatformRole,
+      sessionId: session.id,
+      mfaEnabled: mfaEnabledAt !== null,
+      mfaVerified: session.mfaVerified && mfaEnabledAt !== null,
+    };
   }
 
   /** Exchanges a refresh token for new tokens. Each refresh token works once. */

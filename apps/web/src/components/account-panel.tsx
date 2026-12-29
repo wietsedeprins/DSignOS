@@ -31,7 +31,7 @@ export function AccountPanel() {
   return (
     <section>
       <p>
-        Ingelogd als {user.displayName} ({user.email})
+        Ingelogd als {user.displayName} ({user.email}) · <Link href="/account">Mijn account</Link>
       </p>
       {user.platformRole !== 'user' && (
         <p>

@@ -71,8 +71,11 @@ export class AccessGuard implements CanActivate {
     if (!user) throw new UnauthorizedException('Log in to continue.');
     request.user = user;
 
-    if (policy.kind === 'platform' && !policy.roles.includes(user.platformRole)) {
-      throw new ForbiddenException('You do not have access to this.');
+    if (policy.kind === 'platform') {
+      if (!policy.roles.includes(user.platformRole)) {
+        throw new ForbiddenException('You do not have access to this.');
+      }
+      requireSecondStep(user);
     }
     if (policy.kind === 'tenant') {
       request.tenant = await this.enterTenant(request, user, policy.permission);
@@ -127,6 +130,7 @@ export class AccessGuard implements CanActivate {
     });
     // The same answer for a tenant that does not exist, so ids cannot be probed.
     if (!support) throw new ForbiddenException('You do not have access to this organisation.');
+    requireSecondStep(user);
     // The role is read again here: support mode ends when someone stops being staff.
     const permissions = SUPPORT_PERMISSIONS[user.platformRole];
     requirePermission(permissions, permission);
@@ -141,6 +145,12 @@ export class AccessGuard implements CanActivate {
     });
     return tenant;
   }
+}
+
+/** A password alone never opens the platform or the data of a customer to staff. */
+function requireSecondStep(user: AuthenticatedUser): void {
+  if (!user.mfaVerified)
+    throw new ForbiddenException('Set up the second step of your login first.');
 }
 
 function requirePermission(granted: readonly Permission[], needed: Permission): void {

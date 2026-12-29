@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, mailedPath, unique } from './support';
+import { appCode, choosePassword, login, loginAsPlatformAdmin, unique } from './support';
 
 test('a new customer gets an owner, who manages locations and members', async ({ page }) => {
   const id = unique();
@@ -8,7 +8,7 @@ test('a new customer gets an owner, who manages locations and members', async ({
   const colleague = `collega-${id}@example.test`;
   const password = `wachtwoord ${id}`;
 
-  await login(page, 'platform@dsignos.test');
+  await loginAsPlatformAdmin(page);
   await page.getByRole('link', { name: 'Klanten van DSignOS' }).click();
   await page.getByRole('link', { name: 'Klant toevoegen' }).click();
   await page.getByLabel('Naam van de organisatie').fill(customer);
@@ -20,10 +20,7 @@ test('a new customer gets an owner, who manages locations and members', async ({
   await page.getByRole('button', { name: 'Uitloggen' }).click();
   await expect(page.getByRole('heading', { name: 'Inloggen' })).toBeVisible();
 
-  await page.goto(await mailedPath(owner));
-  await page.getByLabel(/^Nieuw wachtwoord/).fill(password);
-  await page.getByRole('button', { name: 'Wachtwoord opslaan' }).click();
-  await expect(page.getByText('Je wachtwoord is ingesteld')).toBeVisible();
+  await choosePassword(page, owner, password);
   await login(page, owner, password);
   await page.getByRole('link', { name: customer }).click();
 
@@ -96,9 +93,9 @@ test('a new customer gets an owner, who manages locations and members', async ({
 });
 
 test('staff enter a customer only in support mode and cannot change members', async ({ page }) => {
-  await login(page, 'platform@dsignos.test');
+  await loginAsPlatformAdmin(page);
   await page.goto('/klanten');
-  await page.getByRole('link', { name: 'Café Demo' }).click();
+  await page.getByRole('link', { name: 'Café Demo', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Supportmodus voor Café Demo' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Organisatie' })).toBeHidden();
   await page.getByLabel(/^Reden/).fill('Vraag van de klant over locaties');
@@ -149,6 +146,22 @@ test('an admin cannot touch the owner', async ({ page }) => {
   await expect(
     page.getByRole('combobox', { name: 'Rol', exact: true }).getByRole('option'),
   ).toHaveCount(4);
+});
+
+test('staff log in with a code from their phone', async ({ page }) => {
+  const { email, password, key } = await loginAsPlatformAdmin(page);
+  await page.getByRole('button', { name: 'Uitloggen' }).click();
+  await page.goto('/login');
+  await page.getByLabel('E-mailadres').fill(email);
+  await page.getByLabel('Wachtwoord', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Inloggen' }).click();
+  const code = page.getByLabel(/^Code uit de app/);
+  await code.fill('000000');
+  await page.getByRole('button', { name: 'Inloggen' }).click();
+  await expect(page.getByText('De code klopt niet, of is al gebruikt.')).toBeVisible();
+  await code.fill(appCode(key));
+  await page.getByRole('button', { name: 'Inloggen' }).click();
+  await expect(page.getByText(`(${email})`)).toBeVisible();
 });
 
 test('without a login, a customer screen leads to the login page', async ({ page }) => {

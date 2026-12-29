@@ -42,5 +42,6 @@ it('has an access policy on every route, and only these are public', async () =>
     'DevicesController.offerPairing',
     'HealthController.live',
     'HealthController.ready',
+    'MetricsController.metrics',
   ]);
 });

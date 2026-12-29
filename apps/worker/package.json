@@ -12,6 +12,7 @@
     "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
+    "@dsignos/billing": "workspace:*",
     "@dsignos/contracts": "workspace:*",
     "@dsignos/database": "workspace:*",
     "@dsignos/server-kit": "workspace:*",
@@ -21,6 +22,7 @@
     "@nestjs/swagger": "^12.2.0",
     "bullmq": "^6.9.3",
     "ioredis": "^6.2.0",
+    "prom-client": "^15.1.3",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "sharp": "^0.35.6",

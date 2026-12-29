@@ -8,6 +8,7 @@ export * from './mailer.js';
 export * from './media-queue.js';
 export * from './media-storage.js';
 export * from './request-id.js';
+export * from './metrics.js';
 export * from './openapi.js';
 export * from './tokens.js';
 export * from './public.js';

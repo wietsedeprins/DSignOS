@@ -101,6 +101,9 @@ export const createMediaSchema = z
   });
 export type CreateMedia = z.infer<typeof createMediaSchema>;
 
+/** The code in the error envelope when the storage of the customer is full. */
+export const STORAGE_FULL = 'STORAGE_FULL';
+
 /** Send the file with exactly these headers. Storage refuses another size or type. */
 export const mediaUploadSchema = z.object({
   media: mediaSchema,

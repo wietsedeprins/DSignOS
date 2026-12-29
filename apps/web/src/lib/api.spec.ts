@@ -45,7 +45,7 @@ describe('callApi', () => {
     const error = { code: 'UNAUTHORIZED', message: 'Incorrect.', requestId: '1' };
     fetchMock.mockResolvedValueOnce(reply(401, { error }));
     await expect(callApi('/auth/login', 'POST', {})).rejects.toEqual(
-      new ApiError(401, 'Incorrect.'),
+      new ApiError(401, 'Incorrect.', 'UNAUTHORIZED'),
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

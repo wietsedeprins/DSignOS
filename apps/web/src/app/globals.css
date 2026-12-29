@@ -897,6 +897,11 @@ small.problem {
   background: var(--surface);
 }
 
+.plain {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
 .cards h2,
 .cards h3,
 .cards .heading {
@@ -930,4 +935,23 @@ tfoot tr {
 
 tfoot td {
   font-weight: 600;
+}
+
+.codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  list-style: none;
+}
+
+.secret {
+  overflow-wrap: anywhere;
+}
+
+details > form {
+  margin-bottom: 1rem;
 }

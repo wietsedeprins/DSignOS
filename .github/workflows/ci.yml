@@ -28,6 +28,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Known holes in what runs in production.
+      - run: pnpm audit --prod --audit-level high
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
@@ -35,7 +37,11 @@ jobs:
       - run: pnpm build
       # The package that installs a Raspberry Pi.
       - run: pnpm player:package
-      - run: shellcheck deploy/player/install.sh
+      - run: shellcheck deploy/player/install.sh deploy/backup.sh deploy/monitoring/alertmanager.sh scripts/backup-drill.sh
+      - name: Test the alert rules
+        run: |
+          docker run --rm -v "$PWD/deploy/monitoring:/m" --entrypoint promtool prom/prometheus:v3.5.0 \
+            test rules /m/alerts.test.yml
       # The worker reads videos with it.
       - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg
       - run: pnpm env:init
@@ -61,5 +67,37 @@ jobs:
           docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile app exec -T worker sh -ec '
             ffmpeg -v error -f lavfi -i testsrc=duration=1 -pix_fmt yuv420p /tmp/test.mp4
             node -e "import(\"/app/dist/media/video.js\").then((video) => video.inspectVideo(\"/tmp/test.mp4\")).then(({ width, thumbnail }) => console.log(width, thumbnail.bytes.length))"'
+      # What is in the images, and whether that has known holes. Pinned by digest, because these tools
+      # see everything that we ship.
+      - name: List the contents of our images and scan them
+        env:
+          SYFT: anchore/syft:v1.33.0@sha256:f94e5d9fce1f2278491a8e3a63bd5f6ddb81fdfdbb8bf7a1637565c1d5344357
+          GRYPE: anchore/grype:v0.100.0@sha256:dcf0168c9b275c6dbcbff5ceeecfac29a6ccf138a87f0adc9ce5bd69fe6146f3
+        run: |
+          mkdir sbom
+          for name in api worker web; do
+            docker save "dsignos-$name" --output "sbom/$name.tar"
+            docker run --rm -v "$PWD/sbom:/sbom" "$SYFT" "docker-archive:/sbom/$name.tar" \
+              --quiet --output "cyclonedx-json=/sbom/$name.cdx.json"
+            rm "sbom/$name.tar"
+          done
+          docker volume create grype
+          failed=0
+          for name in api worker web; do
+            echo "== $name"
+            docker run --rm -v "$PWD/sbom:/sbom:ro" -v "$PWD/deploy/grype.yaml:/grype.yaml:ro" \
+              -v grype:/db -e GRYPE_DB_CACHE_DIR=/db "$GRYPE" --config /grype.yaml \
+              "sbom:/sbom/$name.cdx.json" || failed=1
+          done
+          exit $failed
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sbom
+          path: sbom/*.cdx.json
+          if-no-files-found: ignore
+      - name: Lose everything and restore a backup
+        run: scripts/backup-drill.sh --wipe-everything
+      - run: node scripts/smoke-test.mjs
       - if: failure()
         run: docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile app logs

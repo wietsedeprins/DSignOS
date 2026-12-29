@@ -43,25 +43,35 @@ model Tenant {
   adCampaigns     AdCampaign[]
   adCreatives     AdCreative[]
   adBookings      AdBooking[]
+  billingProfile  BillingProfile?
+  subscriptions   Subscription[]
+  rentalContracts RentalContract[]
+  invoices        Invoice[]
 
   @@map("tenants")
 }
 
 model User {
-  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email        String   @unique @db.Citext
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String    @unique @db.Citext
   /// Null until the user has chosen a password through an emailed link.
-  passwordHash String?  @map("password_hash")
-  displayName  String   @map("display_name")
-  platformRole String   @default("user") @map("platform_role")
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  passwordHash String?   @map("password_hash")
+  displayName  String    @map("display_name")
+  platformRole String    @default("user") @map("platform_role")
+  /// The key of the authenticator app, encrypted. Counts only once `mfaEnabledAt` is filled in.
+  mfaSecret    String?   @map("mfa_secret")
+  mfaEnabledAt DateTime? @map("mfa_enabled_at") @db.Timestamptz(3)
+  /// The period of the last code that was used, because a code works once.
+  mfaLastStep  BigInt?   @map("mfa_last_step")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   memberships         TenantMembership[]
   sessions            Session[]
   passwordResetTokens PasswordResetToken[]
   supportSessions     SupportSession[]
   mediaAssets         MediaAsset[]
+  mfaRecoveryCodes    MfaRecoveryCode[]
 
   @@map("users")
 }
@@ -109,6 +119,8 @@ model Session {
   /// The session ends here, however often it is refreshed.
   expiresAt       DateTime  @map("expires_at") @db.Timestamptz(3)
   revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(3)
+  /// Whether this login also proved the second step.
+  mfaVerified     Boolean   @default(false) @map("mfa_verified")
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -146,6 +158,19 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+/// For when the phone with the authenticator app is gone. Each code works once.
+model MfaRecoveryCode {
+  id       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId   String    @map("user_id") @db.Uuid
+  codeHash String    @map("code_hash")
+  usedAt   DateTime? @map("used_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, codeHash])
+  @@map("mfa_recovery_codes")
 }
 
 /// Temporary access of platform staff to one tenant. It ends with the login it was started from.
@@ -842,6 +867,137 @@ model AdBookingScreen {
 
 /// Append-only: a trigger refuses changes. There are no foreign keys, because an entry must
 /// survive the user or tenant it is about.
+/// What DSignOS sells. The price is only a proposal: a subscription holds the price agreed on.
+model Plan {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name             String   @unique
+  /// Per screen and per month, without VAT.
+  screenPriceCents Int      @map("screen_price_cents")
+  storageGb        Int      @map("storage_gb")
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+/// Who gets the invoices of a tenant.
+model BillingProfile {
+  tenantId         String   @id @map("tenant_id") @db.Uuid
+  legalName        String   @map("legal_name")
+  /// Ten digits, without BE.
+  enterpriseNumber String   @map("enterprise_number")
+  /// Those who are get their invoices through Peppol as well.
+  vatLiable        Boolean  @map("vat_liable")
+  email            String
+  street           String
+  postalCode       String   @map("postal_code")
+  city             String
+  country          String   @default("BE")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("billing_profiles")
+}
+
+/// The use of the software, per screen. Months are stored as their first day.
+model Subscription {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  planId           String    @map("plan_id") @db.Uuid
+  screenPriceCents Int       @map("screen_price_cents")
+  firstMonth       DateTime  @map("first_month") @db.Date
+  /// The last month that is still invoiced. Null while it goes on.
+  lastMonth        DateTime? @map("last_month") @db.Date
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  plan   Plan   @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, firstMonth])
+  @@index([planId])
+  @@map("subscriptions")
+}
+
+/// Hardware that a tenant rents: apart from the subscription, with its own price and end.
+model RentalContract {
+  /// The Idempotency-Key of the request, so that a repeated request adds nothing.
+  id             String    @id @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  description    String
+  quantity       Int
+  /// Per piece and per month, without VAT.
+  unitPriceCents Int       @map("unit_price_cents")
+  firstMonth     DateTime  @map("first_month") @db.Date
+  lastMonth      DateTime? @map("last_month") @db.Date
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("rental_contracts")
+}
+
+/// What a tenant owes for one month. A draft can still change. After that, the payment provider has
+/// made the real invoice, with its own number, and this row follows it.
+model Invoice {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  month         DateTime  @db.Date
+  status        String    @default("draft")
+  number        String?
+  subtotalCents Int       @map("subtotal_cents")
+  vatCents      Int       @map("vat_cents")
+  totalCents    Int       @map("total_cents")
+  /// The billing profile at the moment of sending.
+  recipient     Json?
+  /// How delivery through Peppol went. Null when it does not go that way.
+  peppolStatus  String?   @map("peppol_status")
+  provider      String?
+  providerId    String?   @map("provider_id")
+  /// Why sending failed the last time.
+  error         String?
+  sendingAt     DateTime? @map("sending_at") @db.Timestamptz(3)
+  issuedAt      DateTime? @map("issued_at") @db.Timestamptz(3)
+  dueAt         DateTime? @map("due_at") @db.Timestamptz(3)
+  paidAt        DateTime? @map("paid_at") @db.Timestamptz(3)
+  /// When the provider was last asked about it.
+  checkedAt     DateTime? @map("checked_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  /// Restrict: the law wants invoices to be kept for years.
+  tenant Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  lines  InvoiceLine[]
+
+  /// In the migration also: one invoice per month that is not cancelled or failed.
+  @@unique([tenantId, id])
+  @@unique([provider, providerId])
+  @@index([month])
+  @@map("invoices")
+}
+
+model InvoiceLine {
+  tenantId       String @map("tenant_id") @db.Uuid
+  invoiceId      String @map("invoice_id") @db.Uuid
+  position       Int
+  kind           String
+  description    String
+  quantity       Int
+  unitPriceCents Int    @map("unit_price_cents")
+  /// In whole percent.
+  vatRate        Int    @map("vat_rate")
+
+  invoice Invoice @relation(fields: [tenantId, invoiceId], references: [tenantId, id], onDelete: Cascade)
+
+  @@id([tenantId, invoiceId, position])
+  @@map("invoice_lines")
+}
+
 model AuditLog {
   id            BigInt   @id @default(autoincrement())
   tenantId      String?  @map("tenant_id") @db.Uuid

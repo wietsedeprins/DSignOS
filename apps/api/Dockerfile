@@ -17,6 +17,8 @@ CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
 
 FROM node:24-alpine
 ENV NODE_ENV=production
+# Security fixes since the base image was made. Nothing here installs packages, so npm can go.
+RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn*
 WORKDIR /app
 COPY --from=build /out/package.json ./
 COPY --from=build /out/node_modules ./node_modules

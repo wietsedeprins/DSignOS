@@ -1,12 +1,15 @@
 import type {
   AdvertiserStatus,
+  BillingOverview,
   Booking,
   CampaignPhase,
   CampaignWarning,
   CommandType,
   CreativeStatus,
   GroupCommand,
+  InvoiceStatus,
   Orientation,
+  PeppolStatus,
   ProgramLevel,
   Publication,
   Schedule,
@@ -38,6 +41,52 @@ export const STATUS_LABELS: Record<Tenant['status'], string> = {
   active: 'actief',
   suspended: 'opgeschort',
   closed: 'afgesloten',
+};
+
+export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
+  draft: 'concept',
+  sending: 'wordt verstuurd',
+  open: 'te betalen',
+  pending: 'betaling onderweg',
+  paid: 'betaald',
+  overdue: 'te laat',
+  reversed: 'betaling teruggedraaid',
+  cancelled: 'geannuleerd',
+  failed: 'mislukt',
+};
+
+export const PEPPOL_LABELS: Record<PeppolStatus, string> = {
+  pending: 'Peppol: onderweg',
+  delivered: 'Peppol: verstuurd',
+  failed: 'Peppol: mislukt',
+};
+
+export const euros = (cents: number): string =>
+  (cents / 100).toLocaleString('nl-BE', { style: 'currency', currency: 'EUR' });
+
+/** "januari 2027" for 2027-01. */
+export const monthLabel = (month: string): string =>
+  new Date(`${month}-01T00:00:00Z`).toLocaleDateString('nl-BE', {
+    ...{ month: 'long', year: 'numeric', timeZone: 'UTC' },
+  });
+
+/** "2026-12" for 2027-01 and -1. */
+export function monthPlus(month: string, count: number): string {
+  const date = new Date(`${month}-01T00:00:00Z`);
+  date.setUTCMonth(date.getUTCMonth() + count);
+  return date.toISOString().slice(0, 7);
+}
+
+/** "vanaf januari 2027 tot en met maart 2027". */
+export const periodText = (firstMonth: string, lastMonth: string | null): string =>
+  `vanaf ${monthLabel(firstMonth)}${lastMonth === null ? '' : ` tot en met ${monthLabel(lastMonth)}`}`;
+
+const GIB = 1024 ** 3;
+
+/** "3,2 van 50 GB". The limit is agreed in these larger gigabytes. */
+export const storageText = ({ usedBytes, limitBytes }: BillingOverview['storage']): string => {
+  const used = (usedBytes / GIB).toLocaleString('nl-BE', { maximumFractionDigits: 1 });
+  return `${used} van ${(limitBytes / GIB).toLocaleString('nl-BE')} GB`;
 };
 
 export const LOCATION_TYPE_LABELS: Record<Location['locationType'], string> = {

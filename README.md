@@ -2,7 +2,7 @@
 
 Eigen multi-tenant platform voor digitale schermen in horeca, winkels en evenementen, met offline afspelen op Raspberry Pi en geboekte advertenties met proof-of-play.
 
-De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2), de mediabibliotheek (sprint 3), afspeellijsten, schermindelingen en planning (sprint 4), de software voor de Raspberry Pi (sprint 5), opvolging op afstand (sprint 6) en advertenties (sprint 7). Facturatie volgt in de sprints onder `prompts/`.
+De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2), de mediabibliotheek (sprint 3), afspeellijsten, schermindelingen en planning (sprint 4), de software voor de Raspberry Pi (sprint 5), opvolging op afstand (sprint 6), advertenties (sprint 7), en facturatie, back-ups en bewaking (sprint 8).
 
 ## Wat er staat
 
@@ -16,6 +16,7 @@ De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en
 | `packages/player-protocol` | Het ondertekende afspeelplan (manifest) tussen API en player.                                         |
 | `packages/contracts`       | Gedeelde API-schema's (zod) voor web, API en worker.                                                  |
 | `packages/scheduling`      | Bepaalt wat wanneer speelt: tijdzones, herhaling en voorrang.                                         |
+| `packages/billing`         | Wat klanten verschuldigd zijn, en de koppeling met Mollie.                                            |
 | `packages/server-kit`      | Gedeelde serverbouwstenen: configuratie, verbindingen, health, foutformaat.                           |
 | `deploy`                   | Docker Compose, Caddy en het configuratievoorbeeld.                                                   |
 | `database`                 | Prisma-schema, SQL-migraties en databaseclient. `schema.sql` is enkel het ontwerp uit het masterplan. |
@@ -71,7 +72,8 @@ De browser stuurt een bestand rechtstreeks naar de mediaopslag. Daarna bekijkt d
 
 - Toegelaten: JPEG, PNG en WebP tot 25 MB, en MP4 met H.264 tot 1080p, 60 beelden per seconde, een uur en 1 GB.
 - Een taak die mislukt, wordt nog drie keer geprobeerd. Daarna staat de media op "controle mislukt" en kan een gebruiker het opnieuw proberen.
-- Virusscan: zet `CLAMD_URL` in `deploy/.env` op het adres van een ClamAV-daemon. Zonder scanner staat bij elk bestand dat er niet gescand is.
+- Elke klant heeft een opslaglimiet, uit zijn abonnement. Zonder abonnement is dat 20 GB.
+- Virusscan: zie [docs/PILOT.md](docs/PILOT.md). Zonder scanner staat bij elk bestand dat er niet gescand is.
 
 ### Planning
 
@@ -101,6 +103,20 @@ Elke klant verkoopt en keurt zijn eigen reclame. Zo komt een advertentie op een 
 - Is er niets geboekt, dan slaat het scherm de plaats over. Tijdens een noodmelding speelt er geen reclame.
 - De player kiest zelf wat er komt, ook zonder internet. Een totaal voor meerdere schermen is vooraf over die schermen verdeeld.
 - Het rapport telt geverifieerde weergaven: van begin tot einde getoond. Het zegt niet hoeveel mensen keken. Het downloadt als CSV.
+
+### Facturatie
+
+Alleen voor platformbeheerders, onder **Facturatie**. Eigenaars en beheerders van een klant zien hun eigen contract en facturen.
+
+1. Maak een abonnement met een prijs per scherm per maand en een opslaglimiet.
+2. Open bij een klant het contract: geef het abonnement, voeg verhuurde hardware toe en vul de factuurgegevens in.
+3. Op de eerste dag van de maand staat er voor elke klant een concept klaar. Kijk het na en verstuur het.
+
+Mollie maakt de factuur, bezorgt ze via Peppol en e-mail, en int het geld. Zonder `MOLLIE_API_KEY` worden er alleen concepten gemaakt. Begin met een sleutel die met `test_` begint.
+
+### Naar productie
+
+[docs/PILOT.md](docs/PILOT.md) is het draaiboek: instellen, back-ups, bijwerken, terugdraaien en wat te doen bij een storing. [docs/PENTEST.md](docs/PENTEST.md) is de lijst voor een veiligheidstest en [docs/LOAD_TEST.md](docs/LOAD_TEST.md) toont hoeveel schermen een server aankan.
 
 ### Alles in Docker
 

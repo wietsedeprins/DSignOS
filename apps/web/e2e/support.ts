@@ -1,6 +1,8 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { loadEnvFile } from 'node:process';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import { crc32, deflateSync } from 'node:zlib';
 import { expect, type Page } from '@playwright/test';
 
@@ -15,6 +17,54 @@ export async function login(page: Page, email: string, password = process.env.SE
   await page.getByLabel('Wachtwoord', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Inloggen' }).click();
   await expect(page.getByText(`(${email})`)).toBeVisible();
+}
+
+/** The code that an authenticator app shows for this key, now or some periods of 30 seconds later. */
+export function appCode(key: string, ahead = 0): string {
+  const bits = [...key.replaceAll(' ', '')].map((letter) =>
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(letter).toString(2).padStart(5, '0'),
+  );
+  const bytes = (bits.join('').match(/.{8}/g) ?? []).map((byte) => parseInt(byte, 2));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000) + ahead));
+  const digest = createHmac('sha1', Buffer.from(bytes)).update(counter).digest();
+  const number = digest.readUInt32BE((digest.at(-1) ?? 0) & 0xf) & 0x7fffffff;
+  return String(number % 1_000_000).padStart(6, '0');
+}
+
+/** Makes a new platform admin, like on a server, and logs in with a password and a code. */
+export async function loginAsPlatformAdmin(page: Page) {
+  const email = `platform-${unique()}@dsignos.test`;
+  const password = `wachtwoord ${unique()}`;
+  await promisify(execFile)('node', ['dist/create-admin.js', email, 'Petra Platform'], {
+    cwd: path.join(import.meta.dirname, '../../../database'),
+  });
+  await page.goto('/wachtwoord-vergeten');
+  await page.getByLabel('E-mailadres').fill(email);
+  await page.getByRole('button', { name: 'Stuur mij een link' }).click();
+  await choosePassword(page, email, password);
+  await login(page, email, password);
+  await page.goto('/klanten');
+  await page.getByRole('link', { name: 'Nu instellen' }).click();
+  await page.getByLabel('Je wachtwoord').fill(password);
+  await page.getByRole('button', { name: 'Instellen' }).click();
+  const key = await page.locator('code.secret').innerText();
+  // The code before the current one, so that the current one can still be used to log in.
+  await page.getByLabel(/^Code uit de app/).fill(appCode(key, -1));
+  await page.getByRole('button', { name: 'Aanzetten' }).click();
+  await expect(page.locator('.codes code')).toHaveCount(10);
+  await page.getByRole('button', { name: 'Ik heb ze bewaard' }).click();
+  await expect(page.getByText('Staat aan.')).toBeVisible();
+  await page.goto('/');
+  return { email, password, key };
+}
+
+/** Follows the newest mailed link and chooses a password. */
+export async function choosePassword(page: Page, email: string, password: string) {
+  await page.goto(await mailedPath(email));
+  await page.getByLabel(/^Nieuw wachtwoord/).fill(password);
+  await page.getByRole('button', { name: 'Wachtwoord opslaan' }).click();
+  await expect(page.getByText('Je wachtwoord is ingesteld')).toBeVisible();
 }
 
 /** The path of the link in the newest mail to this address, read from Mailpit. */

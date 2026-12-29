@@ -2,6 +2,14 @@ import {
   type CurrentUser,
   currentUserSchema,
   type LoginRequest,
+  type MfaCode,
+  mfaCodeSchema,
+  type MfaPassword,
+  mfaPasswordSchema,
+  type MfaRecovery,
+  mfaRecoverySchema,
+  type MfaSetup,
+  mfaSetupSchema,
   loginRequestSchema,
   type PasswordResetConfirm,
   passwordResetConfirmSchema,
@@ -27,6 +35,7 @@ import {
   ApiOkResponse,
   ApiTags,
   ApiTooManyRequestsResponse,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { API_ENV, type ApiEnv } from '../env.js';
@@ -34,6 +43,7 @@ import { ApiZodBody, ZodPipe } from '../validation.js';
 import { CurrentUserParam, RequireLogin } from './access.js';
 import { AuthService } from './auth.service.js';
 import { clearSessionCookies, readSessionCookies, setSessionCookies } from './cookies.js';
+import { MfaService } from './mfa.service.js';
 import type { AuthenticatedUser } from './sessions.service.js';
 
 @ApiTags('auth')
@@ -42,6 +52,7 @@ export class AuthController {
   constructor(
     @Inject(API_ENV) private readonly env: ApiEnv,
     private readonly auth: AuthService,
+    private readonly mfa: MfaService,
   ) {}
 
   @Post('login')
@@ -49,6 +60,10 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiZodBody(loginRequestSchema)
   @ApiNoContentResponse({ description: 'Logged in. Sets the session cookies.' })
+  @ApiUnauthorizedResponse({
+    description:
+      'Wrong password or code. With error code MFA_REQUIRED only the code is missing: send all again with it.',
+  })
   @ApiTooManyRequestsResponse({ description: 'Too many attempts.' })
   async login(
     @Body(new ZodPipe(loginRequestSchema)) body: LoginRequest,
@@ -94,6 +109,63 @@ export class AuthController {
   })
   me(@CurrentUserParam() user: AuthenticatedUser): Promise<CurrentUser> {
     return this.auth.describe(user);
+  }
+
+  @Post('mfa/setup')
+  @RequireLogin()
+  @HttpCode(HttpStatus.OK)
+  @ApiZodBody(mfaPasswordSchema)
+  @ApiOkResponse({
+    description: 'A new key for an authenticator app. It counts after mfa/enable.',
+    schema: toOpenApiSchema(mfaSetupSchema),
+  })
+  setUpMfa(
+    @CurrentUserParam() user: AuthenticatedUser,
+    @Body(new ZodPipe(mfaPasswordSchema)) { password }: MfaPassword,
+  ): Promise<MfaSetup> {
+    return this.mfa.setUp(user, password);
+  }
+
+  @Post('mfa/enable')
+  @RequireLogin()
+  @HttpCode(HttpStatus.OK)
+  @ApiZodBody(mfaCodeSchema)
+  @ApiOkResponse({
+    description: 'On. Every other login of the user has ended.',
+    schema: toOpenApiSchema(mfaRecoverySchema),
+  })
+  enableMfa(
+    @CurrentUserParam() user: AuthenticatedUser,
+    @Body(new ZodPipe(mfaCodeSchema)) { code }: MfaCode,
+  ): Promise<MfaRecovery> {
+    return this.mfa.enable(user, code);
+  }
+
+  @Post('mfa/recovery-codes')
+  @RequireLogin()
+  @HttpCode(HttpStatus.OK)
+  @ApiZodBody(mfaCodeSchema)
+  @ApiOkResponse({
+    description: 'New recovery codes. The old ones no longer work.',
+    schema: toOpenApiSchema(mfaRecoverySchema),
+  })
+  renewRecoveryCodes(
+    @CurrentUserParam() user: AuthenticatedUser,
+    @Body(new ZodPipe(mfaCodeSchema)) { code }: MfaCode,
+  ): Promise<MfaRecovery> {
+    return this.mfa.renewRecoveryCodes(user, code);
+  }
+
+  @Post('mfa/disable')
+  @RequireLogin()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiZodBody(mfaCodeSchema)
+  @ApiNoContentResponse({ description: 'Off. Staff cannot do this.' })
+  async disableMfa(
+    @CurrentUserParam() user: AuthenticatedUser,
+    @Body(new ZodPipe(mfaCodeSchema)) { code }: MfaCode,
+  ): Promise<void> {
+    await this.mfa.disable(user, code);
   }
 
   @Post('password-reset')

@@ -1,0 +1,65 @@
+# promtool test rules deploy/monitoring/alerts.test.yml
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="api", instance="a"}'
+        values: '1 1 0 0 0 0 0'
+      - series: 'up{job="worker", instance="b"}'
+        values: '1 0 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels: { job: api, instance: a }
+            exp_annotations: { summary: 'api antwoordt niet' }
+
+  - interval: 1m
+    input_series:
+      - series: 'dsignos_players{state="online", job="worker"}'
+        values: '6x30'
+      - series: 'dsignos_players{state="offline", job="worker"}'
+        values: '4x30'
+      - series: 'http_request_duration_seconds_count{job="api", status="200"}'
+        values: '0+90x30'
+      - series: 'http_request_duration_seconds_count{job="api", status="500"}'
+        values: '0+10x30'
+      - series: 'node_filesystem_avail_bytes{mountpoint="/", fstype="ext4"}'
+        values: '10x30'
+      - series: 'node_filesystem_size_bytes{mountpoint="/", fstype="ext4"}'
+        values: '100x30'
+      - series: 'dsignos_invoices_need_attention'
+        values: '0x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ManyPlayersOffline
+        exp_alerts:
+          - exp_labels: { state: offline, job: worker }
+            exp_annotations: { summary: '4 players zijn offline, meer dan 30% van alle players' }
+      - eval_time: 20m
+        alertname: ManyErrors
+        exp_alerts:
+          - exp_labels: { job: api }
+            exp_annotations: { summary: 'Meer dan 5% van de verzoeken aan api mislukt' }
+      - eval_time: 20m
+        alertname: DiskAlmostFull
+        exp_alerts:
+          - exp_labels: { mountpoint: '/', fstype: ext4 }
+            exp_annotations: { summary: 'De schijf van de server is bijna vol' }
+      - eval_time: 20m
+        alertname: InvoicesNeedAttention
+        exp_alerts: []
+
+  # One of two players is not many.
+  - interval: 1m
+    input_series:
+      - series: 'dsignos_players{state="online"}'
+        values: '1x30'
+      - series: 'dsignos_players{state="offline"}'
+        values: '1x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ManyPlayersOffline
+        exp_alerts: []

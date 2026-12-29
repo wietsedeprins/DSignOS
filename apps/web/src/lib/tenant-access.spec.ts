@@ -20,6 +20,7 @@ let supportSessions: object[];
 
 const user = (platformRole: PlatformRole, tenants: CurrentUser['tenants'] = []): CurrentUser => ({
   user: { id: OTHER, email: 'a@example.test', displayName: 'A', platformRole },
+  mfa: { enabled: false, verified: false, required: false },
   tenants,
 });
 
