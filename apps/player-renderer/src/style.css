@@ -50,10 +50,15 @@ body {
   container-type: size;
 }
 
-.zone > :is(img, video, .app-item) {
+.zone > :is(img, video, .app-item, .layout-item) {
   position: absolute;
   width: 100%;
   height: 100%;
+}
+
+/* A layout in a playlist measures itself by the zone that it is in. */
+.layout-item {
+  container-type: size;
 }
 
 .zone > .waiting {

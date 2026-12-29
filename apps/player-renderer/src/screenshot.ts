@@ -22,16 +22,8 @@ export async function takeScreenshot(screen: HTMLElement, rotation: number): Pro
   context.scale(scale, scale);
 
   const boxOf: Measure = (what) => uprightBox(what.getBoundingClientRect(), rotation, size);
-  for (const scene of screen.querySelectorAll<HTMLElement>('.canvas')) {
-    if (scene.style.visibility === 'hidden') continue;
-    within(context, boxOf(scene), () => {
-      fill(context, scene, boxOf(scene));
-      for (const zone of scene.querySelectorAll('.zone')) {
-        within(context, boxOf(zone), () => {
-          for (const element of zone.children) drawContent(context, element, boxOf);
-        });
-      }
-    });
+  for (const scene of screen.querySelectorAll<HTMLElement>('#stage > .canvas')) {
+    if (scene.style.visibility !== 'hidden') drawCanvas(context, scene, boxOf);
   }
   for (const message of screen.querySelectorAll<HTMLElement>('#notice, #pairing')) {
     if (!message.hidden) drawElement(context, message, boxOf);
@@ -42,6 +34,18 @@ export async function takeScreenshot(screen: HTMLElement, rotation: number): Pro
       'image/jpeg',
       QUALITY,
     );
+  });
+}
+
+/** A canvas with everything in its zones, which can be another canvas. */
+function drawCanvas(context: CanvasRenderingContext2D, canvas: Element, boxOf: Measure): void {
+  within(context, boxOf(canvas), () => {
+    fill(context, canvas, boxOf(canvas));
+    for (const zone of canvas.children) {
+      within(context, boxOf(zone), () => {
+        for (const element of zone.children) drawContent(context, element, boxOf);
+      });
+    }
   });
 }
 
@@ -85,6 +89,8 @@ function drawContent(context: CanvasRenderingContext2D, element: Element, boxOf:
     drawMedia(context, element, element.naturalWidth, element.naturalHeight, boxOf(element));
   } else if (element instanceof HTMLVideoElement) {
     drawMedia(context, element, element.videoWidth, element.videoHeight, boxOf(element));
+  } else if (element.classList.contains('layout-item')) {
+    for (const canvas of element.children) drawCanvas(context, canvas, boxOf);
   } else {
     drawElement(context, element, boxOf);
   }

@@ -143,6 +143,65 @@ describe('program', () => {
     expect(zones[0]).toMatchObject({ x: 5, muted: true });
   });
 
+  it('keeps playlists and layouts within a playlist, with their limits, and never goes round', () => {
+    const [inner, inside] = [randomUUID(), randomUUID()];
+    const evening = {
+      ...{ weekdays: [1, 2, 3, 4, 5, 6, 7], startTime: '17:00', endTime: '19:00' },
+      ...{ firstDate: null, lastDate: '2026-12-31' },
+    };
+    const always = { when: [], screenTags: [] };
+    const limited = { type: 'media' as const, media: media('c'), durationMs: 2_000 };
+    const program = new Program({
+      ...manifest,
+      playlists: {
+        [playlistId]: {
+          ...{ schemaVersion: 1, items: [{ ...media('a'), durationMs: 5_000 }] },
+          ...{ shuffle: true, transition: 'fade' },
+          more: [
+            { at: 0, content: { type: 'playlist', playlistId: inner }, ...always },
+            {
+              ...{ at: 2, when: [evening], screenTags: [] },
+              content: { type: 'layout', layoutId: inside, durationMs: 9_000 },
+            },
+          ],
+        },
+        [inner]: {
+          ...{ schemaVersion: 1, items: [], transition: 'slide' },
+          more: [
+            { at: 0, content: limited, when: [evening], screenTags: [] },
+            // The API refuses this. A player must not hang on it all the same.
+            { at: 1, content: { type: 'playlist', playlistId }, ...always },
+          ],
+        },
+      },
+      layouts: {
+        ...manifest.layouts,
+        [inside]: {
+          ...{ schemaVersion: 1, width: 1920, height: 1080, background: '#112233', zones: [] },
+          limitedZones: [{ ...zone, at: 0, media: media('d'), when: [evening] }],
+        },
+      },
+    });
+    const content = program.at(Date.parse('2026-01-06T11:00:00Z'))?.content;
+    expect(content?.zones).toMatchObject([
+      {
+        ...{ shuffle: true, transition: 'fade' },
+        items: [
+          { kind: 'list', id: inner },
+          { kind: 'video', durationMs: 5_000 },
+          { kind: 'layout', id: inside, durationMs: 9_000, when: [evening] },
+        ],
+      },
+    ]);
+    expect(content?.lists).toMatchObject({
+      [inner]: { shuffle: false, items: [{ when: [evening] }] },
+    });
+    expect(content?.lists[inner]?.items).toHaveLength(1);
+    expect(content?.layouts[inside]?.zones).toMatchObject([
+      { muted: true, items: [{ kind: 'video', durationMs: null, when: [evening] }] },
+    ]);
+  });
+
   it('refuses a manifest that refers to something it does not hold', () => {
     expect(() => new Program({ ...manifest, playlists: {} })).toThrow('does not hold');
   });
