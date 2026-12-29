@@ -12,7 +12,7 @@
 - PDF, Word, Excel en PowerPoint op het scherm. Elke pagina wordt een afbeelding, samen in een map.
 - Mappen voor media, naast tags.
 - Video's en afbeeldingen die een scherm niet kan tonen, worden vanzelf omgezet. Denk aan MOV, 4K, HEVC, GIF en SVG.
-- Zes kant-en-klare noodmeldingen, zoals evacuatie en brand.
+- Zes kant-en-klare noodmeldingen, zoals ontruiming en noodweer.
 
 ### Bijwerken van 0.11
 

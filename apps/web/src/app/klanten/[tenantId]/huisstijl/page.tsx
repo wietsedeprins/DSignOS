@@ -270,10 +270,7 @@ function Fonts({ known, onChange }: { known: number; onChange: () => void }) {
             {all.length >= MAX_FONTS ? (
               <p>Je hebt het maximum van {MAX_FONTS} lettertypes.</p>
             ) : (
-              <>
-                <p>Voeg enkel lettertypes toe waarvan de licentie gebruik op schermen toelaat.</p>
-                <MediaUploader kinds={['font']} onUploaded={fonts.reload} />
-              </>
+              <MediaUploader kinds={['font']} onUploaded={fonts.reload} />
             )}
           </>
         )}
