@@ -9,6 +9,7 @@ const PATHS: Record<Usage['type'], string> = {
   schedule: 'planning',
   default: 'planning/standaard',
   player: 'players',
+  campaign: 'reclame',
 };
 
 /** Says where something is used, because it cannot be deleted before that ends. */

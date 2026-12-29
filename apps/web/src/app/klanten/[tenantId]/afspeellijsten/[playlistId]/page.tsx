@@ -1,9 +1,11 @@
 'use client';
 
 import {
+  adPlacementSchema,
   DEFAULT_IMAGE_MS,
   MAX_PLAYLIST_ITEMS,
   type Media,
+  pageSchema,
   type PlaylistDetail,
   playlistDetailSchema,
 } from '@dsignos/contracts';
@@ -18,8 +20,10 @@ import { PublishBar } from '../../../../../components/publish-bar';
 import { Loaded, useResource } from '../../../../../components/resource';
 import { useTenant } from '../../../../../components/tenant';
 import { UsedIn } from '../../../../../components/used-in';
-import { callApi } from '../../../../../lib/api';
-import { playingTime } from '../../../../../lib/labels';
+import { callApi, fetchAll } from '../../../../../lib/api';
+import { byName, playingTime } from '../../../../../lib/labels';
+
+const placementPages = pageSchema(adPlacementSchema);
 
 export default function PlaylistPage() {
   const { playlistId } = useParams<{ playlistId: string }>();
@@ -96,14 +100,26 @@ function PlaylistScreen({ playlistId }: { playlistId: string }) {
 
 /** Changes when the draft does. */
 const draftKey = ({ items, published, hasChanges }: PlaylistDetail) =>
-  JSON.stringify([items.map((it) => [it.media.id, it.durationMs]), published, hasChanges]);
+  JSON.stringify([
+    items.map((it) => [(it.media ?? it.placement)?.id, it.durationMs]),
+    published,
+    hasChanges,
+  ]);
 
-interface Item {
+interface MediaItem {
   /** Tells apart the same media that occurs twice. */
   key: number;
   media: Media;
   durationMs: number | null;
 }
+
+/** A place where a booked advertisement comes. Without one, screens skip it. */
+interface AdItem {
+  key: number;
+  placement: { id: string; name: string };
+}
+
+type Item = MediaItem | AdItem;
 
 interface ItemsProps {
   playlist: PlaylistDetail;
@@ -111,15 +127,19 @@ interface ItemsProps {
   onChange: () => void;
 }
 
-const lengthOf = ({ media, durationMs }: Item) =>
-  durationMs ?? media.durationMs ?? DEFAULT_IMAGE_MS;
+const lengthOf = (item: Item) =>
+  'media' in item ? (item.durationMs ?? item.media.durationMs ?? DEFAULT_IMAGE_MS) : 0;
+const nameOf = (item: Item) => ('media' in item ? item.media.name : item.placement.name);
 
 function Items({ playlist, path, onChange }: ItemsProps) {
   const { tenant, can } = useTenant();
   const manage = can('content:manage');
   const nextKey = useRef(playlist.items.length);
   const [items, setItems] = useState<Item[]>(() =>
-    playlist.items.map(({ media, durationMs }, key) => ({ key, media, durationMs })),
+    playlist.items.flatMap(({ media, placement, durationMs }, key): Item[] => {
+      if (media) return [{ key, media, durationMs }];
+      return placement ? [{ key, placement }] : [];
+    }),
   );
   const [dirty, setDirty] = useState(false);
   const [dragged, setDragged] = useState<number>();
@@ -140,12 +160,16 @@ function Items({ playlist, path, onChange }: ItemsProps) {
           publication={playlist}
           dirty={dirty}
           errors={{
-            400: 'Een speeltijd klopt niet, of een bestand is intussen verwijderd.',
-            409: 'Voeg eerst iets toe: een lege afspeellijst kan niet gepubliceerd worden.',
+            400: 'Een speeltijd klopt niet, of iets in de lijst is intussen verwijderd.',
+            409: 'Voeg eerst een eigen afbeelding of video toe. Alleen reclame is niet genoeg.',
           }}
           onSave={async () => {
             const body = {
-              items: items.map(({ media, durationMs }) => ({ mediaId: media.id, durationMs })),
+              items: items.map((item) =>
+                'media' in item
+                  ? { mediaId: item.media.id, durationMs: item.durationMs }
+                  : { placementId: item.placement.id },
+              ),
             };
             await callApi(path, 'PATCH', body, tenant.id);
             setDirty(false);
@@ -161,7 +185,8 @@ function Items({ playlist, path, onChange }: ItemsProps) {
       ) : (
         <p>
           Eén ronde duurt {playingTime(items.reduce((total, item) => total + lengthOf(item), 0))}.
-          Daarna begint ze opnieuw.
+          {items.some((item) => 'placement' in item) && ' De reclame komt daar nog bij.'} Daarna
+          begint ze opnieuw.
         </p>
       )}
       <ol className="items" aria-label="Items">
@@ -181,21 +206,27 @@ function Items({ playlist, path, onChange }: ItemsProps) {
             }}
             onDrop={(event) => event.preventDefault()}
           >
-            <MediaThumbnail media={item.media} />
-            <span className="file">{item.media.name}</span>
+            {'media' in item ? (
+              <MediaThumbnail media={item.media} />
+            ) : (
+              <span className="thumbnail ad">Reclame</span>
+            )}
+            <span className="file">{nameOf(item)}</span>
             {manage ? (
               <>
-                <Seconds
-                  item={item}
-                  onChange={(durationMs) =>
-                    change(items.map((it) => (it === item ? { ...it, durationMs } : it)))
-                  }
-                />
+                {'media' in item && (
+                  <Seconds
+                    item={item}
+                    onChange={(durationMs) =>
+                      change(items.map((it) => (it === item ? { ...item, durationMs } : it)))
+                    }
+                  />
+                )}
                 <span className="actions">
                   <button
                     type="button"
                     className="secondary"
-                    aria-label={`${item.media.name} omhoog`}
+                    aria-label={`${nameOf(item)} omhoog`}
                     disabled={index === 0}
                     onClick={() => move(index, index - 1)}
                   >
@@ -204,7 +235,7 @@ function Items({ playlist, path, onChange }: ItemsProps) {
                   <button
                     type="button"
                     className="secondary"
-                    aria-label={`${item.media.name} omlaag`}
+                    aria-label={`${nameOf(item)} omlaag`}
                     disabled={index === items.length - 1}
                     onClick={() => move(index, index + 1)}
                   >
@@ -213,7 +244,7 @@ function Items({ playlist, path, onChange }: ItemsProps) {
                   <button
                     type="button"
                     className="danger"
-                    aria-label={`${item.media.name} uit de lijst halen`}
+                    aria-label={`${nameOf(item)} uit de lijst halen`}
                     onClick={() => change(items.filter((it) => it !== item))}
                   >
                     ×
@@ -221,7 +252,7 @@ function Items({ playlist, path, onChange }: ItemsProps) {
                 </span>
               </>
             ) : (
-              <span>{playingTime(lengthOf(item))}</span>
+              'media' in item && <span>{playingTime(lengthOf(item))}</span>
             )}
           </li>
         ))}
@@ -232,11 +263,18 @@ function Items({ playlist, path, onChange }: ItemsProps) {
           {items.length >= MAX_PLAYLIST_ITEMS ? (
             <p>Een afspeellijst kan hoogstens {MAX_PLAYLIST_ITEMS} items hebben.</p>
           ) : (
-            <MediaPicker
-              onPick={(media) =>
-                change([...items, { key: nextKey.current++, media, durationMs: null }])
-              }
-            />
+            <>
+              <MediaPicker
+                onPick={(media) =>
+                  change([...items, { key: nextKey.current++, media, durationMs: null }])
+                }
+              />
+              {can('ads:read') && (
+                <AdPlacePicker
+                  onPick={(placement) => change([...items, { key: nextKey.current++, placement }])}
+                />
+              )}
+            </>
           )}
         </section>
       )}
@@ -244,7 +282,43 @@ function Items({ playlist, path, onChange }: ItemsProps) {
   );
 }
 
-function Seconds({ item, onChange }: { item: Item; onChange: (ms: number | null) => void }) {
+function AdPlacePicker({ onPick }: { onPick: (placement: AdItem['placement']) => void }) {
+  const { tenant } = useTenant();
+  const placements = useResource(
+    useCallback(() => fetchAll('/ad-placements', placementPages, tenant.id), [tenant.id]),
+  );
+  return (
+    <>
+      <h2>Reclameplaats toevoegen</h2>
+      <p>
+        Hier komt de reclame die je hebt geboekt. Is er niets geboekt, dan slaan schermen deze
+        plaats over. <Link href={`/klanten/${tenant.id}/reclame/plaatsen`}>Beheer de plaatsen</Link>
+      </p>
+      <Loaded resource={placements}>
+        {(all) =>
+          all.length === 0 ? (
+            <p>Er zijn nog geen reclameplaatsen.</p>
+          ) : (
+            <div className="actions">
+              {byName(all, ({ name }) => name).map(({ id, name }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="secondary"
+                  onClick={() => onPick({ id, name })}
+                >
+                  {name} toevoegen
+                </button>
+              ))}
+            </div>
+          )
+        }
+      </Loaded>
+    </>
+  );
+}
+
+function Seconds({ item, onChange }: { item: MediaItem; onChange: (ms: number | null) => void }) {
   const usual = item.media.durationMs ?? DEFAULT_IMAGE_MS;
   return (
     <label className="seconds">

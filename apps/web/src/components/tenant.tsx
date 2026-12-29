@@ -118,6 +118,7 @@ function TenantNav() {
         )}
       {can('schedules:read') &&
         tab(`${base}/planning`, 'Planning', pathname.startsWith(`${base}/planning`))}
+      {can('ads:read') && tab(`${base}/reclame`, 'Reclame', pathname.startsWith(`${base}/reclame`))}
       {can('members:read') && tab(`${base}/leden`, 'Leden', pathname.startsWith(`${base}/leden`))}
     </nav>
   );

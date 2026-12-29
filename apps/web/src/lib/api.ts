@@ -22,6 +22,21 @@ export async function callApi(
   body?: object,
   tenantId?: string,
 ): Promise<unknown> {
+  const text = await (await request(path, method, body, tenantId)).text();
+  return text ? (JSON.parse(text) as unknown) : null;
+}
+
+/** For a file. A plain link would not say for which customer it is. */
+export async function fetchFile(path: string, tenantId: string): Promise<Blob> {
+  return (await request(path, 'GET', undefined, tenantId)).blob();
+}
+
+async function request(
+  path: string,
+  method: string,
+  body?: object,
+  tenantId?: string,
+): Promise<Response> {
   let response = await send(path, method, body, tenantId);
   if (response.status === 401 && !path.startsWith('/auth/login') && (await refresh())) {
     response = await send(path, method, body, tenantId);
@@ -33,8 +48,7 @@ export async function callApi(
       envelope.success ? envelope.data.error.message : `HTTP ${response.status}`,
     );
   }
-  const text = await response.text();
-  return text ? (JSON.parse(text) as unknown) : null;
+  return response;
 }
 
 /** Reads every page of a list, so that the dashboard can sort all of it by name. */

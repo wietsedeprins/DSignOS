@@ -424,6 +424,13 @@ td button {
   background: var(--surface);
 }
 
+.thumbnail.ad {
+  display: grid;
+  place-items: center;
+  border-style: dashed;
+  color: var(--muted);
+}
+
 .thumbnail img {
   display: block;
   width: 100%;
@@ -860,4 +867,67 @@ details summary {
 
 small.problem {
   color: var(--danger);
+}
+
+.subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.subnav a[aria-current] {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cards {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards > li {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+}
+
+.cards h2,
+.cards h3,
+.cards .heading {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.cards p {
+  margin: 0.35rem 0 0.75rem;
+}
+
+.cards .narrow {
+  margin-top: 1rem;
+}
+
+.publish.still {
+  position: static;
+}
+
+.actions.compact {
+  margin-top: 0.5rem;
+}
+
+.actions.compact button {
+  padding: 0.35rem 0.6rem;
+}
+
+tfoot tr {
+  border-top: 2px solid var(--line);
+}
+
+tfoot td {
+  font-weight: 600;
 }
