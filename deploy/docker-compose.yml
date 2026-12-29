@@ -123,6 +123,10 @@ services:
           s3 --fail-with-body -X PUT "$$url"
           echo "Bucket $$S3_BUCKET created"
         fi
+        # A safety net for what the worker did not clean up. Nothing is ever shown from uploads/.
+        s3 --fail-with-body -X PUT "$$url?lifecycle" -H 'Content-Type: application/xml' --data-binary \
+          '<LifecycleConfiguration><Rule><ID>uploads</ID><Status>Enabled</Status><Filter><Prefix>uploads/</Prefix></Filter><Expiration><Days>2</Days></Expiration></Rule></LifecycleConfiguration>'
+        echo "Leftover uploads expire after 2 days"
     networks: [backend]
 
   # Catches all outgoing mail during development. Nothing is really sent.
@@ -184,6 +188,73 @@ services:
       start_period: 10s
     networks: [backend]
 
+  # Scans uploads for viruses. Needs about 1.5 GB of memory, so it is off by default: add `scan` to
+  # COMPOSE_PROFILES and set CLAMD_URL=tcp://clamav:3310.
+  clamav:
+    image: clamav/clamav:1.4
+    profiles: ['scan']
+    restart: unless-stopped
+    environment:
+      # Videos may be 1 GB, and clamd refuses what is larger than these.
+      CLAMD_CONF_StreamMaxLength: 1100M
+      CLAMD_CONF_MaxScanSize: 1100M
+      CLAMD_CONF_MaxFileSize: 1100M
+      # Otherwise it needs double the memory while it loads new signatures.
+      CLAMD_CONF_ConcurrentDatabaseReload: 'no'
+    volumes:
+      - clamav_data:/var/lib/clamav
+    networks: [backend]
+
+  # Keeps measurements of the services and warns by mail. Off by default: add `monitoring` to
+  # COMPOSE_PROFILES and set ALERT_EMAIL.
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: ['monitoring']
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'
+    ports:
+      - '127.0.0.1:${PROMETHEUS_HOST_PORT:-9090}:9090'
+    volumes:
+      - ./monitoring:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    networks: [backend]
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    profiles: ['monitoring']
+    restart: unless-stopped
+    environment:
+      ALERT_EMAIL: ${ALERT_EMAIL:-}
+      ALERT_SMTP_HOST: ${ALERT_SMTP_HOST:-mailpit:1025}
+      ALERT_SMTP_USER: ${ALERT_SMTP_USER:-}
+      ALERT_SMTP_PASSWORD: ${ALERT_SMTP_PASSWORD:-}
+      ALERT_SMTP_TLS: ${ALERT_SMTP_TLS:-false}
+      MAIL_FROM: ${MAIL_FROM:-DSignOS <no-reply@dsignos.local>}
+    entrypoint: ['sh', '/etc/dsignos/alertmanager.sh']
+    volumes:
+      - ./monitoring:/etc/dsignos:ro
+      - alertmanager_data:/alertmanager
+    networks: [backend]
+
+  # Measures the machine itself. It can read the disks and change nothing.
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    profiles: ['monitoring']
+    restart: unless-stopped
+    command:
+      - '--path.rootfs=/host'
+      - '--collector.disable-defaults'
+      - '--collector.filesystem'
+      - '--collector.meminfo'
+      - '--collector.loadavg'
+      - '--collector.cpu'
+    volumes:
+      - /:/host:ro
+    networks: [backend]
+
   # Gets no secrets: it only talks to the API.
   web:
     build:
@@ -227,6 +298,9 @@ volumes:
   storage_data:
   caddy_data:
   caddy_config:
+  clamav_data:
+  prometheus_data:
+  alertmanager_data:
 
 networks:
   # Not `internal: true`: Docker does not publish ports of containers on an internal network.

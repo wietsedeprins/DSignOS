@@ -10,6 +10,8 @@ RUN pnpm --filter=@dsignos/worker --prod --legacy deploy /out
 
 FROM node:24-alpine
 ENV NODE_ENV=production
+# Security fixes since the base image was made. Nothing here installs packages, so npm can go.
+RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn*
 WORKDIR /app
 # Reads videos. A separate program (GPL), not part of our code.
 RUN apk add --no-cache ffmpeg

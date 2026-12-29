@@ -1,0 +1,13 @@
+# For a server with a name of its own on the internet. Use it together with docker-compose.yml:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.public.yml
+# Only Caddy can be reached from outside. See docs/PILOT.md.
+services:
+  caddy:
+    environment:
+      S3_BUCKET: ${S3_BUCKET:-dsignos-media}
+    ports: !override
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./Caddyfile.public:/etc/caddy/Caddyfile:ro
+    networks: [backend, edge]

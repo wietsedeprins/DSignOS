@@ -19,6 +19,7 @@ import { MediaMaintenance } from './media/media-maintenance.js';
 import { MediaProcessor } from './media/media-processor.js';
 import { MediaWorker } from './media/media-worker.js';
 import { OutageMonitor } from './outages/outage-monitor.js';
+import { PlatformMetrics } from './metrics/platform-metrics.js';
 import { PlaybackRetention } from './playback/playback-retention.js';
 
 /** Hosts background jobs. */
@@ -47,6 +48,7 @@ export class WorkerModule {
         MediaWorker,
         { provide: INVOICE_PROVIDER, useFactory: () => createInvoiceProvider(env) },
         BillingJobs,
+        PlatformMetrics,
         OutageMonitor,
         PlaybackRetention,
       ],

@@ -1,0 +1,10 @@
+# Dashboard, API and media on one address, with a public certificate that Caddy asks for itself.
+{$SITE_ADDRESS} {
+  encode zstd gzip
+  @api path /api/*
+  reverse_proxy @api api:4000
+  # Only the media bucket, and storage itself only answers to signed addresses.
+  @media path /{$S3_BUCKET}/*
+  reverse_proxy @media storage:9000
+  reverse_proxy web:3000
+}

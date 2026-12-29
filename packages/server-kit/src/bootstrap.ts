@@ -5,6 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 import type { InfrastructureEnv } from './env.js';
 import { ErrorEnvelopeFilter } from './error-envelope.filter.js';
+import { logRequests, measureRequests } from './metrics.js';
 import { requestId } from './request-id.js';
 
 const NEST_LEVEL = {
@@ -27,6 +28,7 @@ export function configureHttp(app: INestApplication): void {
   (app as NestExpressApplication).disable('x-powered-by');
   app.use(requestId);
   app.use(securityHeaders);
+  app.use(measureRequests);
   app.useGlobalFilters(new ErrorEnvelopeFilter());
 }
 
@@ -41,6 +43,7 @@ export async function createService(
       logLevels: [NEST_LEVEL[env.LOG_LEVEL]],
     }),
   });
+  app.use(logRequests);
   configureHttp(app);
   app.enableShutdownHooks();
   return app;

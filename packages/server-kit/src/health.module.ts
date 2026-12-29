@@ -3,6 +3,7 @@ import { Controller, type DynamicModule, Get, HttpStatus, Module, Res } from '@n
 import { ApiOkResponse, ApiServiceUnavailableResponse, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { HealthService, SERVICE_NAME } from './health.service.js';
+import { MetricsController } from './metrics.js';
 import { toOpenApiSchema } from './openapi.js';
 import { Public } from './public.js';
 
@@ -37,13 +38,13 @@ export class HealthController {
   }
 }
 
-/** Adds `/health` and `/health/ready`. Needs InfrastructureModule. */
+/** Adds `/health`, `/health/ready` and `/metrics`. Needs InfrastructureModule. */
 @Module({})
 export class HealthModule {
   static forService(name: string): DynamicModule {
     return {
       module: HealthModule,
-      controllers: [HealthController],
+      controllers: [HealthController, MetricsController],
       providers: [{ provide: SERVICE_NAME, useValue: name }, HealthService],
     };
   }

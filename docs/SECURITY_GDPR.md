@@ -41,7 +41,13 @@
 | Manifests | The last 20 per player |
 | Playback events of the customer's own content | 90 days |
 | Playback events of advertisements | 2 years, as proof for the advertiser |
+| Invoices, with the name and address of the customer at that moment | Not removed automatically. Belgian law asks for years of retention: agree the period with the accountant |
+| Request logs (route, status, time, request id; no address or user) | As long as Docker keeps them. Set a limit, see PILOT.md |
+| Prometheus | 30 days |
+| Backups | `BACKUP_KEEP_DAYS`, 30 days. Deleted data is in them until then |
 | Advertisers (name, VAT number, optional email address) | Until the customer deletes them |
+
+Mollie receives the billing details of a customer and is a subprocessor for that. Name it in the DPA.
 
 An advertiser is a company, but its email address can belong to a person. It is optional and DSignOS sends nothing to it. Playback events hold no personal data.
 

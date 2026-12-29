@@ -26,8 +26,8 @@
 ## Go-live gates
 1. 72-hour player soak test.
 2. 7-day pilot at a real venue.
-3. Restore from backup tested.
+3. Restore from backup tested. *Automated in CI since sprint 8; still to do on the real server.*
 4. Offline playback and reconnect tested.
-5. Tenant isolation security suite passed.
+5. Tenant isolation security suite passed. *Automated since sprint 8 (`authorization.int-spec.ts`).*
 6. Ad proof-of-play reconciles against test schedule.
 7. Privacy, contracts, DPA, terms and VAT workflow reviewed.

@@ -1,0 +1,52 @@
+# Each of these needs somebody to look. What to do is in docs/PILOT.md.
+groups:
+  - name: dsignos
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 2m
+        annotations:
+          summary: '{{ $labels.job }} antwoordt niet'
+      - alert: ManyErrors
+        expr: |
+          sum by (job) (rate(http_request_duration_seconds_count{status=~"5.."}[5m]))
+            / sum by (job) (rate(http_request_duration_seconds_count[5m])) > 0.05
+        for: 5m
+        annotations:
+          summary: 'Meer dan 5% van de verzoeken aan {{ $labels.job }} mislukt'
+      - alert: SlowApi
+        expr: |
+          histogram_quantile(0.95, sum by (le) (
+            rate(http_request_duration_seconds_bucket{job="api"}[5m]))) > 1
+        for: 10m
+        annotations:
+          summary: 'De API antwoordt traag: 5% van de verzoeken duurt langer dan 1 seconde'
+      - alert: ManyPlayersOffline
+        expr: |
+          dsignos_players{state="offline"} > 2 and ignoring(state)
+            dsignos_players{state="offline"} / ignoring(state) sum without (state) (dsignos_players) > 0.3
+        for: 15m
+        annotations:
+          summary: '{{ $value }} players zijn offline, meer dan 30% van alle players'
+      - alert: UploadsWait
+        expr: dsignos_media_jobs{state="waiting"} > 20
+        for: 15m
+        annotations:
+          summary: '{{ $value }} uploads wachten al een kwartier op controle'
+      - alert: InvoicesNeedAttention
+        expr: dsignos_invoices_need_attention > 0
+        for: 30m
+        annotations:
+          summary: '{{ $value }} facturen zijn geweigerd of niet afgeleverd'
+      - alert: DiskAlmostFull
+        expr: |
+          node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|ramfs"}
+            / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|ramfs"} < 0.15
+        for: 10m
+        annotations:
+          summary: 'De schijf van de server is bijna vol'
+      - alert: MemoryAlmostFull
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.1
+        for: 15m
+        annotations:
+          summary: 'Het geheugen van de server is bijna vol'
