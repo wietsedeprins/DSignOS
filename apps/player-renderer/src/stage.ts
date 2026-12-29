@@ -192,6 +192,9 @@ export class Stage {
   }
 
   private back(): void {
+    // What was still on its way belonged to the page that closes.
+    this.turn++;
+    this.asked = null;
     if (this.visit && !this.visit.back()) return this.leave();
     this.update();
   }
