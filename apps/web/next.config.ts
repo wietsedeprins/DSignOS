@@ -18,16 +18,16 @@ const config: NextConfig = {
           ]
         : [],
     ),
+  // The Content-Security-Policy differs per request: see src/proxy.ts.
   headers: () =>
     Promise.resolve([
       {
         source: '/:path*',
         headers: [
-          {
-            key: 'Content-Security-Policy',
-            value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
-          },
           { key: 'Referrer-Policy', value: 'same-origin' },
+          // Only over https does a browser listen to this one.
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+          { key: 'Permissions-Policy', value: 'camera=(), geolocation=(), microphone=()' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
         ],
       },

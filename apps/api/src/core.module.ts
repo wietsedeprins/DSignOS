@@ -6,6 +6,7 @@ import { AuditService } from './audit/audit.service.js';
 import { DATABASE } from './database.js';
 import { API_ENV, type ApiEnv } from './env.js';
 import { AuthService } from './identity/auth.service.js';
+import { MfaService } from './identity/mfa.service.js';
 import { PasswordLinks } from './identity/password-links.js';
 import { RateLimiter } from './identity/rate-limiter.js';
 import { SessionsService } from './identity/sessions.service.js';
@@ -28,6 +29,7 @@ export class CoreModule {
       RateLimiter,
       PasswordLinks,
       SessionsService,
+      MfaService,
       AuthService,
     ];
     return { module: CoreModule, providers: shared, exports: shared };

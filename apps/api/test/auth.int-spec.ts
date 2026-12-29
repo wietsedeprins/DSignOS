@@ -25,6 +25,10 @@ describe('login', () => {
       .post('/auth/login', { email: user.email.toUpperCase(), password: PASSWORD })
       .expect(204);
 
+    expect(response.headers).toMatchObject({
+      'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+      'x-content-type-options': 'nosniff',
+    });
     const cookies = response.headers['set-cookie'] as unknown as string[];
     expect(cookies).toHaveLength(2);
     for (const cookie of cookies) expect(cookie).toMatch(/HttpOnly; SameSite=Strict/);
@@ -42,6 +46,7 @@ describe('login', () => {
     const body = await bodyOf(client.get('/auth/me').expect(200));
     expect(body).toEqual({
       user: { id: user.id, email: user.email, displayName: 'Test', platformRole: 'user' },
+      mfa: { enabled: false, verified: false, required: false },
       tenants: [],
     });
     expect(await actionsOf(user.id)).toEqual(['auth.login']);

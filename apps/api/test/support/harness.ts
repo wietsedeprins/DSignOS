@@ -129,9 +129,21 @@ export class Harness {
     return Object.assign(client, { account });
   }
 
+  /** Staff that have passed the second step. */
   async staff(role: PlatformRole): Promise<Client & { account: Account }> {
     const account = await this.createUser(role);
-    return Object.assign(await this.login(account), { account });
+    const client = await this.login(account);
+    await this.passSecondStep(account.id);
+    return Object.assign(client, { account });
+  }
+
+  /** As if everybody who is logged in to this account had used an authenticator app. */
+  async passSecondStep(userId: string): Promise<void> {
+    await this.db.user.update({
+      where: { id: userId },
+      data: { mfaSecret: 'not used', mfaEnabledAt: new Date() },
+    });
+    await this.db.session.updateMany({ where: { userId }, data: { mfaVerified: true } });
   }
 
   /** Media as the worker leaves it, but without files in storage. */

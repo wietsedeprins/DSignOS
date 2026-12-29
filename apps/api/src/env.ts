@@ -8,6 +8,8 @@ export const apiEnvSchema = infrastructureEnvSchema
     TRUSTED_PROXIES: z.coerce.number().int().min(0).max(5).default(0),
     /** Random. Changing it means that every player must be paired again. */
     MANIFEST_SIGNING_SECRET: z.string().min(32),
+    /** Random. Encrypts the keys of authenticator apps; without it, everybody must set theirs up again. */
+    MFA_SECRET_KEY: z.string().min(32),
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.WEB_ORIGIN.startsWith('https://'), {
     path: ['WEB_ORIGIN'],

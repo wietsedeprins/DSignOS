@@ -15,6 +15,7 @@ import {
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { DATABASE } from '../database.js';
+import { MfaRequiredException, MfaService } from './mfa.service.js';
 import { PasswordLinks } from './password-links.js';
 import { type Limit, RateLimiter } from './rate-limiter.js';
 import { type AuthenticatedUser, type IssuedTokens, SessionsService } from './sessions.service.js';
@@ -38,11 +39,12 @@ export class AuthService {
     @Inject(DATABASE) private readonly db: PrismaClient,
     private readonly sessions: SessionsService,
     private readonly links: PasswordLinks,
+    private readonly mfa: MfaService,
     private readonly limiter: RateLimiter,
     private readonly audit: AuditService,
   ) {}
 
-  async login({ email, password }: LoginRequest, ip: string): Promise<IssuedTokens> {
+  async login({ email, password, code }: LoginRequest, ip: string): Promise<IssuedTokens> {
     const pair = `${email} ${ip}`;
     await this.limiter.consume(LOGIN_PER_IP, ip);
     await this.limiter.consume(LOGIN_PER_PAIR, pair);
@@ -61,9 +63,17 @@ export class AuthService {
       throw new UnauthorizedException('Email address or password is incorrect.');
     }
 
+    if (user.mfaEnabledAt) {
+      // The limits above also count this answer, so it helps nobody to guess passwords faster.
+      if (code === undefined) throw new MfaRequiredException();
+      if (!(await this.mfa.verify(user.id, code))) {
+        throw new UnauthorizedException('The code is incorrect.');
+      }
+    }
+
     await this.limiter.reset(LOGIN_PER_PAIR, pair);
     return this.db.$transaction(async (tx) => {
-      const tokens = await this.sessions.start(tx, user.id);
+      const tokens = await this.sessions.start(tx, user.id, user.mfaEnabledAt !== null);
       await this.audit.record(
         tx,
         { userId: user.id, tenantId: null },
@@ -134,6 +144,11 @@ export class AuthService {
     const { id, email, displayName, platformRole } = user;
     return {
       user: { id, email, displayName, platformRole },
+      mfa: {
+        enabled: user.mfaEnabled,
+        verified: user.mfaVerified,
+        required: platformRole !== 'user',
+      },
       tenants: memberships.map(({ tenant, role }) => ({
         ...tenant,
         role: role as TenantRole,

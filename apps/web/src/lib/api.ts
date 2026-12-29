@@ -4,6 +4,7 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly code = '',
   ) {
     super(message);
   }
@@ -46,6 +47,7 @@ async function request(
     throw new ApiError(
       response.status,
       envelope.success ? envelope.data.error.message : `HTTP ${response.status}`,
+      envelope.data?.error.code,
     );
   }
   return response;

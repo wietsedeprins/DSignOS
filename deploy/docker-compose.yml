@@ -144,6 +144,7 @@ services:
     environment:
       <<: *app-env
       MANIFEST_SIGNING_SECRET: ${MANIFEST_SIGNING_SECRET:?Run pnpm env:init first}
+      MFA_SECRET_KEY: ${MFA_SECRET_KEY:?Run pnpm env:init first}
       TRUSTED_PROXIES: 1
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -191,6 +192,8 @@ services:
     restart: unless-stopped
     environment:
       API_INTERNAL_URL: http://api:4000
+      # Browsers may load media from here, and from nowhere else.
+      MEDIA_ORIGIN: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}
     depends_on:
       api: { condition: service_healthy }
     healthcheck:

@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
+import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 import './globals.css';
 
 export const metadata: Metadata = { title: 'DSignOS' };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // A page that was rendered beforehand cannot hold the nonce of its Content-Security-Policy.
+  await connection();
   return (
     <html lang="nl-BE">
       <body>{children}</body>

@@ -10,6 +10,17 @@ import {
 import type { Request, Response } from 'express';
 import { REQUEST_ID_HEADER } from './request-id.js';
 
+/** For the few errors that a client must tell apart from others with the same status. */
+export class CodedException extends HttpException {
+  constructor(
+    readonly code: string,
+    message: string,
+    status: HttpStatus,
+  ) {
+    super(message, status);
+  }
+}
+
 /** Turns every error into the standard envelope. Unexpected errors are logged, not exposed. */
 @Catch()
 export class ErrorEnvelopeFilter implements ExceptionFilter {
@@ -30,7 +41,8 @@ export class ErrorEnvelopeFilter implements ExceptionFilter {
 
     const body: ErrorEnvelope = {
       error: {
-        code: HttpStatus[status] ?? 'ERROR',
+        code:
+          exception instanceof CodedException ? exception.code : (HttpStatus[status] ?? 'ERROR'),
         message:
           expected && exception instanceof Error ? exception.message : 'Something went wrong.',
         requestId,

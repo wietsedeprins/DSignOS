@@ -112,7 +112,10 @@ describe('support mode', () => {
     const inside = admin.inTenant(tenantId);
     const id = await support(admin, tenantId);
 
+    // Another login of the same person, who then has to use the app there too.
+    await harness.db.user.update({ where: { id: admin.account.id }, data: { mfaEnabledAt: null } });
     const elsewhere = (await harness.login(admin.account)).inTenant(tenantId);
+    await harness.passSecondStep(admin.account.id);
     await elsewhere.get('/locations').expect(403);
     await elsewhere.delete(`/platform/support-sessions/${id}`).expect(404);
 
