@@ -3,6 +3,7 @@ import { MAX_EVENT_BATCH, type PlaybackEvent, type Telemetry } from '@dsignos/co
 import { type Api, ApiError, type Reply } from './api.js';
 import type { Clock } from './clock.js';
 import type { Commands } from './commands.js';
+import type { Feeds } from './feeds.js';
 import { log, reasonOf } from './log.js';
 import type { Identity, Store } from './store.js';
 import type { Sync } from './sync.js';
@@ -29,6 +30,7 @@ export class Cloud extends EventEmitter<{ change: [] }> {
     private readonly api: Api,
     private readonly clock: Clock,
     private readonly sync: Sync,
+    private readonly feeds: Feeds,
     private readonly commands: Commands,
     private readonly measure: () => Promise<Telemetry>,
   ) {
@@ -79,6 +81,7 @@ export class Cloud extends EventEmitter<{ change: [] }> {
     const steps = [
       () => this.commands.handle(credential, reply.commands),
       () => this.sync.poll(identity),
+      () => this.feeds.poll(identity, this.sync.program),
       () => this.sendEvents(credential),
       () => (reply.rotateCredential ? this.rotate(credential) : undefined),
     ];

@@ -25,6 +25,8 @@ export interface StoredManifest extends SignedManifest {
   manifestKey: string;
 }
 
+export type StoredFeeds = Omit<StoredManifest, 'version'>;
+
 export interface HandledCommand {
   id: string;
   type: string;
@@ -70,6 +72,13 @@ const UPDATES = [
      PRIMARY KEY (booking_id, day)
    ) STRICT;
    PRAGMA user_version = 2;`,
+  `CREATE TABLE app_feeds (
+     id INTEGER PRIMARY KEY CHECK (id = 1),
+     payload TEXT NOT NULL,
+     signature TEXT NOT NULL,
+     manifest_key TEXT NOT NULL
+   ) STRICT;
+   PRAGMA user_version = 3;`,
 ];
 
 type Setting =
@@ -173,7 +182,7 @@ export class Store {
     if (this.playerId === playerId) return false;
     this.transaction(() => {
       this.db.exec('DELETE FROM manifests; DELETE FROM events; DELETE FROM commands;');
-      this.db.exec('DELETE FROM ad_totals; DELETE FROM ad_days;');
+      this.db.exec('DELETE FROM ad_totals; DELETE FROM ad_days; DELETE FROM app_feeds;');
       this.unset('active_version', 'volume');
       this.set('player_id', playerId);
     });
@@ -228,6 +237,20 @@ export class Store {
 
   removeManifest(version: number): void {
     this.db.prepare('DELETE FROM manifests WHERE version = ?').run(version);
+  }
+
+  /** The last data for apps, still signed. */
+  get feeds(): StoredFeeds | null {
+    const row = this.db
+      .prepare('SELECT payload, signature, manifest_key AS manifestKey FROM app_feeds')
+      .get();
+    return (row as unknown as StoredFeeds | undefined) ?? null;
+  }
+
+  saveFeeds({ payload, signature, manifestKey }: StoredFeeds): void {
+    this.db
+      .prepare('INSERT OR REPLACE INTO app_feeds VALUES (1, ?, ?, ?)')
+      .run(payload, signature, manifestKey);
   }
 
   /** Since when nothing needs this file. Starts counting at the first question. */

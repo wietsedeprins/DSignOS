@@ -83,13 +83,64 @@ describe('program', () => {
     const layout = program.at(Date.parse('2026-01-10T11:00:00Z'))?.content;
     expect(layout?.canvas).toEqual({ width: 1920, height: 1080, background: '#112233' });
     expect(layout?.zones.map(({ muted }) => muted)).toEqual([true, true, true]);
-    expect(layout?.zones.map(({ content }) => content)).toMatchObject([
-      { items: [{ kind: 'video', durationMs: null }] },
-      { items: [{ kind: 'video', durationMs: 5_000 }] },
-      { type: 'clock' },
+    expect(layout?.zones.map(({ items }) => items)).toMatchObject([
+      [{ kind: 'video', durationMs: null }],
+      [{ kind: 'video', durationMs: 5_000 }],
+      // Published before clocks had settings.
+      [{ kind: 'app', app: { type: 'clock', settings: { show: 'time' } } }],
     ]);
     const playlist = program.at(Date.parse('2026-01-06T11:00:00Z'))?.content;
     expect(playlist).toMatchObject({ canvas: null, zones: [{ muted: false }] });
+  });
+
+  it('puts apps in their place, between advertisements too, and skips one it does not know', () => {
+    const [clock, unknown] = [randomUUID(), randomUUID()];
+    const settings = {
+      ...{ language: 'nl', color: '#ffffff', accent: '#ffffff', background: null },
+      ...{ face: 'digital', show: 'time', seconds: false, timezone: null, title: '' },
+    };
+    const [slot, item] = [{ placementId: randomUUID() }, { ...media('a'), durationMs: 5_000 }];
+    const program = new Program({
+      ...manifest,
+      apps: {
+        [clock]: { type: 'clock', settings: { ...settings, later: true } },
+        [unknown]: { type: 'hologram', settings: {} },
+      },
+      playlists: {
+        [playlistId]: {
+          schemaVersion: 1,
+          items: [item, item],
+          // In the complete list: app, image, ad, unknown app, image, app.
+          adSlots: [{ ...slot, before: 1 }],
+          apps: [
+            { at: 0, appId: clock, durationMs: 7_000 },
+            { at: 3, appId: unknown, durationMs: 7_000 },
+            { at: 5, appId: clock, durationMs: 8_000 },
+          ],
+        },
+      },
+      layouts: {
+        [layoutId]: {
+          ...{ schemaVersion: 1, width: 1920, height: 1080, background: '#112233' },
+          zones: [{ ...zone, content: { type: 'media', media: media('b') } }],
+          appZones: [
+            { at: 0, ...zone, x: 5, appId: clock },
+            { at: 2, ...zone, x: 6, appId: unknown },
+          ],
+        },
+      },
+    });
+    const at = (time: string) => program.at(Date.parse(time))?.content.zones ?? [];
+    const [full] = at('2026-01-06T11:00:00Z');
+    expect(full?.items.map(({ kind }) => kind)).toEqual(['app', 'video', 'ad', 'video', 'app']);
+    expect(full?.items[0]).toMatchObject({ appId: clock, durationMs: 7_000, app: { settings } });
+    const zones = at('2026-01-10T11:00:00Z');
+    expect(zones.map(({ items }) => items.map(({ kind }) => kind))).toEqual([
+      ['app'],
+      ['video'],
+      [],
+    ]);
+    expect(zones[0]).toMatchObject({ x: 5, muted: true });
   });
 
   it('refuses a manifest that refers to something it does not hold', () => {

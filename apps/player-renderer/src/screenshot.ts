@@ -2,6 +2,7 @@ const LONGEST_SIDE = 1280;
 const QUALITY = 0.8;
 
 type Box = { x: number; y: number; width: number; height: number };
+type Measure = (what: Element | Range) => Box;
 
 /**
  * Draws what this page shows onto a picture. The page does it itself, so it works the same on every
@@ -20,23 +21,20 @@ export async function takeScreenshot(screen: HTMLElement, rotation: number): Pro
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.scale(scale, scale);
 
-  const boxOf = (element: Element): Box => uprightBox(element, rotation, size);
+  const boxOf: Measure = (what) => uprightBox(what.getBoundingClientRect(), rotation, size);
   for (const scene of screen.querySelectorAll<HTMLElement>('.canvas')) {
     if (scene.style.visibility === 'hidden') continue;
     within(context, boxOf(scene), () => {
       fill(context, scene, boxOf(scene));
       for (const zone of scene.querySelectorAll('.zone')) {
         within(context, boxOf(zone), () => {
-          for (const element of zone.children) drawContent(context, element, boxOf(element));
+          for (const element of zone.children) drawContent(context, element, boxOf);
         });
       }
     });
   }
   for (const message of screen.querySelectorAll<HTMLElement>('#notice, #pairing')) {
-    if (message.hidden) continue;
-    fill(context, message, boxOf(message));
-    const lines = message.children.length > 0 ? [...message.children] : [message];
-    for (const line of lines) drawText(context, line, boxOf(line));
+    if (!message.hidden) drawElement(context, message, boxOf);
   }
   return new Promise((resolve, reject) => {
     canvas.toBlob(
@@ -47,13 +45,12 @@ export async function takeScreenshot(screen: HTMLElement, rotation: number): Pro
   });
 }
 
-/** Where an element is on the screen as people see it. The browser answers after the rotation. */
+/** Where something is on the screen as people see it. The browser answers after the rotation. */
 function uprightBox(
-  element: Element,
+  rect: DOMRect,
   rotation: number,
   screen: { width: number; height: number },
 ): Box {
-  const rect = element.getBoundingClientRect();
   const sideways = rotation % 180 !== 0;
   const [width, height] = sideways ? [rect.height, rect.width] : [rect.width, rect.height];
   const dx = rect.x + rect.width / 2 - innerWidth / 2;
@@ -82,14 +79,51 @@ function fill(context: CanvasRenderingContext2D, element: Element, box: Box): vo
   context.fillRect(box.x, box.y, box.width, box.height);
 }
 
-function drawContent(context: CanvasRenderingContext2D, element: Element, box: Box): void {
+function drawContent(context: CanvasRenderingContext2D, element: Element, boxOf: Measure): void {
   if (element.classList.contains('waiting')) return;
   if (element instanceof HTMLImageElement) {
-    drawMedia(context, element, element.naturalWidth, element.naturalHeight, box);
+    drawMedia(context, element, element.naturalWidth, element.naturalHeight, boxOf(element));
   } else if (element instanceof HTMLVideoElement) {
-    drawMedia(context, element, element.videoWidth, element.videoHeight, box);
+    drawMedia(context, element, element.videoWidth, element.videoHeight, boxOf(element));
   } else {
-    drawText(context, element, box);
+    drawElement(context, element, boxOf);
+  }
+}
+
+/** Backgrounds, words and drawings. Our own pages use nothing else. */
+function drawElement(context: CanvasRenderingContext2D, element: Element, boxOf: Measure): void {
+  const style = getComputedStyle(element);
+  context.save();
+  context.globalAlpha *= Number(style.opacity);
+  if (element instanceof SVGSVGElement) {
+    drawShapes(context, element, boxOf(element));
+  } else {
+    fill(context, element, boxOf(element));
+    for (const child of element.childNodes) {
+      if (child instanceof Text) drawText(context, child, style, boxOf);
+      else if (child instanceof Element) drawElement(context, child, boxOf);
+    }
+  }
+  context.restore();
+}
+
+function drawShapes(context: CanvasRenderingContext2D, svg: SVGSVGElement, box: Box): void {
+  const { width, height } = svg.viewBox.baseVal;
+  context.translate(box.x, box.y);
+  context.scale(box.width / width, box.height / height);
+  context.lineCap = 'round';
+  for (const element of svg.querySelectorAll('path')) {
+    const path = new Path2D(element.getAttribute('d') ?? '');
+    const { fill, stroke, strokeWidth } = getComputedStyle(element);
+    if (fill !== 'none') {
+      context.fillStyle = fill;
+      context.fill(path);
+    }
+    if (stroke !== 'none') {
+      context.strokeStyle = stroke;
+      context.lineWidth = parseFloat(strokeWidth);
+      context.stroke(path);
+    }
   }
 }
 
@@ -109,21 +143,27 @@ function drawMedia(
   context.drawImage(element, x, y, width, height);
 }
 
-function drawText(context: CanvasRenderingContext2D, element: Element, box: Box): void {
-  const { fontWeight, fontSize, fontFamily, color } = getComputedStyle(element);
+/** Word by word, where the browser has put them. */
+function drawText(
+  context: CanvasRenderingContext2D,
+  text: Text,
+  { fontWeight, fontSize, fontFamily, color }: CSSStyleDeclaration,
+  boxOf: Measure,
+): void {
   context.font = `${fontWeight} ${fontSize} ${fontFamily}`;
   context.fillStyle = color;
-  context.textAlign = 'center';
   context.textBaseline = 'middle';
-  const lines: string[] = [];
-  for (const word of (element.textContent ?? '').split(' ')) {
-    const longer = `${lines.at(-1) ?? ''} ${word}`.trim();
-    if (lines.length > 0 && context.measureText(longer).width <= box.width) {
-      lines[lines.length - 1] = longer;
-    } else lines.push(word);
-  }
-  const lineHeight = box.height / lines.length;
-  lines.forEach((line, i) => {
-    context.fillText(line, box.x + box.width / 2, box.y + lineHeight * (i + 0.5));
-  });
+  const range = document.createRange();
+  const draw = (start: number, end: number) => {
+    range.setStart(text, start);
+    range.setEnd(text, end);
+    if (range.getClientRects().length > 1 && end - start > 1) {
+      // A long word that is broken over two lines.
+      for (let at = start; at < end; at++) draw(at, at + 1);
+      return;
+    }
+    const box = boxOf(range);
+    context.fillText(text.data.slice(start, end), box.x, box.y + box.height / 2, box.width + 1);
+  };
+  for (const { index, 0: word } of text.data.matchAll(/\S+/g)) draw(index, index + word.length);
 }

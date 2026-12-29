@@ -128,9 +128,10 @@ describe('manifest', () => {
     expect(device.version).toBe(1);
     expect(device.cloud.pairing).toBeNull();
     const now = device.sync.program?.at(Date.now());
-    expect(now?.content.zones[0]?.content).toMatchObject({
-      items: [{ url: `/media/${a.sha256}` }, { url: `/media/${b.sha256}` }],
-    });
+    expect(now?.content.zones[0]?.items).toMatchObject([
+      { url: `/media/${a.sha256}` },
+      { url: `/media/${b.sha256}` },
+    ]);
   });
 
   it('stays the old one while a download is incomplete, and then continues that download', async () => {

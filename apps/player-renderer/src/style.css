@@ -50,7 +50,7 @@ body {
   container-type: size;
 }
 
-.zone > :is(img, video) {
+.zone > :is(img, video, .app-item) {
   position: absolute;
   width: 100%;
   height: 100%;
@@ -58,14 +58,6 @@ body {
 
 .zone > .waiting {
   opacity: 0;
-}
-
-.clock {
-  display: grid;
-  place-items: center;
-  height: 100%;
-  font-size: min(60cqh, 28cqw);
-  font-variant-numeric: tabular-nums;
 }
 
 #notice {

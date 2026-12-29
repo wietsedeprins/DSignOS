@@ -1,14 +1,15 @@
-import type { PlaybackEvent } from '@dsignos/contracts';
+import { type AppMoment, describeApp } from '@dsignos/app-views';
+import type { AppData, PlaybackEvent } from '@dsignos/contracts';
 import type {
   AdOffer,
   AdRequest,
-  ScreenAdSlot,
+  ScreenAppItem,
   ScreenContent,
   ScreenItem,
   ScreenState,
   ScreenZone,
 } from '@dsignos/player-protocol';
-import { type Medium, prepare, sleep } from './media';
+import { type Medium, prepare, prepareApp, sleep } from './media';
 
 /** New content takes over when it is ready, but does not wait longer than this. */
 const PREPARE_LIMIT = 5_000;
@@ -20,6 +21,8 @@ export interface StageHost {
   /** The time according to the server. */
   now: () => number;
   timezone: () => string;
+  /** What the server fetched for this app. */
+  appData: (appId: string) => AppData | null;
   /** An advertisement brings its own `eventId`. */
   report: (
     event: Omit<PlaybackEvent, 'eventId' | 'manifestVersion'> & { eventId?: string },
@@ -33,7 +36,7 @@ export interface StageHost {
 /** Something that has its turn, loading or loaded. */
 interface Loaded {
   index: number;
-  item: ScreenItem;
+  item: ScreenItem | ScreenAppItem;
   medium: Medium;
   offer: AdOffer | null;
 }
@@ -156,36 +159,13 @@ class ZonePlayer {
 
   /** Resolves when there is something to see. */
   start(): Promise<void> {
-    const { content } = this.zone;
-    if (content.type === 'clock') {
-      this.runClock();
-      return Promise.resolve();
-    }
-    return new Promise((resolve) => void this.runItems(content.items, resolve));
+    return new Promise((resolve) => void this.runItems(this.zone.items, resolve));
   }
 
-  private runClock(): void {
-    const clock = document.createElement('time');
-    clock.className = 'clock';
-    this.box.append(clock);
-    this.isPlaying = true;
-    const update = () => {
-      const now = this.host.now();
-      const timeZone = this.host.timezone();
-      const text = new Date(now).toLocaleTimeString('nl-BE', { timeStyle: 'short', timeZone });
-      if (clock.textContent !== text) clock.textContent = text;
-    };
-    update();
-    const timer = setInterval(update, 1_000);
-    this.stop.addEventListener('abort', () => clearInterval(timer));
-  }
-
-  private async runItems(
-    items: (ScreenItem | ScreenAdSlot)[],
-    onVisible: () => void,
-  ): Promise<void> {
+  private async runItems(items: ScreenZone['items'], onVisible: () => void): Promise<void> {
     const { stop } = this;
     let visible: Medium | null = null;
+    let shown: Loaded['item'] | null = null;
     let next = this.load(items, 0);
     let failures = 0;
     while (!stop.aborted) {
@@ -196,6 +176,13 @@ class ZonePlayer {
         loaded = await this.load(items, loaded.index);
       }
       if (!loaded) {
+        // An app that has nothing to say any more must not stay. The other zones need not wait.
+        if (shown?.kind === 'app') {
+          visible?.dispose();
+          visible = shown = null;
+        }
+        this.isPlaying = visible !== null;
+        onVisible();
         await sleep(RETRY_AFTER, stop);
         next = this.load(items, 0);
         continue;
@@ -223,17 +210,19 @@ class ZonePlayer {
       medium.element.classList.remove('waiting');
       visible?.dispose();
       visible = medium;
+      shown = loaded.item;
       this.isPlaying = true;
       onVisible();
 
-      const stays = items.length === 1 && loaded.item.kind === 'image';
+      const stays = items.length === 1 && loaded.item.kind !== 'video';
       if (!stays) next = this.load(items, index + 1);
       do {
         startedAt = this.host.now();
         const problem = await medium.play(stop);
         const result = problem ? 'error' : stop.aborted ? 'interrupted' : 'completed';
         this.report(loaded, startedAt, result, problem);
-      } while (stays && !stop.aborted);
+      } while (stays && !stop.aborted && this.hasContent(loaded.item));
+      if (stays) next = this.load(items, 0);
     }
     this.isPlaying = false;
     void next.then((loaded) => loaded?.medium.dispose());
@@ -241,7 +230,7 @@ class ZonePlayer {
   }
 
   /** Starts loading the first item from `from` on that has something to show. Null without any. */
-  private async load(items: (ScreenItem | ScreenAdSlot)[], from: number): Promise<Loaded | null> {
+  private async load(items: ScreenZone['items'], from: number): Promise<Loaded | null> {
     for (let index = from; index < from + items.length; index++) {
       const slot = items[index % items.length];
       if (!slot) return null;
@@ -251,8 +240,11 @@ class ZonePlayer {
           : null;
       if (this.stop.aborted) return null;
       const item = slot.kind === 'ad' ? offer?.item : slot;
-      if (!item) continue;
-      const medium = prepare(item, this.zone.fit, this.zone.muted);
+      if (!item || !this.hasContent(item)) continue;
+      const medium =
+        item.kind === 'app'
+          ? prepareApp(item, () => this.momentOf(item))
+          : prepare(item, this.zone.fit, this.zone.muted);
       medium.element.classList.add('waiting');
       this.box.append(medium.element);
       return { index, item, medium, offer };
@@ -260,12 +252,28 @@ class ZonePlayer {
     return null;
   }
 
+  private momentOf({ appId }: ScreenAppItem): AppMoment {
+    return {
+      now: this.host.now(),
+      timezone: this.host.timezone(),
+      data: this.host.appData(appId),
+    };
+  }
+
+  /** The weather can be too old, and a countdown can be over. */
+  private hasContent(item: ScreenItem | ScreenAppItem): boolean {
+    return item.kind !== 'app' || describeApp(item.app, this.momentOf(item)) !== null;
+  }
+
+  /** Only files are in the playback log. An app shows something else every time. */
   private report(
-    { item: { mediaId }, offer }: Loaded,
+    { item, offer }: Loaded,
     startedAt: number,
     result: PlaybackEvent['result'],
     errorCode: string | null,
   ): void {
+    if (item.kind === 'app') return;
+    const { mediaId } = item;
     this.host.report({
       ...{ contentType: this.content.type, contentId: this.content.id, mediaId },
       startedAt: new Date(startedAt).toISOString(),

@@ -1,4 +1,5 @@
-import type { ScreenItem } from '@dsignos/player-protocol';
+import { type AppMoment, mountApp } from '@dsignos/app-views';
+import type { ScreenAppItem, ScreenItem } from '@dsignos/player-protocol';
 
 const LOAD_LIMIT = 20_000;
 const STALLED_AFTER = 15_000;
@@ -8,7 +9,7 @@ const WHOLE_VIDEO_MARGIN = 250;
 /** Null when it went well. */
 export type Problem = 'load' | 'load_timeout' | 'autoplay' | 'decode' | 'stalled' | null;
 
-/** One picture or video on the screen, loaded ahead of its turn. */
+/** One picture, video or app on the screen, loaded ahead of its turn. */
 export interface Medium {
   element: HTMLElement;
   /** Settles when it can be shown. Never rejects. */
@@ -62,6 +63,25 @@ const atMost = (work: Promise<Problem>, ms: number): Promise<Problem> =>
 
 export function prepare(item: ScreenItem, fit: string, muted: boolean): Medium {
   return item.kind === 'image' ? prepareImage(item, fit) : prepareVideo(item, fit, muted);
+}
+
+/** Drawn by the page itself, so there is nothing to wait for. */
+export function prepareApp({ app, durationMs }: ScreenAppItem, moment: () => AppMoment): Medium {
+  const element = document.createElement('div');
+  element.className = 'app-item';
+  const unmount = mountApp(element, app, { moment });
+  return {
+    element,
+    ready: Promise.resolve(null),
+    play: async (stop) => {
+      await sleep(durationMs, stop);
+      return null;
+    },
+    dispose: () => {
+      unmount();
+      element.remove();
+    },
+  };
 }
 
 function prepareImage({ url, durationMs }: ScreenItem, fit: string): Medium {

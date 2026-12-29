@@ -118,8 +118,8 @@ describe('a place for advertisements', () => {
             zones: [{ ...zone, content: { type: 'playlist', playlistId } }],
           },
         },
-      }).at(MONDAY)?.content.zones[0]?.content;
-      return playing?.type === 'items' ? playing.items.map(({ kind }) => kind) : [];
+      }).at(MONDAY);
+      return playing?.content.zones[0]?.items.map(({ kind }) => kind);
     };
     for (const type of ['playlist', 'layout'] as const) {
       expect(kinds('fallback', type)).toEqual(['image', 'ad', 'image', 'ad']);
@@ -252,7 +252,9 @@ it('keeps everything when the software of an earlier version is replaced', () =>
   store.savePending({ credential: 'secret', manifestKey: 'key' });
   store.close();
   const db = new DatabaseSync(path.join(directory, 'state/player.db'));
-  db.exec('DROP TABLE ad_totals; DROP TABLE ad_days; PRAGMA user_version = 1;');
+  db.exec(
+    'DROP TABLE ad_totals; DROP TABLE ad_days; DROP TABLE app_feeds; PRAGMA user_version = 1;',
+  );
   db.close();
   store = new Store(directory);
   expect(store.pending).toEqual({ credential: 'secret', manifestKey: 'key' });

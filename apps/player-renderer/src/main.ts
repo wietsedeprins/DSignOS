@@ -1,5 +1,6 @@
 import type { PlaybackEvent } from '@dsignos/contracts';
 import type { AdOffer, AdRequest, Pulse, ScreenState } from '@dsignos/player-protocol';
+import '@dsignos/app-views/style.css';
 import { countFrames, setVolume } from './media';
 import { takeScreenshot } from './screenshot';
 import { Stage } from './stage';
@@ -69,6 +70,7 @@ async function sendEvents(): Promise<void> {
 const stage = new Stage(byId('stage'), {
   now,
   timezone: () => state?.timezone ?? 'Europe/Brussels',
+  appData: (appId) => state?.appData[appId] ?? null,
   report: (event) => {
     waiting.push({ eventId: crypto.randomUUID(), ...event, manifestVersion: lastVersion });
     if (waiting.length > MAX_WAITING) waiting.shift();
