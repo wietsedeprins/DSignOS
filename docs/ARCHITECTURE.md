@@ -81,18 +81,21 @@ The schema is in `packages/player-protocol/src/manifest.ts`, the reasons in ADR-
     {"id": "uuid", "level": "schedule", "priority": 0, "createdAt": "...", "rule": {}, "content": {"type": "playlist", "id": "uuid"}}
   ],
   "playlists": {"uuid": {"items": []}},
-  "layouts": {}
+  "layouts": {},
+  "ads": []
 }
 ```
-It travels as text with an Ed25519 signature over exactly that text, and separately a short-lived signed address per file. The player never trusts a manifest merely because it arrived over HTTPS.
+It travels as text with an Ed25519 signature over exactly that text, and separately a short-lived signed address per file. `ads` holds the bookings for the places (`adSlots`) in the playlists, and is left out when there are none (ADR-044). The player never trusts a manifest merely because it arrived over HTTPS.
 
 ## 8. Scheduling precedence
 1. Emergency takeover (authorized tenant/platform role).
-2. Active booked campaign / reserved ad slot according to policy.
-3. Active scheduled layout or playlist.
-4. Default content of the screen, then of its group.
-5. Tenant fallback content.
-Tie-break by explicit priority, then the newest, then the id. Schedules store UTC timestamps and their own IANA timezone (ADR-028). `@dsignos/scheduling` implements this order for the API, the dashboard and the player (ADR-027); step 2 follows in sprint 7.
+2. Active scheduled layout or playlist.
+3. Default content of the screen, then of its group.
+4. Tenant fallback content.
+
+Booked campaigns are not a level: they play in the places that a playlist has for them (ADR-043).
+
+Tie-break by explicit priority, then the newest, then the id. Schedules store UTC timestamps and their own IANA timezone (ADR-028). `@dsignos/scheduling` implements this order for the API, the dashboard and the player (ADR-027).
 
 ## 9. Suggested API endpoints
 - POST `/api/v1/auth/login`
@@ -118,9 +121,11 @@ Tie-break by explicit priority, then the newest, then the id. Schedules store UT
 - GET `/api/v1/schedules/calendar`
 - GET `/api/v1/players/:id/program` (what plays when)
 - GET/PUT `/api/v1/default-content`
-- CRUD `/api/v1/advertisers`
-- CRUD `/api/v1/ad-campaigns`
-- GET `/api/v1/reports/proof-of-play`
+- CRUD `/api/v1/ad-placements`
+- CRUD `/api/v1/advertisers`, with PUT `/api/v1/advertisers/:id/status`
+- CRUD `/api/v1/ad-campaigns`, with POST `/api/v1/ad-campaigns/:id/steps` (submit, approve, reject, pause, resume)
+- `/api/v1/ad-campaigns/:id/creatives` and `/api/v1/ad-campaigns/:id/bookings`
+- GET `/api/v1/reports/proof-of-play`, and `/api/v1/reports/proof-of-play/export` for CSV
 
 ## 10. MVP non-goals
 - AI audience analytics or facial recognition.

@@ -59,6 +59,16 @@ The schemas are in `packages/contracts/src/players.ts`. The agent implements it 
 ## Playback events
 One event per item that was on the screen: event id, manifest version, playlist or layout, media, start, end, outcome (`completed`, `interrupted` or `failed`) and an error code. The queue keeps the newest 300,000 events, which is over a month of ten-second images. The event says what the browser played. It does not say whether the television was on.
 
+An advertisement adds `ad`: the booking, the campaign and the creative.
+
+## Advertisements
+The manifest has the bookings for this player, and a playlist has places for them. While one item plays, the page asks the agent (`POST /api/ad`) what comes in the next place. The agent answers with one play of one booking, or with nothing, and then the page skips the place. The code is in `apps/player-agent/src/ads.ts`, the reasons are in ADR-044.
+
+- A booking plays only within its days and hours, and only when it can also end within them.
+- Per day, the limit counts by the calendar of the booking. In total, the player has a share that it spreads evenly over the booked hours.
+- Only a completed play counts. The counters are on disk, so they survive a power cut. A replaced device starts with what the server knows.
+- Just before it appears, the page checks that the offer still belongs to the current manifest and that there is time enough.
+
 ## Hardware tests
 **None of these has been done yet: there was no Raspberry Pi during sprints 5 and 6.** Software tests cover the protocol, downloads, damaged files, restarts and loss of the connection. The installer and the services ran on Ubuntu with systemd, on x64 and with a virtual screen. Raspberry Pi OS, the real display, sound and hardware decoding are untested.
 
@@ -108,11 +118,13 @@ Pass: `NRestarts` only goes up through what you did, memory after the first hour
 - `pkill -STOP chromium`: the picture must be back within about two minutes.
 - Start without network, and with a clock that is wrong.
 - The change to and from daylight saving time.
+- An advertisement between two videos: no black moment, and the report has the same number of plays as somebody counted.
 - 4K HEVC only when it is needed. The media library refuses it now (ADR-023).
 
 ## Known limits
 - A manifest becomes active as a whole. An emergency message therefore waits until large new content of another schedule has arrived.
 - Sound comes only from a playlist that fills the screen. Zones of a layout are silent.
 - A screenshot is drawn by the page itself. It does not show whether the television is on (ADR-038).
+- Without a connection, an advertisement that was withdrawn plays on until the connection returns or the booking ends.
 - HDMI-CEC and updating the player from the dashboard do not exist yet.
 - When `MANIFEST_SIGNING_SECRET` changes, every player has to be paired again. Until then they keep playing what they have.
