@@ -54,8 +54,12 @@ class Player {
   async start(): Promise<string> {
     const child = spawn(process.execPath, [PLAYER], {
       env: {
-        ...{ PATH: process.env.PATH, DSIGNOS_SERVER: this.server, DSIGNOS_PORT: '0' },
-        ...{ DSIGNOS_STATE_DIR: this.directory, DSIGNOS_RENDERER_DIR: RENDERER },
+        NODE_ENV: 'production',
+        PATH: process.env.PATH,
+        DSIGNOS_SERVER: this.server,
+        DSIGNOS_PORT: '0',
+        DSIGNOS_STATE_DIR: this.directory,
+        DSIGNOS_RENDERER_DIR: RENDERER,
       },
     });
     this.child = child;

@@ -15,3 +15,7 @@ docs
 prompts
 database/src/generated
 deploy
+.player
+release
+# The package for a Raspberry Pi takes its units and installer from here.
+!deploy/player

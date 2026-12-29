@@ -80,6 +80,7 @@ body {
   position: absolute;
   inset: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   justify-items: center;
   gap: 4cqmin;
@@ -90,7 +91,7 @@ body {
 }
 
 #pairing strong {
-  font-size: 15cqmin;
+  font-size: 10cqmin;
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

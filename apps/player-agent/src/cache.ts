@@ -95,7 +95,7 @@ export class Cache {
         if (!resumed) received = 0;
         const file = await open(part, resumed ? 'a' : 'w', 0o600);
         try {
-          for await (const chunk of response.body) {
+          for await (const chunk of response.body as AsyncIterable<Uint8Array>) {
             timer.refresh();
             received += chunk.length;
             if (received > sizeBytes) break;
