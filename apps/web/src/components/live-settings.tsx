@@ -1,16 +1,10 @@
 'use client';
 
-import { isYouTube, mediaSchema, pageSchema, webAddressSchema } from '@dsignos/contracts';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { callApi } from '../lib/api';
+import { isYouTube, MAX_TRACKS, webAddressSchema } from '@dsignos/contracts';
+import { useEffect, useRef, useState } from 'react';
 import { addressIn, type SettingsOf } from '../lib/app-forms';
 import { Amount, Check, Choice, type Of } from './app-form';
-import { MediaPicker } from './media-picker';
-import { MoveButtons } from './move-buttons';
-import { Loaded, useResource } from './resource';
-import { useTenant } from './tenant';
-
-const mediaPage = pageSchema(mediaSchema);
+import { MediaList } from './media-list';
 
 function Address({
   label,
@@ -204,11 +198,6 @@ export function RadioSettings({ settings: { url }, set }: Of<'radio'>) {
 }
 
 export function MusicSettings({ settings: { mediaIds, shuffle }, set }: Of<'music'>) {
-  const { tenant } = useTenant();
-  const [picked, setPicked] = useState<Record<string, string>>({});
-  // Also what was put in the archive, because it plays on.
-  const names = useResource(useCallback(() => namesOf(tenant.id), [tenant.id]));
-  const change = (ids: string[]) => set({ mediaIds: ids });
   return (
     <>
       <Check
@@ -216,66 +205,17 @@ export function MusicSettings({ settings: { mediaIds, shuffle }, set }: Of<'musi
         value={shuffle}
         onChange={(on) => set({ shuffle: on })}
       />
-      <Loaded resource={names}>
-        {(known) =>
-          mediaIds.length === 0 ? (
-            <p>Kies hieronder de nummers.</p>
-          ) : (
-            <ol className="tracks" aria-label="Nummers">
-              {mediaIds.map((id, index) => {
-                const name = picked[id] ?? known[id] ?? 'Onbekend bestand';
-                return (
-                  <li key={id}>
-                    <span className="file">{name}</span>
-                    <MoveButtons
-                      {...{ name, index, count: mediaIds.length }}
-                      onMove={(to) => {
-                        const next = [...mediaIds];
-                        next.splice(to, 0, ...next.splice(index, 1));
-                        change(next);
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className="danger"
-                      aria-label={`${name} uit de lijst halen`}
-                      onClick={() => change(mediaIds.filter((it) => it !== id))}
-                    >
-                      ×
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-          )
-        }
-      </Loaded>
-      <MediaPicker
+      <MediaList
         kind="audio"
-        onPick={({ id, name }) => {
-          if (mediaIds.includes(id)) return;
-          setPicked({ ...picked, [id]: name });
-          change([...mediaIds, id]);
-        }}
+        value={mediaIds}
+        max={MAX_TRACKS}
+        label="Nummers"
+        empty="Kies hieronder de nummers."
+        onChange={(ids) => set({ mediaIds: ids })}
       />
       <Rights />
     </>
   );
-}
-
-async function namesOf(tenantId: string): Promise<Record<string, string>> {
-  const names: Record<string, string> = {};
-  for (const archived of [false, true]) {
-    let cursor: string | null = null;
-    do {
-      const query = new URLSearchParams({ kind: 'audio', limit: '100', archived: `${archived}` });
-      if (cursor) query.set('cursor', cursor);
-      const page = mediaPage.parse(await callApi(`/media?${query}`, 'GET', undefined, tenantId));
-      for (const { id, name } of page.items) names[id] = name;
-      cursor = page.nextCursor;
-    } while (cursor);
-  }
-  return names;
 }
 
 function Rights() {

@@ -11,6 +11,7 @@ import type {
   CommandType,
   CreativeStatus,
   GroupCommand,
+  GroupSync,
   InvoiceStatus,
   Orientation,
   PeppolStatus,
@@ -35,6 +36,7 @@ import type {
   TenantRole,
   TextElement,
   Transition,
+  TriggerInput,
   UploadMimeType,
   When,
 } from '@dsignos/contracts';
@@ -251,6 +253,8 @@ export const APP_LABELS: Record<AppType, string> = {
   weather: 'Weer',
   agenda: 'Agenda',
   menu: 'Menukaart of prijslijst',
+  catalog: 'Catalogus om aan te raken',
+  album: 'Fotoalbum of brochure',
   webpage: 'Webpagina',
   stream: 'Livestream',
   camera: 'Camera of decoder',
@@ -268,6 +272,8 @@ export const APP_DESCRIPTIONS: Record<AppType, string> = {
   weather: 'Het weer van nu, de komende uren of de komende dagen.',
   agenda: 'Wat er op je Google- of Outlook-agenda staat.',
   menu: 'Je producten met hun prijzen, allergenen en acties.',
+  catalog: 'Bezoekers bladeren op een aanraakscherm door je producten, met foto’s en prijzen.',
+  album: 'Afbeeldingen of bladzijden waar bezoekers op een aanraakscherm door bladeren.',
   webpage: 'Een pagina van het internet, zoals je eigen website of een online presentatie.',
   stream: 'Live beeld van een HLS-adres, dat meestal eindigt op .m3u8.',
   camera: 'Beeld van een webcam, of van een decoder via een HDMI-naar-USB-stick in de player.',
@@ -351,6 +357,16 @@ export const LEVEL_LABELS: Record<ProgramLevel, string> = {
   fallback: 'algemene standaardinhoud',
 };
 
+/** "Toets B", or "Pin GPIO 17". Another key keeps the name that browsers give it. */
+export const inputText = (input: TriggerInput): string =>
+  input.type === 'pin'
+    ? `Pin GPIO ${input.pin}`
+    : `Toets ${input.code.replace(/^(Key|Digit)(?=.$)/, '')}`;
+
+/** "Toog, Raam en Zaal". */
+export const namesText = (names: string[]): string =>
+  new Intl.ListFormat('nl-BE', { type: 'conjunction' }).format(names);
+
 export const USAGE_LABELS: Record<Usage['type'], string> = {
   playlist: 'afspeellijst',
   layout: 'schermindeling',
@@ -360,6 +376,14 @@ export const USAGE_LABELS: Record<Usage['type'], string> = {
   campaign: 'reclamecampagne',
   brand: 'huisstijl',
   app: 'app',
+  product: 'product',
+  trigger: 'knop of sensor',
+};
+
+export const SYNC_LABELS: Record<GroupSync['mode'], string> = {
+  off: 'elk voor zich',
+  together: 'gelijk',
+  wall: 'videomuur',
 };
 
 export const SHAPE_LABELS: Record<ShapeElement['shape'], string> = {

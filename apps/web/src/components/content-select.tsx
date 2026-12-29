@@ -39,16 +39,19 @@ interface Props {
   label?: string;
   required?: boolean;
   disabled?: boolean;
+  /** Also what was not published yet. */
+  allowDrafts?: boolean;
 }
 
-export function ContentSelect({ choices, value, onChange, none, label, ...rest }: Props) {
+export function ContentSelect(props: Props) {
+  const { choices, value, onChange, none, label, allowDrafts = false, ...rest } = props;
   const group = (type: Choice['type'], title: string) => (
     <optgroup label={title}>
       {byName(
         choices.filter((choice) => choice.type === type),
         ({ name }) => name,
       ).map(({ id, name, published }) => (
-        <option key={id} value={id} disabled={!published}>
+        <option key={id} value={id} disabled={!published && !allowDrafts}>
           {name}
           {!published && ' (nog niet gepubliceerd)'}
         </option>

@@ -12,9 +12,11 @@ const PATHS: Record<Usage['type'], string> = {
   campaign: 'reclame',
   brand: 'huisstijl',
   app: 'apps',
+  product: 'producten',
+  trigger: 'planning/knoppen',
 };
 /** Pages without a page for each item. */
-const SINGLE: Usage['type'][] = ['default', 'brand'];
+const SINGLE: Usage['type'][] = ['default', 'brand', 'product', 'trigger'];
 
 /** Says where something is used, because it cannot be deleted before that ends. */
 export function UsedIn({ usage }: { usage: Usage[] }) {

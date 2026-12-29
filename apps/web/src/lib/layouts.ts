@@ -39,7 +39,14 @@ export function toSaveContent(content: ZoneContent | null): SaveZoneContent | nu
 }
 
 export const toSaveZones = (zones: Zone[]): SaveZone[] =>
-  zones.map(({ content, ...rest }) => ({ ...rest, content: toSaveContent(content) }));
+  zones.map(({ content, action, ...rest }) => ({
+    ...rest,
+    content: toSaveContent(content),
+    action:
+      action?.type === 'show'
+        ? { type: 'show', content: { type: action.content.type, id: action.content.id } }
+        : action,
+  }));
 
 /** From 0 for black to 1 for white, as in WCAG. */
 function brightness(color: string): number {

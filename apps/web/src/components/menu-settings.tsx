@@ -11,66 +11,11 @@ import { useTenant } from './tenant';
 const COLUMNS = ['1', '2', '3', '4'] as const;
 
 export function MenuSettings({ settings, set }: Of<'menu'>) {
-  const { tenant } = useTenant();
-  const catalog = useResource(useCallback(() => fetchCatalog(tenant.id), [tenant.id]));
   const { title, categoryIds, columns, showDescriptions, showAllergens, soldOut } = settings;
-  const products = `/klanten/${tenant.id}/producten`;
   return (
     <>
       <Title value={title} set={set} hint="Bijvoorbeeld: Onze bieren." />
-      <fieldset>
-        <legend>Categorieën</legend>
-        <Loaded resource={catalog}>
-          {({ categories }) => {
-            const chosen = categoryIds.flatMap((id) => categories.find((it) => it.id === id) ?? []);
-            const others = categories.filter(({ id }) => !categoryIds.includes(id));
-            const move = (from: number, to: number) => {
-              const next = [...categoryIds];
-              next.splice(to, 0, ...next.splice(from, 1));
-              set({ categoryIds: next });
-            };
-            return (
-              <>
-                {categories.length === 0 && (
-                  <p>
-                    Er zijn nog geen producten. <Link href={products}>Vul ze eerst in</Link>.
-                  </p>
-                )}
-                {[...chosen, ...others].map(({ id, name, products }) => {
-                  const index = categoryIds.indexOf(id);
-                  return (
-                    <div className="line" key={id}>
-                      <Check
-                        label={`${name} (${products.length})`}
-                        value={index >= 0}
-                        onChange={(on) =>
-                          set({
-                            categoryIds: on
-                              ? [...categoryIds, id]
-                              : categoryIds.filter((it) => it !== id),
-                          })
-                        }
-                      />
-                      {index >= 0 && (
-                        <MoveButtons
-                          name={name}
-                          index={index}
-                          count={chosen.length}
-                          onMove={(to) => move(index, to)}
-                        />
-                      )}
-                    </div>
-                  );
-                })}
-              </>
-            );
-          }}
-        </Loaded>
-        <small>
-          Prijzen en uitverkocht pas je aan bij <Link href={products}>Producten</Link>. Deze kaart
-          volgt vanzelf.
-        </small>
-      </fieldset>
+      <CategoryChoice value={categoryIds} onChange={(ids) => set({ categoryIds: ids })} />
       <Choice
         label="Kolommen"
         value={String(columns)}
@@ -97,5 +42,67 @@ export function MenuSettings({ settings, set }: Of<'menu'>) {
         onChange={(value) => set({ soldOut: value })}
       />
     </>
+  );
+}
+
+interface CategoryProps {
+  value: string[];
+  onChange: (categoryIds: string[]) => void;
+}
+
+/** Which products, in which order. */
+export function CategoryChoice({ value, onChange }: CategoryProps) {
+  const { tenant } = useTenant();
+  const catalog = useResource(useCallback(() => fetchCatalog(tenant.id), [tenant.id]));
+  const products = `/klanten/${tenant.id}/producten`;
+  return (
+    <fieldset>
+      <legend>Categorieën</legend>
+      <Loaded resource={catalog}>
+        {({ categories }) => {
+          const chosen = value.flatMap((id) => categories.find((it) => it.id === id) ?? []);
+          const others = categories.filter(({ id }) => !value.includes(id));
+          return (
+            <>
+              {categories.length === 0 && (
+                <p>
+                  Er zijn nog geen producten. <Link href={products}>Vul ze eerst in</Link>.
+                </p>
+              )}
+              {[...chosen, ...others].map(({ id, name, products }) => {
+                const index = value.indexOf(id);
+                return (
+                  <div className="line" key={id}>
+                    <Check
+                      label={`${name} (${products.length})`}
+                      value={index >= 0}
+                      onChange={(on) =>
+                        onChange(on ? [...value, id] : value.filter((it) => it !== id))
+                      }
+                    />
+                    {index >= 0 && (
+                      <MoveButtons
+                        name={name}
+                        index={index}
+                        count={chosen.length}
+                        onMove={(to) => {
+                          const next = [...value];
+                          next.splice(to, 0, ...next.splice(index, 1));
+                          onChange(next);
+                        }}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </>
+          );
+        }}
+      </Loaded>
+      <small>
+        Prijzen, foto’s en uitverkocht pas je aan bij <Link href={products}>Producten</Link>. Dit
+        volgt vanzelf.
+      </small>
+    </fieldset>
   );
 }
