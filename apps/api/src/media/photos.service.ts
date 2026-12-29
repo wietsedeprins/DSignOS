@@ -66,7 +66,7 @@ export class PhotosService {
       ...{ query: search, page: String(page), per_page: String(PER_PAGE), locale: 'nl-NL' },
       ...(orientation && { orientation }),
     });
-    const answer = await this.ask(tenantId, `/search?${parameters}`);
+    const answer = await this.ask(tenantId, `/search?${parameters.toString()}`);
     const { photos, next_page: next } = searchAnswerSchema.parse(answer);
     return { photos: photos.map(toPhoto), hasMore: Boolean(next) };
   }
@@ -105,7 +105,7 @@ async function download({ src }: PhotoAnswer): Promise<Buffer> {
   if (!response.ok || !response.body) throw unavailable(`status ${response.status}`);
   const parts: Uint8Array[] = [];
   let size = 0;
-  for await (const part of response.body) {
+  for await (const part of response.body as AsyncIterable<Uint8Array>) {
     size += part.length;
     if (size > MAX_MEDIA_BYTES.image) throw unavailable('a file that is too large');
     parts.push(part);

@@ -78,7 +78,7 @@ export const mediaKindOf = (type: UploadMimeType): MediaKind => {
 
 const EXTENSIONS = new Map<string, UploadMimeType>(
   mediaKindSchema.options.flatMap((kind) =>
-    Object.entries(UPLOADS[kind]).flatMap(([type, extensions]) =>
+    Object.entries<readonly string[]>(UPLOADS[kind]).flatMap(([type, extensions]) =>
       [...extensions].map((it) => [it, type as UploadMimeType] as const),
     ),
   ),

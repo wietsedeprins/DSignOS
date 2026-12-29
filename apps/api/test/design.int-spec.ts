@@ -267,7 +267,7 @@ describe('free photos', () => {
     const real = globalThis.fetch;
     const asked: string[] = [];
     vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
-      const { hostname, href, pathname } = new URL(input as string);
+      const { hostname, href, pathname } = new URL(input);
       if (!hostname.endsWith('pexels.com')) return real(input, init);
       asked.push(href);
       if (hostname === 'images.pexels.com') return Promise.resolve(new Response('a picture'));
@@ -279,7 +279,7 @@ describe('free photos', () => {
   }
   afterEach(() => {
     vi.restoreAllMocks();
-    delete (harness.app.get(API_ENV) as Partial<ApiEnv>).PEXELS_API_KEY;
+    delete harness.app.get<Partial<ApiEnv>>(API_ENV).PEXELS_API_KEY;
   });
 
   it('are off without a key', async () => {

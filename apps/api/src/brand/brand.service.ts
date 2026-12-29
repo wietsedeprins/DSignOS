@@ -1,4 +1,4 @@
-import { type Brand, type Font, isBuiltInFont, type SaveBrand } from '@dsignos/contracts';
+import { type Brand, isBuiltInFont, type SaveBrand } from '@dsignos/contracts';
 import type { PrismaClient } from '@dsignos/database';
 import { MediaStorage } from '@dsignos/server-kit';
 import { Inject, Injectable } from '@nestjs/common';
@@ -32,8 +32,8 @@ export class BrandService {
     return {
       colors: brand?.colors ?? [],
       logo: brand?.logo ? await this.media.toMedia(brand.logo) : null,
-      headingFont: (brand?.headingFont ?? 'montserrat') as Font,
-      bodyFont: (brand?.bodyFont ?? 'inter') as Font,
+      headingFont: brand?.headingFont ?? 'montserrat',
+      bodyFont: brand?.bodyFont ?? 'inter',
       fonts: await Promise.all(
         fonts.flatMap(({ id, name, files }) =>
           files
