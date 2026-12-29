@@ -20,7 +20,7 @@
 
 - Een agenda moet via https op het internet staan. Een agenda in het eigen netwerk werkt niet.
 - Apps staan niet in de afspeelgegevens.
-- Het weer en een echte Google- of Outlook-agenda zijn nog niet getest met de echte diensten, alleen met nagebootste antwoorden.
+- Het verwerken van het weer en van een Google-agenda is getest met echte antwoorden van die diensten. Het ophalen vanaf een eigen server en een Outlook-agenda nog niet.
 
 ## 0.8: facturatie, veiligheid en beheer (sprint 8)
 
