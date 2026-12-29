@@ -1,11 +1,12 @@
 import { lookup } from 'node:dns';
-import type { IncomingMessage } from 'node:http';
+import type { IncomingMessage, OutgoingHttpHeaders } from 'node:http';
 import { request } from 'node:https';
 import { BlockList, isIP, type LookupFunction } from 'node:net';
 import { FeedError } from './feed-error.js';
 
 const TIMEOUT = 15_000;
 const MAX_BYTES = 5 * 1024 * 1024;
+const CALENDAR = { Accept: 'text/calendar, text/plain;q=0.5' };
 const MAX_REDIRECTS = 3;
 
 const blocked = new BlockList();
@@ -56,23 +57,35 @@ export function isPublicAddress(address: string): boolean {
 /** What a request may reach. Tests use it to reach a server of their own. */
 export interface FetchPolicy {
   isAllowed: (address: string) => boolean;
-  port: number;
+  /** Null for any. */
+  port: number | null;
   ca?: string;
 }
 const PUBLIC: FetchPolicy = { isAllowed: isPublicAddress, port: 443 };
+/** Radio stations often use another port. */
+export const ANY_PORT: FetchPolicy = { isAllowed: isPublicAddress, port: null };
+
+/** The text at the address of a calendar. */
+export const fetchText = async (address: string, policy = PUBLIC): Promise<string> =>
+  readText(await openAddress(address, policy, CALENDAR));
 
 /**
- * Fetches an address that a customer typed. This server stands next to the database and other
+ * Opens an address that a customer typed, and answers when it says that it is fine. The caller reads
+ * the answer or destroys it. This server stands next to the database and other
  * services, so it only goes to the public internet: it looks up the name itself, checks every
  * address, and connects to that same address. A redirect is checked again.
  */
-export async function fetchText(address: string, policy = PUBLIC): Promise<string> {
+export async function openAddress(
+  address: string,
+  policy: FetchPolicy,
+  sent: OutgoingHttpHeaders,
+): Promise<IncomingMessage> {
   const signal = AbortSignal.timeout(TIMEOUT);
   let url = parse(address);
   for (let step = 0; step <= MAX_REDIRECTS; step++) {
-    const response = await open(url, policy, signal);
+    const response = await open(url, policy, sent, signal);
     const { statusCode = 0, headers } = response;
-    if (statusCode === 200) return read(response);
+    if (statusCode === 200) return response;
     response.destroy();
     if ([301, 302, 303, 307, 308].includes(statusCode) && headers.location) {
       url = parse(headers.location, url);
@@ -92,12 +105,17 @@ function parse(address: string, base?: URL): URL {
   }
 }
 
-function open(url: URL, policy: FetchPolicy, signal: AbortSignal): Promise<IncomingMessage> {
+function open(
+  url: URL,
+  policy: FetchPolicy,
+  sent: OutgoingHttpHeaders,
+  signal: AbortSignal,
+): Promise<IncomingMessage> {
   const { protocol, port } = url;
   const host = url.hostname.replace(/^\[|\]$/g, '');
   const isAllowed =
     protocol === 'https:' &&
-    Number(port || 443) === policy.port &&
+    (policy.port === null || Number(port || 443) === policy.port) &&
     // Node does not look up an address that is already one, so check that here.
     (isIP(host) === 0 || policy.isAllowed(host));
   if (!isAllowed) return Promise.reject(new FeedError('not_allowed'));
@@ -116,7 +134,7 @@ function open(url: URL, policy: FetchPolicy, signal: AbortSignal): Promise<Incom
   return new Promise((resolve, reject) => {
     request(url, {
       ...{ lookup: checkedLookup, signal, agent: false, ca: policy.ca },
-      headers: { Accept: 'text/calendar, text/plain;q=0.5', 'User-Agent': 'DSignOS' },
+      headers: { 'User-Agent': 'DSignOS', ...sent },
     })
       .on('response', resolve)
       .on('error', (error) => {
@@ -126,7 +144,7 @@ function open(url: URL, policy: FetchPolicy, signal: AbortSignal): Promise<Incom
   });
 }
 
-async function read(response: IncomingMessage): Promise<string> {
+export async function readText(response: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
   let size = 0;
   try {

@@ -5,7 +5,7 @@ import {
   MAX_AGENDA_DAYS,
   type WeatherSource,
 } from '@dsignos/contracts';
-import type { PrismaClient } from '@dsignos/database';
+import { Prisma, type PrismaClient } from '@dsignos/database';
 import { DAY } from '@dsignos/scheduling';
 import {
   Inject,
@@ -15,6 +15,7 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common';
 import { DATABASE } from '../database.js';
+import type { checkRadio, checkStream, checkWebPage } from './address-check.js';
 import { readCalendar } from './calendar.js';
 import { FeedError } from './feed-error.js';
 import { fetchText } from './safe-fetch.js';
@@ -27,6 +28,7 @@ const AT_ONCE = 5;
 /** When a worker stops halfway, another one takes over after this. */
 const LEASE = 5 * MINUTE;
 const AGENDA_EVERY = 15 * MINUTE;
+const CHECK_EVERY = 6 * 60 * MINUTE;
 const LONGEST_WAIT = 6 * 60 * MINUTE;
 /** A screen without a connection goes on for two weeks with the longest agenda. */
 const AGENDA_AHEAD = (MAX_AGENDA_DAYS + 14) * DAY;
@@ -34,6 +36,13 @@ const AGENDA_AHEAD = (MAX_AGENDA_DAYS + 14) * DAY;
 /** How to get the text at an address of a customer. */
 export const CALENDAR_FETCH = Symbol('CALENDAR_FETCH');
 export type CalendarFetch = typeof fetchText;
+/** Whether players can show or play an address, by type of app. */
+export const ADDRESS_CHECKS = Symbol('ADDRESS_CHECKS');
+export interface AddressChecks {
+  webpage: typeof checkWebPage;
+  stream: typeof checkStream;
+  radio: typeof checkRadio;
+}
 
 interface Claimed {
   tenant_id: string;
@@ -43,7 +52,8 @@ interface Claimed {
 }
 
 /**
- * Fetches the weather and calendars for apps. The state is in the database, so several workers can
+ * Fetches the weather and calendars for apps, and looks whether the addresses that players open
+ * themselves can be used. The state is in the database, so several workers can
  * do this side by side. When a source fails, screens keep what they have.
  */
 @Injectable()
@@ -56,6 +66,7 @@ export class AppFeeds implements OnApplicationBootstrap, OnModuleDestroy {
     @Inject(DATABASE) private readonly db: PrismaClient,
     @Inject(WEATHER_PROVIDER) private readonly weather: WeatherProvider,
     @Inject(CALENDAR_FETCH) private readonly fetchCalendar: CalendarFetch,
+    @Inject(ADDRESS_CHECKS) private readonly checks: AddressChecks,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -96,7 +107,7 @@ export class AppFeeds implements OnApplicationBootstrap, OnModuleDestroy {
     try {
       const { data, next } = await this.fetch(tenantId, appId, now);
       await save({
-        ...{ data, fetchedAt: now, problem: null, failures: 0 },
+        ...{ data: data ?? Prisma.DbNull, fetchedAt: now, problem: null, failures: 0 },
         // Spread out, so that not everything happens in the same second.
         nextFetchAt: new Date(next.getTime() + Math.random() * 2 * MINUTE),
       });
@@ -120,14 +131,18 @@ export class AppFeeds implements OnApplicationBootstrap, OnModuleDestroy {
     tenantId: string,
     appId: string,
     now: Date,
-  ): Promise<{ data: AppData; next: Date }> {
-    const { type, source, tenant, feed } = await this.db.app.findUniqueOrThrow({
+  ): Promise<{ data: AppData | null; next: Date }> {
+    const { type, source, settings, tenant, feed } = await this.db.app.findUniqueOrThrow({
       where: { tenantId_id: { tenantId, id: appId } },
       select: {
-        ...{ type: true, source: true, feed: { select: { data: true } } },
+        ...{ type: true, source: true, settings: true, feed: { select: { data: true } } },
         tenant: { select: { defaultTimezone: true } },
       },
     });
+    if (type === 'webpage' || type === 'stream' || type === 'radio') {
+      await this.checks[type]((settings as { url: string }).url);
+      return { data: null, next: new Date(now.getTime() + CHECK_EVERY) };
+    }
     const timezone = tenant.defaultTimezone;
     if (type === 'agenda') {
       const { url } = source as AgendaSource;

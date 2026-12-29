@@ -37,10 +37,14 @@ export function sniffMimeType(head: Buffer, claimed: string): UploadMimeType | n
   if (starts('49492a00') || starts('4d4d002a')) return 'image/tiff';
   if (text(0, 4) === 'RIFF') {
     if (text(8, 12) === 'WEBP') return 'image/webp';
+    if (text(8, 12) === 'WAVE') return 'audio/wav';
     return text(8, 12) === 'AVI ' ? 'video/x-msvideo' : null;
   }
   if (text(4, 8) === 'ftyp') {
     const brand = text(8, 12);
+    if (brand === 'M4A ' || brand === 'M4B ') return 'audio/mp4';
+    // Many programs write a song with the brand of a video.
+    if (said === 'audio/mp4' && MP4_BRANDS.test(brand)) return said;
     if (brand === 'qt  ') return 'video/quicktime';
     if (brand === 'avif' || brand === 'avis') return 'image/avif';
     return MP4_BRANDS.test(brand) ? 'video/mp4' : null;
@@ -49,6 +53,14 @@ export function sniffMimeType(head: Buffer, claimed: string): UploadMimeType | n
   if (starts('1a45dfa3')) return said === 'video/webm' ? said : 'video/x-matroska';
   if (starts(ASF)) return 'video/x-ms-wmv';
   if (starts('000001ba') || starts('000001b3')) return 'video/mpeg';
+
+  if (text(0, 4) === 'fLaC') return 'audio/flac';
+  if (text(0, 4) === 'OggS') return 'audio/ogg';
+  // An ID3 tag can stand before both.
+  if (text(0, 3) === 'ID3') return said === 'audio/aac' ? said : 'audio/mpeg';
+  // The start of a frame: eleven bits, and then the layer, which is 0 only in AAC.
+  if (head[0] === 0xff && ((head[1] ?? 0) & 0xf6) === 0xf0) return 'audio/aac';
+  if (head[0] === 0xff && ((head[1] ?? 0) & 0xe6) === 0xe2) return 'audio/mpeg';
 
   if (text(0, 5) === '%PDF-') return 'application/pdf';
   if (starts('504b0304')) return said && isZipped(said) ? said : null;
