@@ -31,6 +31,7 @@ model Tenant {
   screenGroups    ScreenGroup[]
   players         Player[]
   mediaAssets     MediaAsset[]
+  apps            App[]
   playlists       Playlist[]
   playlistItems   PlaylistItem[]
   layouts         Layout[]
@@ -335,6 +336,7 @@ model PlayerHold {
   content     Json
   /// All media in the contents, which must not be deleted in the meantime.
   mediaIds    String[] @map("media_ids") @db.Uuid
+  appIds      String[] @default([]) @map("app_ids") @db.Uuid
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   player Player @relation(fields: [tenantId, playerId], references: [tenantId, id], onDelete: Cascade)
@@ -485,6 +487,49 @@ model MediaFile {
   @@map("media_files")
 }
 
+/// A clock, a ticker, the weather and so on, with the settings that a customer chose. There is no
+/// draft: a change is on every screen that shows it as soon as it is saved.
+model App {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  name      String
+  type      String
+  /// Goes to players.
+  settings  Json
+  /// Where the server gets the data. Never goes to players.
+  source    Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  feed          AppFeed?
+  playlistItems PlaylistItem[]
+  layoutZones   LayoutZone[]
+
+  @@unique([tenantId, id])
+  @@map("apps")
+}
+
+/// What the worker last fetched for an app, and when it looks again.
+model AppFeed {
+  tenantId    String    @map("tenant_id") @db.Uuid
+  appId       String    @map("app_id") @db.Uuid
+  /// Goes up when the source changes, so that an answer for the old one is thrown away.
+  revision    Int       @default(1)
+  data        Json?
+  fetchedAt   DateTime? @map("fetched_at") @db.Timestamptz(3)
+  nextFetchAt DateTime  @default(now()) @map("next_fetch_at") @db.Timestamptz(3)
+  /// In a row.
+  failures    Int       @default(0)
+  problem     String?
+
+  app App @relation(fields: [tenantId, appId], references: [tenantId, id], onDelete: Cascade)
+
+  @@id([tenantId, appId])
+  @@index([nextFetchAt])
+  @@map("app_feeds")
+}
+
 /// The name and the items are the draft. Screens only show `published`.
 model Playlist {
   id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -509,15 +554,16 @@ model Playlist {
   @@map("playlists")
 }
 
-/// Media, or a place where an advertisement can play.
+/// Media, an app, or a place where an advertisement can play.
 model PlaylistItem {
   id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenantId    String  @map("tenant_id") @db.Uuid
   playlistId  String  @map("playlist_id") @db.Uuid
   mediaId     String? @map("media_id") @db.Uuid
   placementId String? @map("placement_id") @db.Uuid
+  appId       String? @map("app_id") @db.Uuid
   position    Int
-  /// Null for the usual length: 10 seconds for an image, and all of a video.
+  /// Null for the usual length: 10 seconds for an image, 15 for an app, and all of a video.
   durationMs  Int?    @map("duration_ms")
 
   /// Also directly, or the order in which a tenant is deleted would break the relations below.
@@ -525,10 +571,12 @@ model PlaylistItem {
   playlist  Playlist     @relation(fields: [tenantId, playlistId], references: [tenantId, id], onDelete: Cascade)
   media     MediaAsset?  @relation(fields: [tenantId, mediaId], references: [tenantId, id], onDelete: NoAction)
   placement AdPlacement? @relation(fields: [tenantId, placementId], references: [tenantId, id], onDelete: NoAction)
+  app       App?         @relation(fields: [tenantId, appId], references: [tenantId, id], onDelete: NoAction)
 
   @@unique([tenantId, playlistId, position])
   @@index([tenantId, mediaId])
   @@index([tenantId, placementId])
+  @@index([tenantId, appId])
   @@map("playlist_items")
 }
 
@@ -543,6 +591,7 @@ model PlaylistVersion {
   mediaIds      String[] @map("media_ids") @db.Uuid
   /// The places for advertisements in it.
   placementIds  String[] @default([]) @map("placement_ids") @db.Uuid
+  appIds        String[] @default([]) @map("app_ids") @db.Uuid
   /// No foreign key: deleting a user must not change this row.
   publishedById String?  @map("published_by") @db.Uuid
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -594,17 +643,19 @@ model LayoutZone {
   fit        String
   mediaId    String? @map("media_id") @db.Uuid
   playlistId String? @map("playlist_id") @db.Uuid
-  app        String?
+  appId      String? @map("app_id") @db.Uuid
 
   /// Also directly, or the order in which a tenant is deleted would break the relations below.
   tenant   Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   layout   Layout      @relation(fields: [tenantId, layoutId], references: [tenantId, id], onDelete: Cascade)
   media    MediaAsset? @relation(fields: [tenantId, mediaId], references: [tenantId, id], onDelete: NoAction)
   playlist Playlist?   @relation(fields: [tenantId, playlistId], references: [tenantId, id], onDelete: NoAction)
+  app      App?        @relation(fields: [tenantId, appId], references: [tenantId, id], onDelete: NoAction)
 
   @@unique([tenantId, layoutId, position])
   @@index([tenantId, mediaId])
   @@index([tenantId, playlistId])
+  @@index([tenantId, appId])
   @@map("layout_zones")
 }
 
@@ -617,6 +668,7 @@ model LayoutVersion {
   snapshot      Json
   mediaIds      String[] @map("media_ids") @db.Uuid
   playlistIds   String[] @map("playlist_ids") @db.Uuid
+  appIds        String[] @default([]) @map("app_ids") @db.Uuid
   /// No foreign key: deleting a user must not change this row.
   publishedById String?  @map("published_by") @db.Uuid
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)

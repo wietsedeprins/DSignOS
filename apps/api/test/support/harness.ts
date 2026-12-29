@@ -71,6 +71,14 @@ export class Client {
 }
 
 /** Awaits a request, including its `expect` calls, and gives its body the type of the contract. */
+export const LOOK = { language: 'nl', color: '#ffffff', accent: '#ffcc00', background: null };
+export const CLOCK = {
+  ...{ name: 'Klok', type: 'clock' },
+  settings: {
+    ...{ ...LOOK, face: 'digital', show: 'both', seconds: false, timezone: null, title: '' },
+  },
+};
+
 export async function bodyOf<T>(call: PromiseLike<{ body: unknown }>): Promise<T> {
   return (await call).body as T;
 }
@@ -177,6 +185,13 @@ export class Harness {
   }
 
   /** The token from the newest mail to this address. Mail is sent in the background. */
+  /** A clock, or another app with these settings. */
+  async newApp(client: Client, changes: object = {}): Promise<string> {
+    return (
+      await bodyOf<{ id: string }>(client.post('/apps', { ...CLOCK, ...changes }).expect(201))
+    ).id;
+  }
+
   async tokenFor(email: string): Promise<string> {
     return vi.waitFor(() => {
       const mail = this.mails.findLast(({ to }) => to === email);

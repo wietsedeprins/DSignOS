@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
   type CreatePlaylist,
+  DEFAULT_APP_MS,
   DEFAULT_IMAGE_MS,
   type Page,
   type PageQuery,
@@ -24,6 +25,7 @@ import { DATABASE } from '../database.js';
 import type { TenantContext } from '../identity/access.js';
 import { MEDIA_FILES, MediaService } from '../media/media.service.js';
 import { toPage } from '../validation.js';
+import { requireApps, toApp, WITH_FEED } from './apps.service.js';
 import {
   contentUsage,
   PUBLISHED,
@@ -37,7 +39,7 @@ const IN_ORDER = { orderBy: { position: 'asc' } } as const;
 
 const PLAYLIST = {
   ...PUBLISHED,
-  items: { select: { durationMs: true, media: { select: { durationMs: true } } } },
+  items: { select: { durationMs: true, appId: true, media: { select: { durationMs: true } } } },
 } satisfies Prisma.PlaylistInclude;
 
 type PlaylistRow = Prisma.PlaylistGetPayload<{ include: typeof PLAYLIST }>;
@@ -68,6 +70,7 @@ export class PlaylistsService {
         items: {
           include: {
             media: { include: MEDIA_FILES },
+            app: { include: WITH_FEED },
             placement: { select: { id: true, name: true, durationMs: true } },
           },
           ...IN_ORDER,
@@ -79,6 +82,7 @@ export class PlaylistsService {
       Promise.all(
         row.items.map(async (item) => ({
           media: item.media && (await this.media.toMedia(item.media)),
+          app: item.app && toApp(item.app),
           placement: item.placement,
           durationMs: item.durationMs,
           playsMs: playsMs(item),
@@ -138,8 +142,8 @@ export class PlaylistsService {
       });
       if (published && !hasChanges) return;
       const snapshot = await takeSnapshot(tx, tenantId, id);
-      if (snapshot.items.length === 0) {
-        throw new ConflictException('A playlist needs at least one image or video.');
+      if (snapshot.items.length === 0 && !snapshot.apps) {
+        throw new ConflictException('A playlist needs at least one image, video or app.');
       }
       const version = (published?.version ?? 0) + 1;
       const { id: publishedId } = await tx.playlistVersion.create({
@@ -147,6 +151,7 @@ export class PlaylistsService {
           ...{ tenantId, playlistId: id, version, snapshot, publishedById: userId },
           mediaIds: [...new Set(snapshot.items.map(({ mediaId }) => mediaId))],
           placementIds: [...new Set(snapshot.adSlots?.map(({ placementId }) => placementId))],
+          appIds: [...new Set(snapshot.apps?.map(({ appId }) => appId))],
         },
       });
       await tx.playlist.update({
@@ -198,6 +203,8 @@ async function replaceItems(
   await requireMedia(tx, tenantId, ids);
   const places = items.flatMap((item) => ('placementId' in item ? [item.placementId] : []));
   await requirePlacements(tx, tenantId, places);
+  const apps = items.flatMap((item) => ('appId' in item ? [item.appId] : []));
+  await requireApps(tx, tenantId, apps);
   const videos = await tx.mediaAsset.findMany({
     where: { tenantId, id: { in: ids }, durationMs: { not: null } },
     select: { id: true, durationMs: true },
@@ -215,19 +222,22 @@ async function replaceItems(
 async function takeSnapshot(tx: Database, tenantId: string, id: string) {
   const items = await tx.playlistItem.findMany({
     where: { tenantId, playlistId: id },
-    select: { durationMs: true, placementId: true, media: { select: SNAPSHOT_MEDIA } },
+    select: { durationMs: true, placementId: true, appId: true, media: { select: SNAPSHOT_MEDIA } },
     ...IN_ORDER,
   });
   const shown: PlaylistSnapshot['items'] = [];
   const adSlots: NonNullable<PlaylistSnapshot['adSlots']> = [];
-  for (const { media, durationMs, placementId } of items) {
-    if (media)
-      shown.push({ ...toMediaSnapshot(media), durationMs: playsMs({ media, durationMs }) });
+  const apps: NonNullable<PlaylistSnapshot['apps']> = [];
+  items.forEach((item, at) => {
+    const { media, placementId, appId } = item;
+    if (media) shown.push({ ...toMediaSnapshot(media), durationMs: playsMs(item) });
     else if (placementId) adSlots.push({ before: shown.length, placementId });
-  }
+    else if (appId) apps.push({ at, appId, durationMs: playsMs(item) });
+  });
   return {
     ...{ schemaVersion: 1, items: shown },
     ...(adSlots.length > 0 && { adSlots }),
+    ...(apps.length > 0 && { apps }),
   } satisfies PlaylistSnapshot;
 }
 
@@ -240,7 +250,12 @@ async function differsFromPublished(tx: Database, tenantId: string, id: string) 
 }
 
 /** A place for advertisements counts as nothing, because it can stay empty. */
-function playsMs(item: { durationMs: number | null; media: { durationMs: number | null } | null }) {
+function playsMs(item: {
+  durationMs: number | null;
+  media: { durationMs: number | null } | null;
+  appId: string | null;
+}) {
+  if (item.appId !== null) return item.durationMs ?? DEFAULT_APP_MS;
   if (!item.media) return 0;
   return item.durationMs ?? item.media.durationMs ?? DEFAULT_IMAGE_MS;
 }

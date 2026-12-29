@@ -15,6 +15,8 @@ import {
   playbackReceiptSchema,
 } from '@dsignos/contracts';
 import {
+  type AppFeedsReply,
+  appFeedsReplySchema,
   MAX_MANIFEST_VERSION,
   type ManifestReply,
   manifestReplySchema,
@@ -55,6 +57,13 @@ import { ScreenshotsService } from './screenshots.service.js';
 
 const manifestQuerySchema = z.strictObject({
   have: z.coerce.number().int().min(1).max(MAX_MANIFEST_VERSION).optional(),
+});
+
+const feedsQuerySchema = z.strictObject({
+  have: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
 });
 
 /** Endpoints for the player software. The dashboard does not use these. */
@@ -113,6 +122,25 @@ export class DevicesController {
     @Query(new ZodPipe(manifestQuerySchema)) { have }: z.infer<typeof manifestQuerySchema>,
   ): Promise<ManifestReply> {
     return this.manifests.forPlayer(player, have);
+  }
+
+  @Get('app-data')
+  @ApiQuery({
+    name: 'have',
+    required: false,
+    description: 'The digest of the data that the player has.',
+    schema: { type: 'string' },
+  })
+  @ApiOkResponse({
+    description:
+      'What the server fetched for the apps in the manifest, such as the weather. Check the signature before using it.',
+    schema: toOpenApiSchema(appFeedsReplySchema),
+  })
+  appData(
+    @CurrentPlayer() player: PlayerContext,
+    @Query(new ZodPipe(feedsQuerySchema)) { have }: z.infer<typeof feedsQuerySchema>,
+  ): Promise<AppFeedsReply> {
+    return this.manifests.feedsForPlayer(player, have);
   }
 
   @Post('events/playback')

@@ -11,7 +11,6 @@ import {
   type SaveZone,
   type UpdateLayout,
   type Zone,
-  type ZoneApp,
   type ZoneContent,
 } from '@dsignos/contracts';
 import type { Database, Prisma, PrismaClient } from '@dsignos/database';
@@ -27,6 +26,7 @@ import { DATABASE } from '../database.js';
 import type { TenantContext } from '../identity/access.js';
 import { MEDIA_FILES, MediaService } from '../media/media.service.js';
 import { toPage } from '../validation.js';
+import { requireApps, toApp, WITH_FEED } from './apps.service.js';
 import {
   contentUsage,
   PUBLISHED,
@@ -44,6 +44,7 @@ const LAYOUT = {
 } satisfies Prisma.LayoutInclude;
 
 const ZONE = {
+  app: { include: WITH_FEED },
   media: { include: MEDIA_FILES },
   playlist: {
     select: {
@@ -146,7 +147,7 @@ export class LayoutsService {
       });
       if (published && !hasChanges) return;
       const snapshot = await takeSnapshot(tx, tenantId, id);
-      if (snapshot === null || snapshot.zones.length === 0) {
+      if (snapshot === null || snapshot.zones.length + (snapshot.appZones?.length ?? 0) === 0) {
         throw new ConflictException('Every zone needs content before publishing.');
       }
       if (zones.some(({ playlist }) => playlist?.publishedId === null)) {
@@ -161,6 +162,7 @@ export class LayoutsService {
           playlistIds: unique(
             contents.map((it) => (it.type === 'playlist' ? it.playlistId : null)),
           ),
+          appIds: unique((snapshot.appZones ?? []).map(({ appId }) => appId)),
         },
       });
       await tx.layout.update({ where: key, data: { publishedId, hasChanges: false } });
@@ -201,7 +203,7 @@ export class LayoutsService {
       const cover = first?.media ? await this.media.toMedia(first.media) : null;
       return { type: 'playlist', id: playlist.id, name: playlist.name, cover };
     }
-    return app === null ? null : { type: 'app', app: app as ZoneApp };
+    return app && { type: 'app', app: toApp(app) };
   }
 }
 
@@ -222,9 +224,10 @@ async function replaceZones(
   if (zones.some((it) => it.x + it.width > canvas.width || it.y + it.height > canvas.height)) {
     throw new BadRequestException('A zone lies partly outside the canvas.');
   }
-  const idsOf = (type: 'media' | 'playlist') =>
+  const idsOf = (type: 'media' | 'playlist' | 'app') =>
     unique(zones.map(({ content }) => (content?.type === type ? content.id : null)));
   await requireMedia(tx, tenantId, idsOf('media'));
+  await requireApps(tx, tenantId, idsOf('app'));
   const playlistIds = idsOf('playlist');
   const found = await tx.$queryRaw<unknown[]>`
     SELECT 1 FROM playlists WHERE tenant_id = ${tenantId}::uuid AND id = ANY(${playlistIds}::uuid[])
@@ -238,7 +241,7 @@ async function replaceZones(
       ...{ ...place, tenantId, layoutId, position },
       mediaId: content?.type === 'media' ? content.id : null,
       playlistId: content?.type === 'playlist' ? content.id : null,
-      app: content?.type === 'app' ? content.app : null,
+      appId: content?.type === 'app' ? content.id : null,
     })),
   });
 }
@@ -250,14 +253,15 @@ async function takeSnapshot(tx: Database, tenantId: string, id: string) {
     include: { zones: { include: { media: { select: SNAPSHOT_MEDIA } }, ...BACK_TO_FRONT } },
   });
   const snapshots: LayoutSnapshot['zones'] = [];
-  for (const { media, playlistId, app, ...zone } of zones) {
+  const appZones: NonNullable<LayoutSnapshot['appZones']> = [];
+  for (const [at, { media, playlistId, appId, ...zone }] of zones.entries()) {
     const place = placeOf(zone);
     if (media) {
       snapshots.push({ ...place, content: { type: 'media', media: toMediaSnapshot(media) } });
     } else if (playlistId) {
       snapshots.push({ ...place, content: { type: 'playlist', playlistId } });
-    } else if (app) {
-      snapshots.push({ ...place, content: { type: 'app', app: app as ZoneApp } });
+    } else if (appId) {
+      appZones.push({ ...place, at, appId });
     } else return null;
   }
   return {
@@ -265,6 +269,7 @@ async function takeSnapshot(tx: Database, tenantId: string, id: string) {
     ...CANVAS[orientation as Orientation],
     background,
     zones: snapshots,
+    ...(appZones.length > 0 && { appZones }),
   } satisfies LayoutSnapshot;
 }
 

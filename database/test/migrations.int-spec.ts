@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTemporaryDatabase, type TemporaryDatabase } from './temporary-database.js';
@@ -250,6 +250,47 @@ describe('migrations on a database of sprint 1', () => {
       );
       await client.query('DELETE FROM tenants');
       expect((await client.query('SELECT 1 FROM players')).rowCount).toBe(0);
+    } finally {
+      await client.end();
+      await old.drop();
+    }
+  });
+});
+
+describe('the migration to apps', () => {
+  it('turns the fixed clock of a layout into one app per customer', async () => {
+    const old = await createTemporaryDatabase();
+    const client = new pg.Client({ connectionString: old.url });
+    await client.connect();
+    try {
+      const directory = new URL('../migrations/', import.meta.url);
+      const names = (await readdir(directory)).filter((name) => /^\d/.test(name)).sort();
+      const run = async (name: string) =>
+        client.query(await readFile(new URL(`${name}/migration.sql`, directory), 'utf8'));
+      const last = names.findIndex((name) => name.endsWith('_apps'));
+      for (const name of names.slice(0, last)) await run(name);
+      await client.query(`
+        INSERT INTO tenants (name, slug) VALUES ('A', 'a'), ('B', 'b'), ('C', 'c');
+        INSERT INTO layouts (tenant_id, name, orientation) SELECT id, name, 'portrait' FROM tenants;
+        INSERT INTO layout_zones (tenant_id, layout_id, position, name, x, y, width, height, fit, app)
+          SELECT tenant_id, id, n, 'Z', 0, 0, 100, 100, 'cover',
+            CASE WHEN n < 2 AND name <> 'C' THEN 'clock' END
+          FROM layouts, generate_series(0, 2) n`);
+      for (const name of names.slice(last)) await run(name);
+      const { rows } = await client.query(
+        `SELECT t.name, count(DISTINCT z.app_id)::int AS apps, count(z.app_id)::int AS zones,
+           min(a.settings ->> 'face') AS face
+         FROM tenants t JOIN layout_zones z ON z.tenant_id = t.id
+         LEFT JOIN apps a ON a.id = z.app_id AND a.tenant_id = t.id
+         GROUP BY t.name ORDER BY t.name`,
+      );
+      expect(rows).toEqual([
+        { name: 'A', apps: 1, zones: 2, face: 'digital' },
+        { name: 'B', apps: 1, zones: 2, face: 'digital' },
+        { name: 'C', apps: 0, zones: 0, face: null },
+      ]);
+      await client.query('DELETE FROM tenants');
+      expect((await client.query('SELECT 1 FROM apps')).rowCount).toBe(0);
     } finally {
       await client.end();
       await old.drop();

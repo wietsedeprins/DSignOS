@@ -1,9 +1,16 @@
 import { createHash } from 'node:crypto';
-import { layoutSnapshotSchema, playlistSnapshotSchema } from '@dsignos/contracts';
-import type { Database, PrismaClient } from '@dsignos/database';
 import {
+  appDataSchema,
+  layoutSnapshotSchema,
+  playlistSnapshotSchema,
+  screenAppSchema,
+} from '@dsignos/contracts';
+import { type Database, Prisma, type PrismaClient } from '@dsignos/database';
+import {
+  type AppFeedsReply,
   assetsOf,
   canonicalJson,
+  feedAppsOf,
   type Manifest,
   type ManifestContent,
   manifestContentSchema,
@@ -21,10 +28,11 @@ import type { PlayerContext } from '../identity/access.js';
 import { type Limit, RateLimiter } from '../identity/rate-limiter.js';
 import { MINUTE } from '../identity/tokens.js';
 import { choicesFor } from '../schedules/choices.js';
-import { withHold } from './holds.js';
+import { appIdsIn, appsPart, withHold } from './holds.js';
 import { lockPlayer } from './player-credentials.js';
 
 const MANIFEST_PER_PLAYER: Limit = { name: 'manifest', max: 60, windowMs: 5 * MINUTE };
+const FEEDS_PER_PLAYER: Limit = { name: 'app-data', max: 60, windowMs: 5 * MINUTE };
 /** To see what a screen showed before, and to go back to it. */
 const KEEP_VERSIONS = 20;
 
@@ -92,6 +100,32 @@ export class ManifestsService {
         downloads: Object.fromEntries(downloads) as Record<string, string>,
       },
     };
+  }
+
+  /**
+   * What was fetched for the apps in the newest manifest, such as the weather. `have` is the digest
+   * of what the player has.
+   */
+  async feedsForPlayer(player: PlayerContext, have?: string): Promise<AppFeedsReply> {
+    const { tenantId, playerId } = player;
+    await this.limiter.consume(FEEDS_PER_PLAYER, playerId);
+    const newest = await this.db.playerManifest.findFirst({
+      where: { tenantId, playerId },
+      orderBy: { version: 'desc' },
+      select: { payload: true },
+    });
+    const ids = newest ? feedAppsOf(manifestSchema.parse(JSON.parse(newest.payload))) : [];
+    const rows = await this.db.appFeed.findMany({
+      where: { tenantId, appId: { in: ids }, data: { not: Prisma.DbNull } },
+      select: { appId: true, data: true },
+    });
+    const apps = Object.fromEntries(
+      rows.map(({ appId, data }) => [appId, appDataSchema.parse(data)]),
+    );
+    const digest = createHash('sha256').update(canonicalJson(apps)).digest('hex');
+    if (digest === have) return { feeds: null };
+    const issuedAt = new Date().toISOString();
+    return { feeds: this.key().signFeeds(canonicalJson({ playerId, issuedAt, digest, apps })) };
   }
 
   /** The newest stored version, after adding one when the contents have changed. */
@@ -177,6 +211,17 @@ async function contentFor(
     where: { tenantId, id: { in: [...idsOf('playlist'), ...inLayouts] } },
     select: { id: true, published: { select: { snapshot: true } } },
   });
+  const playlists = Object.fromEntries(
+    playlistRows.map(({ id, published }) => [
+      id,
+      playlistSnapshotSchema.parse(published?.snapshot),
+    ]),
+  );
+  const shown = { playlists, layouts: Object.fromEntries(layouts) };
+  const apps = await tx.app.findMany({
+    where: { tenantId, id: { in: appIdsIn(shown) } },
+    select: { id: true, type: true, settings: true },
+  });
   return {
     schemaVersion: 1,
     playerId,
@@ -194,12 +239,12 @@ async function contentFor(
       },
       content: { type: content.type, id: content.id },
     })),
-    playlists: Object.fromEntries(
-      playlistRows.map(({ id, published }) => [
-        id,
-        playlistSnapshotSchema.parse(published?.snapshot),
-      ]),
+    ...shown,
+    // Not `source`: where the data comes from can be a secret of the customer.
+    ...appsPart(
+      Object.fromEntries(
+        apps.map(({ id, type, settings }) => [id, screenAppSchema.parse({ type, settings })]),
+      ),
     ),
-    layouts: Object.fromEntries(layouts),
   };
 }

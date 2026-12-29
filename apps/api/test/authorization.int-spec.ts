@@ -10,7 +10,7 @@ import type {
 } from '@dsignos/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { newPlayer, offerFor, pairDevice } from './support/device.js';
-import { type Account, bodyOf, type Client, Harness } from './support/harness.js';
+import { type Account, bodyOf, type Client, Harness, LOOK } from './support/harness.js';
 
 /**
  * Goes through every route in the OpenAPI description, so that a new route is tested without anybody
@@ -43,6 +43,11 @@ type Person = Client & { account: Account };
 const DAY = 24 * 60 * 60_000;
 const day = (offset: number) => new Date(Date.now() + offset * DAY).toISOString().slice(0, 10);
 
+const AGENDA = {
+  ...{ name: 'Agenda', type: 'agenda', source: { url: 'https://calendar.example/secret.ics' } },
+  settings: { ...LOOK, title: '', days: 7, maxEvents: 5, showLocation: true },
+};
+
 /** A customer that has one of everything. */
 async function furnished(harness: Harness) {
   const tenantId = await harness.createTenant();
@@ -62,6 +67,7 @@ async function furnished(harness: Harness) {
       ...{ mimeType: 'image/png', sizeBytes: 100, width: 1920, height: 1080 },
     },
   });
+  const appId = await harness.newApp(owner, AGENDA);
   const playlist = await make<Playlist>('/playlists', { name: 'P' });
   await owner.patch(`/playlists/${playlist.id}`, { items: [{ mediaId }] }).expect(200);
   await owner.post(`/playlists/${playlist.id}/publish`).expect(200);
@@ -102,6 +108,7 @@ async function furnished(harness: Harness) {
     'screen-groups': group.id,
     players: player.id,
     media: mediaId,
+    apps: appId,
     playlists: playlist.id,
     layouts: layout.id,
     schedules: planned.id,
@@ -144,6 +151,7 @@ beforeAll(async () => {
     'post /players/{id}/pair': { code },
     'post /players/{id}/commands': { type: 'reboot' },
     'patch /media/{id}': { name: 'X' },
+    'put /apps/{id}': AGENDA,
     'patch /playlists/{id}': { name: 'X', items: [{ mediaId }] },
     'patch /layouts/{id}': { name: 'X' },
     'patch /schedules/{id}': schedule,
@@ -261,6 +269,12 @@ describe('the owner of another customer', () => {
         'patch',
         `/playlists/${ids.playlists}`,
         { items: [{ placementId: theirs['ad-placements'] }] },
+      ],
+      ['patch', `/playlists/${ids.playlists}`, { items: [{ appId: theirs.apps }] }],
+      [
+        'patch',
+        `/layouts/${ids.layouts}`,
+        { zones: [{ ...zone, content: { type: 'app', id: theirs.apps } }] },
       ],
       [
         'patch',
