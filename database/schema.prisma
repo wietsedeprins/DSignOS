@@ -31,6 +31,8 @@ model Tenant {
   screenGroups    ScreenGroup[]
   players         Player[]
   mediaAssets     MediaAsset[]
+  mediaFolders    MediaFolder[]
+  brand           Brand?
   apps            App[]
   categories      ProductCategory[]
   products        Product[]
@@ -455,6 +457,11 @@ model MediaAsset {
   duplicateOfId   String?   @map("duplicate_of_id") @db.Uuid
   scanResult      String?   @map("scan_result")
   archivedAt      DateTime? @map("archived_at") @db.Timestamptz(3)
+  folderId        String?   @map("folder_id") @db.Uuid
+  /// The type of the upload, when it had to be converted.
+  convertedFrom   String?   @map("converted_from")
+  /// Who made a photo from the free library, as `creditSchema`.
+  credit          Json?
   /// The days and hours on which screens may show it, as `whenSchema`. Null for always.
   when            Json?     @map("shown_when")
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -466,9 +473,12 @@ model MediaAsset {
   playlistItems PlaylistItem[]
   layoutZones   LayoutZone[]
   adCreatives   AdCreative[]
+  folder        MediaFolder?   @relation(fields: [tenantId, folderId], references: [tenantId, id], onDelete: NoAction)
+  logoOf        Brand[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, sha256])
+  @@index([tenantId, folderId])
   @@index([status, updatedAt])
   @@index([uploadedById])
   @@map("media_assets")
@@ -492,6 +502,41 @@ model MediaFile {
 
   @@unique([tenantId, assetId, kind])
   @@map("media_files")
+}
+
+/// Can only be deleted when it is empty.
+model MediaFolder {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  parentId  String?  @map("parent_id") @db.Uuid
+  name      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  parent   MediaFolder?  @relation("inside", fields: [tenantId, parentId], references: [tenantId, id], onDelete: NoAction)
+  children MediaFolder[] @relation("inside")
+  media    MediaAsset[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, parentId])
+  @@map("media_folders")
+}
+
+/// The house style. Fonts are the name of a built-in one, or the id of an uploaded one.
+model Brand {
+  tenantId    String   @id @map("tenant_id") @db.Uuid
+  colors      String[]
+  logoId      String?  @map("logo_id") @db.Uuid
+  headingFont String   @map("heading_font")
+  bodyFont    String   @map("body_font")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  logo   MediaAsset? @relation(fields: [tenantId, logoId], references: [tenantId, id], onDelete: NoAction)
+
+  @@index([tenantId, logoId])
+  @@map("brands")
 }
 
 /// A clock, a ticker, the weather and so on, with the settings that a customer chose. There is no
@@ -727,7 +772,10 @@ model Layout {
   id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenantId    String   @map("tenant_id") @db.Uuid
   name        String
-  orientation String
+  width       Int
+  height      Int
+  /// Only to make layouts from. It is never published.
+  isTemplate  Boolean  @default(false) @map("is_template")
   background  String   @default("#000000")
   publishedId String?  @map("published_id") @db.Uuid
   hasChanges  Boolean  @default(true) @map("has_changes")
@@ -747,7 +795,7 @@ model Layout {
   @@map("layouts")
 }
 
-/// In pixels of the canvas. A zone holds media, a playlist or an app, or nothing yet.
+/// In pixels of the canvas. A zone holds media, a playlist, an app, a text or a shape, or nothing yet.
 model LayoutZone {
   id         String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenantId   String  @map("tenant_id") @db.Uuid
@@ -763,6 +811,10 @@ model LayoutZone {
   mediaId    String? @map("media_id") @db.Uuid
   playlistId String? @map("playlist_id") @db.Uuid
   appId      String? @map("app_id") @db.Uuid
+  /// A text or a shape, as `elementSchema`.
+  element    Json?
+  /// What only somebody who manages the design may change: `lockSchema`.
+  lock       String  @default("none")
 
   /// Also directly, or the order in which a tenant is deleted would break the relations below.
   tenant   Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
