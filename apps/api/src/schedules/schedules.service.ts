@@ -45,7 +45,7 @@ import {
   toSchedule,
   toTargets,
 } from './schedule-row.js';
-import { screensOf, targeting } from './screens.js';
+import { requireTargets, screensOf, targetColumns, targeting } from './screens.js';
 
 const complete = new ZodPipe(saveScheduleSchema);
 
@@ -295,15 +295,7 @@ function toColumns(input: SaveSchedule) {
 async function prepare(tx: Database, tenantId: string, input: SaveSchedule) {
   requireRealTimes(input);
   await requirePublished(tx, tenantId, input.content);
-  const idsOf = (type: Target['type']) =>
-    input.targets.filter((target) => target.type === type).map(({ id }) => id);
-  const [players, groups] = [idsOf('player'), idsOf('screen_group')];
-  const found =
-    (await tx.player.count({ where: { tenantId, id: { in: players } } })) +
-    (await tx.screenGroup.count({ where: { tenantId, id: { in: groups } } }));
-  if (found < input.targets.length) {
-    throw new BadRequestException('Some of these screens or screen groups do not exist.');
-  }
+  await requireTargets(tx, tenantId, input.targets);
   return toColumns(input);
 }
 
@@ -314,10 +306,7 @@ async function saveTargets(
   targets: Target[],
 ): Promise<void> {
   await tx.scheduleTarget.createMany({
-    data: targets.map(({ type, id }) => ({
-      ...{ tenantId, scheduleId },
-      ...(type === 'player' ? { playerId: id } : { screenGroupId: id }),
-    })),
+    data: targets.map((target) => ({ tenantId, scheduleId, ...targetColumns(target) })),
   });
 }
 

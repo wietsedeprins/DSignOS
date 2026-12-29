@@ -168,6 +168,8 @@ export class PlayersService {
         request && (await tx.pairingRequest.deleteMany({ where: { id: request.id } })).count > 0;
       if (!used) throw new BadRequestException('This pairing code is wrong or has expired.');
       await this.credentials.endAccess(tx, tenantId, id);
+      // The new device does not know what the old one played, so it gets a new share of each booking.
+      await tx.adBookingScreen.deleteMany({ where: { tenantId, playerId: id } });
       await tx.playerCredential.create({
         data: {
           tenantId,

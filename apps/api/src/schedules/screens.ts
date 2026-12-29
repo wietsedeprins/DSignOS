@@ -1,5 +1,6 @@
 import type { Target } from '@dsignos/contracts';
 import type { Database } from '@dsignos/database';
+import { BadRequestException } from '@nestjs/common';
 
 export interface Screen {
   id: string;
@@ -31,6 +32,25 @@ export async function screensOf(
     timezone: location?.timezone ?? tenant.defaultTimezone,
   }));
 }
+
+export async function requireTargets(
+  tx: Database,
+  tenantId: string,
+  targets: Target[],
+): Promise<void> {
+  const idsOf = (type: Target['type']) =>
+    targets.filter((target) => target.type === type).map(({ id }) => id);
+  const found =
+    (await tx.player.count({ where: { tenantId, id: { in: idsOf('player') } } })) +
+    (await tx.screenGroup.count({ where: { tenantId, id: { in: idsOf('screen_group') } } }));
+  if (found < targets.length) {
+    throw new BadRequestException('Some of these screens or screen groups do not exist.');
+  }
+}
+
+/** The columns of a row that means one screen or group. */
+export const targetColumns = ({ type, id }: Target) =>
+  type === 'player' ? { playerId: id } : { screenGroupId: id };
 
 /** Finds rows with a target that means this screen, by itself or through its group. */
 export function targeting({ id, screenGroupId }: Pick<Screen, 'id' | 'screenGroupId'>) {

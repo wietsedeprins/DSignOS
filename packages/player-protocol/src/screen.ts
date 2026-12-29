@@ -1,3 +1,5 @@
+import type { AdRef } from '@dsignos/contracts';
+
 /** What the agent tells the page on the same device. Both always come from the same release. */
 
 export interface ScreenItem {
@@ -9,7 +11,32 @@ export interface ScreenItem {
   durationMs: number | null;
 }
 
-export type ScreenZoneContent = { type: 'items'; items: ScreenItem[] } | { type: 'clock' };
+/** A place for an advertisement. The page asks the agent which one, shortly before its turn. */
+export interface ScreenAdSlot {
+  kind: 'ad';
+  placementId: string;
+}
+
+export interface AdRequest {
+  placementId: string;
+  /** The `key` of the content that plays, and which zone of it asks. */
+  key: string;
+  zone: number;
+}
+
+/** One time that an advertisement may be shown. */
+export interface AdOffer {
+  /** For the playback event, so that the agent recognises it. */
+  eventId: string;
+  item: ScreenItem;
+  ad: AdRef;
+  /** The page drops the offer when the manifest has changed or the time has passed. */
+  manifestVersion: number;
+  startBefore: number;
+}
+
+export type ScreenZoneContent =
+  { type: 'items'; items: (ScreenItem | ScreenAdSlot)[] } | { type: 'clock' };
 
 export interface ScreenZone {
   x: number;

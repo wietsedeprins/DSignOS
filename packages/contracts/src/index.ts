@@ -1,4 +1,5 @@
 export * from './access.js';
+export * from './ads.js';
 export * from './audit.js';
 export * from './auth.js';
 export * from './common.js';

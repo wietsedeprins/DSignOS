@@ -3,6 +3,7 @@ import {
   idSchema,
   layoutSnapshotSchema,
   type MediaSnapshot,
+  mediaSnapshotSchema,
   playlistSnapshotSchema,
   programLevelSchema,
   recurrenceSchema,
@@ -30,6 +31,38 @@ const programEntrySchema = z.object({
   content: contentRefSchema,
 });
 
+/** A booked advertisement that this player may show in the places for it. */
+const adBookingSchema = z.object({
+  id: idSchema,
+  campaignId: idSchema,
+  placementId: idSchema,
+  /** The days and hours of the booking. It never plays outside them. */
+  rule: z.object({
+    timezone: z.string(),
+    startsAt: z.iso.datetime(),
+    endsAt: z.iso.datetime(),
+    recurrence: z.object({ ...recurrenceSchema.shape, until: z.iso.date() }),
+  }),
+  /** Only approved ones that fit. They take turns. */
+  creatives: z
+    .array(mediaSnapshotSchema.extend({ creativeId: idSchema, durationMs: z.number().int() }))
+    .min(1),
+  /** On this player, by the calendar of `rule.timezone`. */
+  maxPlaysPerDay: z.number().int().min(1).nullable(),
+  /**
+   * The part of the booked plays that is for this player: `plays` in total, of which it had done
+   * `played` at the moment `since`. The rest is spread evenly. Null without a limit.
+   */
+  share: z
+    .object({
+      plays: z.number().int().min(0),
+      played: z.number().int().min(0),
+      since: z.iso.datetime(),
+    })
+    .nullable(),
+});
+export type ManifestAd = z.infer<typeof adBookingSchema>;
+
 /** What the API freezes together for one player. */
 export const manifestContentSchema = z.object({
   schemaVersion: z.literal(1),
@@ -40,6 +73,8 @@ export const manifestContentSchema = z.object({
   /** Everything that the program refers to, by id. */
   playlists: z.record(idSchema, playlistSnapshotSchema),
   layouts: z.record(idSchema, layoutSnapshotSchema),
+  /** Left out when there are none. */
+  ads: z.array(adBookingSchema).min(1).optional(),
 });
 export type ManifestContent = z.infer<typeof manifestContentSchema>;
 
@@ -76,10 +111,13 @@ export type ManifestReply = z.infer<typeof manifestReplySchema>;
 export function assetsOf({
   playlists,
   layouts,
-}: Pick<ManifestContent, 'playlists' | 'layouts'>): MediaSnapshot[] {
+  ads = [],
+}: Pick<ManifestContent, 'playlists' | 'layouts' | 'ads'>): MediaSnapshot[] {
   const inPlaylists = Object.values(playlists).flatMap(({ items }) => items);
   const inLayouts = Object.values(layouts).flatMap(({ zones }) =>
     zones.flatMap(({ content }) => (content.type === 'media' ? [content.media] : [])),
   );
-  return [...new Map([...inPlaylists, ...inLayouts].map((it) => [it.sha256, it])).values()];
+  const inAds = ads.flatMap(({ creatives }) => creatives);
+  const all = [...inPlaylists, ...inLayouts, ...inAds];
+  return [...new Map(all.map((it) => [it.sha256, it])).values()];
 }

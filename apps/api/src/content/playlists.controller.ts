@@ -94,7 +94,7 @@ export class PlaylistsController {
     description: 'The draft is now what screens show. Safe to repeat.',
     schema: toOpenApiSchema(playlistDetailSchema),
   })
-  @ApiConflictResponse({ description: 'The playlist is empty.' })
+  @ApiConflictResponse({ description: 'The playlist holds no image or video.' })
   publish(
     @CurrentTenant() tenant: TenantContext,
     @Param('id', idPipe) id: string,

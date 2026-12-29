@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   byPrecedence,
   type Candidate,
+  dailyRule,
   existsLocally,
   firstOverlap,
   isFinished,
@@ -237,5 +238,26 @@ describe('program', () => {
   it('does not cut something that goes on without a pause', () => {
     const allDay = candidate('all', { rule: rule('2027-01-01T00:00', '2027-01-02T00:00', {}) });
     expect(plays([allDay], '2027-01-04T00:00Z', '2027-01-08T00:00Z')).toEqual(['00:00-00:00 all']);
+  });
+});
+
+describe('hours of every week', () => {
+  const hours = {
+    ...{ timezone: BRUSSELS, firstDate: '2027-01-04', lastDate: '2027-01-08' },
+    ...{ weekdays: [1, 5], startTime: '22:00', endTime: '02:00' },
+  };
+
+  it('can go on after midnight, also on the last date', () => {
+    expect(utc(dailyRule(hours), '2027-01-01T00:00Z', '2027-02-01T00:00Z')).toEqual([
+      '2027-01-04T21:00/2027-01-05T01:00',
+      '2027-01-08T21:00/2027-01-09T01:00',
+    ]);
+  });
+
+  it('last a whole day when they end at the time they start', () => {
+    const always = dailyRule({ ...hours, weekdays: [1], startTime: '00:00', endTime: '00:00' });
+    expect(utc(always, '2027-01-01T00:00Z', '2027-02-01T00:00Z')).toEqual([
+      '2027-01-03T23:00/2027-01-04T23:00',
+    ]);
   });
 });

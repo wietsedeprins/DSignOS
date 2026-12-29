@@ -23,6 +23,28 @@ export interface Span {
   end: Date | null;
 }
 
+/** Every week the same clock times, from the first up to and including the last date. */
+export interface DailyHours {
+  timezone: string;
+  firstDate: string;
+  lastDate: string;
+  weekdays: readonly number[];
+  startTime: string;
+  /** Not later than `startTime` means: on the next day. */
+  endTime: string;
+}
+
+export function dailyRule(hours: DailyHours) {
+  const { timezone, firstDate, lastDate, weekdays, startTime, endTime } = hours;
+  const endDate = endTime <= startTime ? addDays(firstDate, 1) : firstDate;
+  return {
+    timezone,
+    startsAt: toInstant(`${firstDate}T${startTime}`, timezone),
+    endsAt: toInstant(`${endDate}T${endTime}`, timezone),
+    recurrence: { weekdays: [...weekdays], until: lastDate },
+  } satisfies Rule;
+}
+
 /** Every period of the rule that falls at least partly between `from` and `to`, in order. */
 export function occurrences(rule: Rule, from: Date, to: Date): Span[] {
   const { timezone, startsAt, endsAt, recurrence } = rule;

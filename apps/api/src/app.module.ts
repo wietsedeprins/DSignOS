@@ -1,6 +1,17 @@
 import { HealthModule, InfrastructureModule, MediaQueue, MediaStorage } from '@dsignos/server-kit';
 import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { AdvertisersController } from './ads/advertisers.controller.js';
+import { AdvertisersService } from './ads/advertisers.service.js';
+import { BookingsService } from './ads/bookings.service.js';
+import { CampaignsController } from './ads/campaigns.controller.js';
+import { CampaignsService } from './ads/campaigns.service.js';
+import { CreativesService } from './ads/creatives.service.js';
+import { PlacementsController } from './ads/placements.controller.js';
+import { PlacementsService } from './ads/placements.service.js';
+import { ReportsController } from './ads/reports.controller.js';
+import { ReportsService } from './ads/reports.service.js';
+import { ScreenAdsService } from './ads/screen-ads.service.js';
 import { AuditController } from './audit/audit.controller.js';
 import { LayoutsController } from './content/layouts.controller.js';
 import { LayoutsService } from './content/layouts.service.js';
@@ -69,6 +80,10 @@ export class AppModule {
         SchedulesController,
         ProgramController,
         DefaultContentController,
+        PlacementsController,
+        AdvertisersController,
+        CampaignsController,
+        ReportsController,
         AuditController,
         PlatformController,
       ],
@@ -97,6 +112,13 @@ export class AppModule {
         SchedulesService,
         ProgramService,
         DefaultContentService,
+        PlacementsService,
+        AdvertisersService,
+        CampaignsService,
+        CreativesService,
+        BookingsService,
+        ScreenAdsService,
+        ReportsService,
         PlatformService,
       ],
     };

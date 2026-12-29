@@ -14,6 +14,7 @@ import {
 import { isFinished } from '@dsignos/scheduling';
 import { MediaStorage } from '@dsignos/server-kit';
 import { Inject, Injectable } from '@nestjs/common';
+import { ScreenAdsService } from '../ads/screen-ads.service.js';
 import { DATABASE } from '../database.js';
 import { API_ENV, type ApiEnv } from '../env.js';
 import type { PlayerContext } from '../identity/access.js';
@@ -37,6 +38,7 @@ export class ManifestsService {
     @Inject(API_ENV) private readonly env: ApiEnv,
     private readonly storage: MediaStorage,
     private readonly limiter: RateLimiter,
+    private readonly ads: ScreenAdsService,
   ) {}
 
   /** What a device must remember when it is paired. */
@@ -49,19 +51,22 @@ export class ManifestsService {
     const { tenantId, playerId } = player;
     await this.limiter.consume(MANIFEST_PER_PLAYER, playerId);
     // One moment for all queries, so that a manifest never mixes two states.
-    const content = await this.db.$transaction(
+    const planned = await this.db.$transaction(
       async (tx) => {
-        const planned = await contentFor(tx, player);
+        const current = await contentFor(tx, player);
         const hold = await tx.playerHold.findUnique({
           where: { tenantId_playerId: { tenantId, playerId } },
           select: { content: true },
         });
         return hold
-          ? withHold(planned, manifestContentSchema.parse(hold.content), new Date())
-          : planned;
+          ? withHold(current, manifestContentSchema.parse(hold.content), new Date())
+          : current;
       },
       { isolationLevel: 'RepeatableRead' },
     );
+    // Also on a screen that was put back: what is no longer approved must not return.
+    const ads = await this.ads.forScreen(player, placementsIn(planned));
+    const content = { ...planned, ...(ads.length > 0 && { ads }) };
     const { version, payload } = await this.latest(player, content, have ?? 0);
     if (version === have) return { manifest: null };
 
@@ -128,6 +133,14 @@ export class ManifestsService {
     return (this.signer ??= new ManifestSigner(this.env.MANIFEST_SIGNING_SECRET));
   }
 }
+
+const placementsIn = ({ playlists }: ManifestContent): string[] => [
+  ...new Set(
+    Object.values(playlists).flatMap(({ adSlots = [] }) =>
+      adSlots.map(({ placementId }) => placementId),
+    ),
+  ),
+];
 
 async function contentFor(
   tx: Database,

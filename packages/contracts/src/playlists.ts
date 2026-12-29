@@ -9,18 +9,24 @@ export const MAX_PLAYLIST_ITEMS = 200;
 /** From one second to one hour. */
 const durationSchema = z.number().int().min(1_000).max(3_600_000);
 
-export const savePlaylistItemSchema = z.strictObject({
-  mediaId: idSchema,
-  /** Null: an image gets 10 seconds and a video its own length. A video can only be cut short. */
-  durationMs: durationSchema.nullable().default(null),
-});
+export const savePlaylistItemSchema = z.union([
+  z.strictObject({
+    mediaId: idSchema,
+    /** Null: an image gets 10 seconds and a video its own length. A video can only be cut short. */
+    durationMs: durationSchema.nullable().default(null),
+  }),
+  /** Here an advertisement plays when one is booked. Otherwise the next item follows at once. */
+  z.strictObject({ placementId: idSchema }),
+]);
 export type SavePlaylistItem = z.infer<typeof savePlaylistItemSchema>;
 
 export const playlistItemSchema = z.object({
-  media: mediaSchema,
+  /** Null for a place for advertisements. */
+  media: mediaSchema.nullable(),
+  placement: z.object({ id: idSchema, name: z.string(), durationMs: z.number().int() }).nullable(),
   /** What was chosen, or null for the usual length. */
   durationMs: z.number().int().nullable(),
-  /** How long it really plays. */
+  /** How long it really plays. 0 for a place for advertisements, because it can stay empty. */
   playsMs: z.number().int(),
 });
 export type PlaylistItem = z.infer<typeof playlistItemSchema>;
@@ -29,7 +35,7 @@ export const playlistSchema = publicationSchema.extend({
   id: idSchema,
   name: z.string(),
   itemCount: z.number().int(),
-  /** One round of the draft. */
+  /** One round of the draft, without advertisements. */
   totalMs: z.number().int(),
   updatedAt: z.iso.datetime(),
 });
@@ -70,5 +76,13 @@ export type MediaSnapshot = z.infer<typeof mediaSnapshotSchema>;
 export const playlistSnapshotSchema = z.object({
   schemaVersion: z.literal(1),
   items: z.array(mediaSnapshotSchema.extend({ durationMs: z.number().int() })),
+  /**
+   * Places for advertisements, in order. Each comes before the item with index `before`, or after
+   * the last one. They are apart from the items, so that older players just skip them.
+   */
+  adSlots: z
+    .array(z.object({ before: z.number().int().min(0), placementId: idSchema }))
+    .min(1)
+    .optional(),
 });
 export type PlaylistSnapshot = z.infer<typeof playlistSnapshotSchema>;

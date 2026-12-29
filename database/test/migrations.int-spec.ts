@@ -139,6 +139,58 @@ describe('published versions', () => {
   });
 });
 
+describe('advertisements', () => {
+  beforeAll(async () => {
+    database = await createTemporaryDatabase();
+    await database.prisma('migrate', 'deploy');
+    pool = new pg.Pool({ connectionString: database.url });
+  });
+  afterAll(async () => {
+    await pool.end();
+    await database.drop();
+  });
+
+  it('go away with their tenant, although some of them refer to each other', async () => {
+    await pool.query(`
+      INSERT INTO tenants (name, slug) VALUES ('A', 'a');
+      INSERT INTO players (tenant_id, name) SELECT id, 'P' FROM tenants;
+      INSERT INTO media_assets (id, tenant_id, name, mime_type, size_bytes)
+        SELECT gen_random_uuid(), id, 'M', 'image/png', 1 FROM tenants;
+      INSERT INTO ad_placements (tenant_id, name, orientation, duration_ms)
+        SELECT id, 'R', 'landscape', 10000 FROM tenants;
+      INSERT INTO playlists (tenant_id, name) SELECT id, 'L' FROM tenants;
+      INSERT INTO playlist_items (tenant_id, playlist_id, position, placement_id)
+        SELECT p.tenant_id, p.id, 0, r.id FROM playlists p, ad_placements r;
+      INSERT INTO playlist_items (tenant_id, playlist_id, position, media_id)
+        SELECT p.tenant_id, p.id, 1, m.id FROM playlists p, media_assets m;
+      INSERT INTO layouts (tenant_id, name, orientation) SELECT id, 'I', 'portrait' FROM tenants;
+      INSERT INTO layout_zones (tenant_id, layout_id, position, name, x, y, width, height, fit,
+          media_id)
+        SELECT l.tenant_id, l.id, 0, 'Z', 0, 0, 100, 100, 'cover', m.id
+        FROM layouts l, media_assets m;
+      INSERT INTO advertisers (tenant_id, name) SELECT id, 'B' FROM tenants;
+      INSERT INTO ad_campaigns (tenant_id, advertiser_id, name)
+        SELECT tenant_id, id, 'C' FROM advertisers;
+      INSERT INTO ad_creatives (tenant_id, campaign_id, media_id)
+        SELECT c.tenant_id, c.id, m.id FROM ad_campaigns c, media_assets m;
+      INSERT INTO ad_bookings (tenant_id, campaign_id, placement_id, timezone, first_date,
+          last_date, weekdays, start_time, end_time)
+        SELECT c.tenant_id, c.id, r.id, 'Europe/Brussels', '2027-01-01', '2027-01-31', '{1}',
+          '00:00', '00:00' FROM ad_campaigns c, ad_placements r;
+      INSERT INTO ad_booking_targets (tenant_id, booking_id, player_id)
+        SELECT b.tenant_id, b.id, p.id FROM ad_bookings b, players p;
+      INSERT INTO ad_booking_screens (tenant_id, booking_id, player_id)
+        SELECT b.tenant_id, b.id, p.id FROM ad_bookings b, players p`);
+    await expect(
+      pool.query(`UPDATE playlist_items SET media_id = (SELECT id FROM media_assets)`),
+    ).rejects.toThrow('playlist_items_content_check');
+    await pool.query('DELETE FROM tenants');
+    for (const table of ['ad_bookings', 'ad_booking_screens', 'advertisers', 'ad_placements']) {
+      expect((await pool.query(`SELECT 1 FROM ${table}`)).rowCount).toBe(0);
+    }
+  });
+});
+
 describe('migrations on a database of sprint 1', () => {
   it('keep the existing data', async () => {
     const previous = '20261228220000_identity_and_tenants';

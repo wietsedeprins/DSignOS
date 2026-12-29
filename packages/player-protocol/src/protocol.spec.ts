@@ -39,8 +39,21 @@ it('writes the same content as the same text', () => {
   expect(() => canonicalJson(NaN)).toThrow();
 });
 
-it('lists every file once', () => {
+it('lists every file once, also those of advertisements', () => {
   expect(assetsOf(manifest).map(({ sha256 }) => sha256[0])).toEqual(['a', 'b']);
+  const ad = {
+    ...{ id: randomUUID(), campaignId: randomUUID(), placementId: randomUUID() },
+    rule: {
+      ...{ timezone: 'Europe/Brussels', recurrence: { weekdays: [1], until: '2027-01-31' } },
+      ...{ startsAt: '2027-01-01T08:00:00.000Z', endsAt: '2027-01-01T16:00:00.000Z' },
+    },
+    creatives: [shared, media('c')].map((it) => ({
+      ...{ ...it, creativeId: randomUUID(), durationMs: 10_000 },
+    })),
+    ...{ maxPlaysPerDay: null, share: null },
+  };
+  const files = assetsOf({ ...manifest, ads: [ad] });
+  expect(files.map(({ sha256 }) => sha256[0])).toEqual(['a', 'b', 'c']);
 });
 
 describe('signature', () => {

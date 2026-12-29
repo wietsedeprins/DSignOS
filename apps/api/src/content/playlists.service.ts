@@ -18,6 +18,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { requirePlacements } from '../ads/placements.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { DATABASE } from '../database.js';
 import type { TenantContext } from '../identity/access.js';
@@ -64,14 +65,21 @@ export class PlaylistsService {
       where: { tenantId_id: { tenantId, id } },
       include: {
         ...PUBLISHED,
-        items: { include: { media: { include: MEDIA_FILES } }, ...IN_ORDER },
+        items: {
+          include: {
+            media: { include: MEDIA_FILES },
+            placement: { select: { id: true, name: true, durationMs: true } },
+          },
+          ...IN_ORDER,
+        },
       },
     });
     if (!row) throw notFound();
     const [items, usedIn] = await Promise.all([
       Promise.all(
         row.items.map(async (item) => ({
-          media: await this.media.toMedia(item.media),
+          media: item.media && (await this.media.toMedia(item.media)),
+          placement: item.placement,
           durationMs: item.durationMs,
           playsMs: playsMs(item),
         })),
@@ -131,13 +139,14 @@ export class PlaylistsService {
       if (published && !hasChanges) return;
       const snapshot = await takeSnapshot(tx, tenantId, id);
       if (snapshot.items.length === 0) {
-        throw new ConflictException('An empty playlist cannot be published.');
+        throw new ConflictException('A playlist needs at least one image or video.');
       }
       const version = (published?.version ?? 0) + 1;
       const { id: publishedId } = await tx.playlistVersion.create({
         data: {
           ...{ tenantId, playlistId: id, version, snapshot, publishedById: userId },
           mediaIds: [...new Set(snapshot.items.map(({ mediaId }) => mediaId))],
+          placementIds: [...new Set(snapshot.adSlots?.map(({ placementId }) => placementId))],
         },
       });
       await tx.playlist.update({
@@ -184,14 +193,17 @@ async function replaceItems(
   playlistId: string,
   items: SavePlaylistItem[],
 ): Promise<void> {
-  const ids = items.map(({ mediaId }) => mediaId);
+  const media = items.flatMap((item) => ('mediaId' in item ? [item] : []));
+  const ids = media.map(({ mediaId }) => mediaId);
   await requireMedia(tx, tenantId, ids);
+  const places = items.flatMap((item) => ('placementId' in item ? [item.placementId] : []));
+  await requirePlacements(tx, tenantId, places);
   const videos = await tx.mediaAsset.findMany({
     where: { tenantId, id: { in: ids }, durationMs: { not: null } },
     select: { id: true, durationMs: true },
   });
   const lengths = new Map(videos.map((video) => [video.id, video.durationMs]));
-  if (items.some((item) => (item.durationMs ?? 0) > (lengths.get(item.mediaId) ?? Infinity))) {
+  if (media.some((item) => (item.durationMs ?? 0) > (lengths.get(item.mediaId) ?? Infinity))) {
     throw new BadRequestException('A video cannot play longer than it lasts.');
   }
   await tx.playlistItem.deleteMany({ where: { tenantId, playlistId } });
@@ -203,12 +215,19 @@ async function replaceItems(
 async function takeSnapshot(tx: Database, tenantId: string, id: string) {
   const items = await tx.playlistItem.findMany({
     where: { tenantId, playlistId: id },
-    select: { durationMs: true, media: { select: SNAPSHOT_MEDIA } },
+    select: { durationMs: true, placementId: true, media: { select: SNAPSHOT_MEDIA } },
     ...IN_ORDER,
   });
+  const shown: PlaylistSnapshot['items'] = [];
+  const adSlots: NonNullable<PlaylistSnapshot['adSlots']> = [];
+  for (const { media, durationMs, placementId } of items) {
+    if (media)
+      shown.push({ ...toMediaSnapshot(media), durationMs: playsMs({ media, durationMs }) });
+    else if (placementId) adSlots.push({ before: shown.length, placementId });
+  }
   return {
-    schemaVersion: 1,
-    items: items.map((item) => ({ ...toMediaSnapshot(item.media), durationMs: playsMs(item) })),
+    ...{ schemaVersion: 1, items: shown },
+    ...(adSlots.length > 0 && { adSlots }),
   } satisfies PlaylistSnapshot;
 }
 
@@ -220,7 +239,9 @@ async function differsFromPublished(tx: Database, tenantId: string, id: string) 
   return !isDeepStrictEqual(published?.snapshot, await takeSnapshot(tx, tenantId, id));
 }
 
-function playsMs(item: { durationMs: number | null; media: { durationMs: number | null } }) {
+/** A place for advertisements counts as nothing, because it can stay empty. */
+function playsMs(item: { durationMs: number | null; media: { durationMs: number | null } | null }) {
+  if (!item.media) return 0;
   return item.durationMs ?? item.media.durationMs ?? DEFAULT_IMAGE_MS;
 }
 
