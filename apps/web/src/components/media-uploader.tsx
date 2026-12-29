@@ -1,7 +1,8 @@
 'use client';
 
-import { mediaMimeTypeSchema } from '@dsignos/contracts';
+import { mediaMimeTypeSchema, STORAGE_FULL } from '@dsignos/contracts';
 import { useEffect, useRef, useState } from 'react';
+import { ApiError } from '../lib/api';
 import { describeError } from '../lib/errors';
 import { problemWith, uploadMedia } from '../lib/upload';
 import { useTenant } from './tenant';
@@ -63,9 +64,12 @@ export function MediaUploader({ onUploaded }: { onUploaded: () => void }) {
       onUploaded();
     } catch (cause) {
       if (signal.aborted) return;
+      const full = cause instanceof ApiError && cause.code === STORAGE_FULL;
       const message = describeError(cause, {
         0: 'De upload is onderbroken. Probeer het opnieuw.',
-        409: 'Het bestand is niet volledig aangekomen. Probeer het opnieuw.',
+        409: full
+          ? 'Er is niet genoeg opslag meer voor dit bestand. Verwijder media die je niet meer gebruikt.'
+          : 'Het bestand is niet volledig aangekomen. Probeer het opnieuw.',
       });
       change(key, { state: 'failed', message });
     }

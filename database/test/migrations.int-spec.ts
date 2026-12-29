@@ -45,14 +45,48 @@ describe('migrations on an empty database', () => {
     // A new table without tenant_id must be added here on purpose.
     expect(rows.map((row) => row.table_name)).toEqual([
       '_prisma_migrations',
+      'mfa_recovery_codes',
       'pairing_requests',
       'password_reset_tokens',
+      'plans',
       'refresh_tokens',
       'service_uptime',
       'sessions',
       'tenants',
       'users',
     ]);
+  });
+
+  it('keep one invoice per month, and leave the lines of a sent one alone', async () => {
+    await pool.query(`INSERT INTO tenants (name, slug) VALUES ('Invoiced', 'invoiced')`);
+    const add = (status: string) =>
+      pool.query<{ id: string }>(
+        `INSERT INTO invoices (tenant_id, month, status, subtotal_cents, vat_cents, total_cents)
+         SELECT id, '2027-01-01', $1, 100, 21, 121 FROM tenants WHERE slug = 'invoiced'
+         RETURNING id`,
+        [status],
+      );
+    const { rows } = await add('draft');
+    await expect(add('draft')).rejects.toThrow('invoices_one_per_month');
+    const invoice = [rows[0]?.id];
+    const line = (price: number) =>
+      pool.query(
+        `INSERT INTO invoice_lines
+           (tenant_id, invoice_id, position, kind, description, quantity, unit_price_cents, vat_rate)
+         SELECT tenant_id, id, $2, 'rental', 'Scherm', 1, $2, 21 FROM invoices WHERE id = $1`,
+        [...invoice, price],
+      );
+    await line(100);
+    await pool.query(
+      `UPDATE invoices SET status = 'open', provider = 'mollie', provider_id = 'x',
+         sending_at = now(), recipient = '{}' WHERE id = $1`,
+      invoice,
+    );
+    await expect(line(200)).rejects.toThrow();
+    const change = `UPDATE invoice_lines SET quantity = 2 WHERE invoice_id = $1`;
+    await expect(pool.query(change, invoice)).rejects.toThrow();
+    await pool.query(`UPDATE invoices SET status = 'cancelled' WHERE id = $1`, invoice);
+    await add('draft');
   });
 
   it('refuse unknown roles and statuses', async () => {

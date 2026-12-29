@@ -1,3 +1,4 @@
+import { createInvoiceProvider, INVOICE_PROVIDER } from '@dsignos/billing';
 import { createDatabase } from '@dsignos/database';
 import {
   DATABASE_POOL,
@@ -10,6 +11,7 @@ import {
 } from '@dsignos/server-kit';
 import { type DynamicModule, Module } from '@nestjs/common';
 import type pg from 'pg';
+import { BillingJobs } from './billing/billing-jobs.js';
 import { DATABASE } from './database.js';
 import type { WorkerEnv } from './env.js';
 import { ClamdScanner, MALWARE_SCANNER, NoScanner } from './media/malware-scanner.js';
@@ -43,6 +45,8 @@ export class WorkerModule {
         MediaProcessor,
         MediaMaintenance,
         MediaWorker,
+        { provide: INVOICE_PROVIDER, useFactory: () => createInvoiceProvider(env) },
+        BillingJobs,
         OutageMonitor,
         PlaybackRetention,
       ],

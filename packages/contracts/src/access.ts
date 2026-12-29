@@ -30,6 +30,10 @@ export const permissionSchema = z.enum([
   'ads:manage',
   /** Decides which advertisers, campaigns and images may be shown. */
   'ads:approve',
+  /** What the customer pays for, and the invoices. */
+  'billing:read',
+  /** Who the invoices go to. */
+  'billing:manage',
   'audit:read',
 ]);
 export type Permission = z.infer<typeof permissionSchema>;

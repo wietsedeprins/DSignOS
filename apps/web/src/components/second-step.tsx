@@ -44,7 +44,7 @@ export function SecondStep() {
     );
   }
 
-  const useCode = (path: string) => async (data: FormData) => {
+  const redeem = (path: string) => async (data: FormData) => {
     const answer = await callApi(path, 'POST', { code: field(data, 'code') });
     setCodes(mfaRecoverySchema.parse(answer).recoveryCodes);
   };
@@ -60,7 +60,7 @@ export function SecondStep() {
           <ApiForm
             submitLabel="Nieuwe codes maken"
             errors={WRONG_CODE}
-            onSubmit={useCode('/auth/mfa/recovery-codes')}
+            onSubmit={redeem('/auth/mfa/recovery-codes')}
           >
             <CodeField />
           </ApiForm>
@@ -107,7 +107,7 @@ export function SecondStep() {
           <ApiForm
             submitLabel="Aanzetten"
             errors={WRONG_CODE}
-            onSubmit={useCode('/auth/mfa/enable')}
+            onSubmit={redeem('/auth/mfa/enable')}
           >
             <CodeField />
           </ApiForm>

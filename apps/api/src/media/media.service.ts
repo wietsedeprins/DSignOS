@@ -11,11 +11,26 @@ import {
   type Page,
   type RejectionReason,
   type ScanResult,
+  STORAGE_FULL,
   type UpdateMedia,
 } from '@dsignos/contracts';
-import type { Prisma, PrismaClient } from '@dsignos/database';
-import { MediaQueue, type MediaRef, MediaStorage, uploadKey } from '@dsignos/server-kit';
-import { ConflictException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import type { Database, Prisma, PrismaClient } from '@dsignos/database';
+import { lockTenant, monthAt, storageLimit } from '@dsignos/billing';
+import {
+  CodedException,
+  MediaQueue,
+  type MediaRef,
+  MediaStorage,
+  uploadKey,
+} from '@dsignos/server-kit';
+import {
+  ConflictException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { DATABASE } from '../database.js';
 import { mediaUsage } from '../content/usage.js';
@@ -42,6 +57,15 @@ export type MediaRow = Prisma.MediaAssetGetPayload<{ include: typeof MEDIA_FILES
 
 /** To a user, deleted media is gone at once. The worker still has to remove the files. */
 const VISIBLE = { status: { not: 'deleted' } } satisfies Prisma.MediaAssetWhereInput;
+
+/** What a customer has in storage. Deleted files are about to go, so those do not count. */
+export async function usedStorage(db: Database, tenantId: string): Promise<number> {
+  const { _sum } = await db.mediaAsset.aggregate({
+    where: { tenantId, ...VISIBLE },
+    _sum: { sizeBytes: true },
+  });
+  return Number(_sum.sizeBytes ?? 0);
+}
 
 @Injectable()
 export class MediaService {
@@ -120,9 +144,24 @@ export class MediaService {
     { name, mimeType, sizeBytes }: CreateMedia,
   ): Promise<MediaUpload> {
     await this.limiter.consume(UPLOADS_PER_TENANT, tenantId);
-    const row = await this.db.mediaAsset.create({
-      data: { tenantId, uploadedById: userId, name, mimeType, sizeBytes },
-      include: MEDIA_FILES,
+    const row = await this.db.$transaction(async (tx) => {
+      // Uploads that start together must not each fit in the same free space.
+      await lockTenant(tx, tenantId);
+      const [used, limit] = await Promise.all([
+        usedStorage(tx, tenantId),
+        storageLimit(tx, tenantId, monthAt(new Date())),
+      ]);
+      if (used + sizeBytes > limit) {
+        throw new CodedException(
+          STORAGE_FULL,
+          'There is not enough storage left for this file.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      return tx.mediaAsset.create({
+        data: { tenantId, uploadedById: userId, name, mimeType, sizeBytes },
+        include: MEDIA_FILES,
+      });
     });
     const upload = await this.storage.signUpload(
       { tenantId, assetId: row.id },

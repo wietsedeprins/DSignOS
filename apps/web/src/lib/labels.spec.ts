@@ -8,15 +8,20 @@ import {
   countryName,
   countryOptions,
   duration,
+  euros,
   fileSize,
   gigabytes,
   groupCommandText,
+  monthLabel,
+  monthPlus,
   overviewText,
+  periodText,
   playingTime,
   playsText,
   problemText,
   publicationText,
   scheduleText,
+  storageText,
   timezoneOptions,
   toSlug,
   updateText,
@@ -186,5 +191,22 @@ describe('advertisements', () => {
     const misfit = { type: 'misfit' as const, creative: 'Poster', placement: 'Toog' };
     expect(campaignWarningText({ ...misfit, reason: 'orientation' })).toMatch(/verkeerde stand/);
     expect(campaignWarningText({ ...misfit, reason: 'too_long' })).toMatch(/te lang/);
+  });
+});
+
+describe('invoices', () => {
+  it('name months and count over a new year', () => {
+    expect(monthLabel('2027-01')).toBe('januari 2027');
+    expect(monthPlus('2027-01', -1)).toBe('2026-12');
+    expect(monthPlus('2026-12', 12)).toBe('2027-12');
+    expect(periodText('2027-01', null)).toBe('vanaf januari 2027');
+    expect(periodText('2027-01', '2027-03')).toBe('vanaf januari 2027 tot en met maart 2027');
+  });
+
+  it('show amounts in euro', () => {
+    expect(euros(123456).replace(/\s/g, ' ')).toBe('€ 1.234,56');
+    expect(storageText({ usedBytes: 1.5 * 1024 ** 3, limitBytes: 50 * 1024 ** 3 })).toBe(
+      '1,5 van 50 GB',
+    );
   });
 });

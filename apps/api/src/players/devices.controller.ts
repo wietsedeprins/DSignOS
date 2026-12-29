@@ -21,11 +21,9 @@ import {
 } from '@dsignos/player-protocol';
 import { Public, toOpenApiSchema } from '@dsignos/server-kit';
 import {
-  BadRequestException,
   Body,
   Controller,
   Get,
-  Headers,
   HttpCode,
   HttpStatus,
   Ip,
@@ -41,7 +39,6 @@ import {
   ApiConflictResponse,
   ApiConsumes,
   ApiCreatedResponse,
-  ApiHeader,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiQuery,
@@ -50,13 +47,11 @@ import {
 } from '@nestjs/swagger';
 import { z } from 'zod';
 import { CurrentPlayer, type PlayerContext, RequirePlayer } from '../identity/access.js';
-import { ApiZodBody, idPipe, ZodPipe } from '../validation.js';
+import { ApiIdempotencyKey, ApiZodBody, IdempotencyKey, idPipe, ZodPipe } from '../validation.js';
 import { DevicesService } from './devices.service.js';
 import { ManifestsService } from './manifests.service.js';
 import { PlaybackService } from './playback.service.js';
 import { ScreenshotsService } from './screenshots.service.js';
-
-const IDEMPOTENCY_HEADER = 'Idempotency-Key';
 
 const manifestQuerySchema = z.strictObject({
   have: z.coerce.number().int().min(1).max(MAX_MANIFEST_VERSION).optional(),
@@ -122,20 +117,15 @@ export class DevicesController {
 
   @Post('events/playback')
   @HttpCode(HttpStatus.OK)
-  @ApiHeader({
-    name: IDEMPOTENCY_HEADER,
-    required: true,
-    description: 'A new UUID for every batch. Events are counted once by their own eventId.',
-    schema: { type: 'string', format: 'uuid' },
-  })
+  @ApiIdempotencyKey()
   @ApiZodBody(playbackBatchSchema)
   @ApiOkResponse({ schema: toOpenApiSchema(playbackReceiptSchema) })
   storePlayback(
     @CurrentPlayer() player: PlayerContext,
-    @Headers(IDEMPOTENCY_HEADER) key: string | undefined,
+    @IdempotencyKey() key: string,
     @Body(new ZodPipe(playbackBatchSchema)) body: PlaybackBatch,
   ): Promise<PlaybackReceipt> {
-    return this.playback.store(player, requireKey(key), body);
+    return this.playback.store(player, key, body);
   }
 
   @Post('credential')
@@ -174,10 +164,4 @@ export class DevicesController {
   ): Promise<void> {
     await this.devices.acknowledge(player, id, body);
   }
-}
-
-function requireKey(value: string | undefined): string {
-  const key = z.uuid().safeParse(value);
-  if (key.success) return key.data;
-  throw new BadRequestException(`The ${IDEMPOTENCY_HEADER} header must hold a UUID.`);
 }

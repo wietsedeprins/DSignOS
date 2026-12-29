@@ -12,6 +12,7 @@
     "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
+    "@dsignos/billing": "workspace:*",
     "@dsignos/contracts": "workspace:*",
     "@dsignos/database": "workspace:*",
     "@dsignos/server-kit": "workspace:*",

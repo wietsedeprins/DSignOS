@@ -68,6 +68,7 @@ function Header({ user }: CurrentUser) {
         DSignOS
       </Link>
       {user.platformRole !== 'user' && <Link href="/klanten">Klanten</Link>}
+      {user.platformRole === 'platform_admin' && <Link href="/facturatie">Facturatie</Link>}
       <Link href="/account" className="who">
         {user.displayName}
       </Link>

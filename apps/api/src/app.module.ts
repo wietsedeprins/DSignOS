@@ -1,3 +1,4 @@
+import { createInvoiceProvider, INVOICE_PROVIDER } from '@dsignos/billing';
 import { HealthModule, InfrastructureModule, MediaQueue, MediaStorage } from '@dsignos/server-kit';
 import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
@@ -13,6 +14,10 @@ import { ReportsController } from './ads/reports.controller.js';
 import { ReportsService } from './ads/reports.service.js';
 import { ScreenAdsService } from './ads/screen-ads.service.js';
 import { AuditController } from './audit/audit.controller.js';
+import { BillingController } from './billing/billing.controller.js';
+import { BillingService } from './billing/billing.service.js';
+import { InvoicesService } from './billing/invoices.service.js';
+import { PlatformBillingController } from './billing/platform-billing.controller.js';
 import { LayoutsController } from './content/layouts.controller.js';
 import { LayoutsService } from './content/layouts.service.js';
 import { PlaylistsController } from './content/playlists.controller.js';
@@ -86,6 +91,8 @@ export class AppModule {
         ReportsController,
         AuditController,
         PlatformController,
+        BillingController,
+        PlatformBillingController,
       ],
       providers: [
         { provide: APP_GUARD, useClass: AccessGuard },
@@ -120,6 +127,9 @@ export class AppModule {
         ScreenAdsService,
         ReportsService,
         PlatformService,
+        BillingService,
+        InvoicesService,
+        { provide: INVOICE_PROVIDER, useFactory: () => createInvoiceProvider(env) },
       ],
     };
   }

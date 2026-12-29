@@ -1,4 +1,9 @@
-import { errorEnvelopeSchema, type Page, TENANT_HEADER } from '@dsignos/contracts';
+import {
+  errorEnvelopeSchema,
+  IDEMPOTENCY_HEADER,
+  type Page,
+  TENANT_HEADER,
+} from '@dsignos/contracts';
 
 export class ApiError extends Error {
   constructor(
@@ -22,8 +27,10 @@ export async function callApi(
   method = 'GET',
   body?: object,
   tenantId?: string,
+  /** For requests that add something and must not add it twice. */
+  idempotencyKey?: string,
 ): Promise<unknown> {
-  const text = await (await request(path, method, body, tenantId)).text();
+  const text = await (await request(path, method, body, tenantId, idempotencyKey)).text();
   return text ? (JSON.parse(text) as unknown) : null;
 }
 
@@ -37,10 +44,11 @@ async function request(
   method: string,
   body?: object,
   tenantId?: string,
+  idempotencyKey?: string,
 ): Promise<Response> {
-  let response = await send(path, method, body, tenantId);
+  let response = await send(path, method, body, tenantId, idempotencyKey);
   if (response.status === 401 && !path.startsWith('/auth/login') && (await refresh())) {
-    response = await send(path, method, body, tenantId);
+    response = await send(path, method, body, tenantId, idempotencyKey);
   }
   if (!response.ok) {
     const envelope = errorEnvelopeSchema.safeParse(await response.json().catch(() => null));
@@ -72,13 +80,20 @@ export async function fetchAll<T>(
   return items;
 }
 
-function send(path: string, method: string, body?: object, tenantId?: string): Promise<Response> {
+function send(
+  path: string,
+  method: string,
+  body?: object,
+  tenantId?: string,
+  idempotencyKey?: string,
+): Promise<Response> {
   return fetch(`/api/v1${path}`, {
     method,
     ...(body && { body: JSON.stringify(body) }),
     headers: {
       ...(body && { 'Content-Type': 'application/json' }),
       ...(tenantId && { [TENANT_HEADER]: tenantId }),
+      ...(idempotencyKey && { [IDEMPOTENCY_HEADER]: idempotencyKey }),
     },
   });
 }

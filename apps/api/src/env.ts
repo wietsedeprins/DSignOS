@@ -1,8 +1,10 @@
+import { billingEnvSchema } from '@dsignos/billing';
 import { infrastructureEnvSchema, mailEnvSchema, portSchema } from '@dsignos/server-kit';
 import { z } from 'zod';
 
 export const apiEnvSchema = infrastructureEnvSchema
   .extend(mailEnvSchema.shape)
+  .extend(billingEnvSchema.shape)
   .extend({
     API_PORT: portSchema.default(4000),
     TRUSTED_PROXIES: z.coerce.number().int().min(0).max(5).default(0),

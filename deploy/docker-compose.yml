@@ -13,8 +13,9 @@ x-app-env: &app-env
   S3_SECRET_KEY: ${S3_SECRET_KEY}
   QUEUE_PREFIX: ${QUEUE_PREFIX:-dsignos}
   LOG_LEVEL: ${LOG_LEVEL:-info}
+  MOLLIE_API_KEY: ${MOLLIE_API_KEY:-}
   WEB_ORIGIN: https://${SITE_ADDRESS:-localhost}
-  SMTP_URL: smtp://mailpit:1025
+  SMTP_URL: ${MAIL_SERVER_URL:-smtp://mailpit:1025}
   MAIL_FROM: ${MAIL_FROM:-DSignOS <no-reply@dsignos.local>}
 
 services:

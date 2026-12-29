@@ -974,7 +974,7 @@ model Invoice {
   tenant Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   lines  InvoiceLine[]
 
-  /// In the migration also: one invoice per month that is not cancelled.
+  /// In the migration also: one invoice per month that is not cancelled or failed.
   @@unique([tenantId, id])
   @@unique([provider, providerId])
   @@index([month])

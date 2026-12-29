@@ -95,7 +95,7 @@ test('a new customer gets an owner, who manages locations and members', async ({
 test('staff enter a customer only in support mode and cannot change members', async ({ page }) => {
   await loginAsPlatformAdmin(page);
   await page.goto('/klanten');
-  await page.getByRole('link', { name: 'Café Demo' }).click();
+  await page.getByRole('link', { name: 'Café Demo', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Supportmodus voor Café Demo' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Organisatie' })).toBeHidden();
   await page.getByLabel(/^Reden/).fill('Vraag van de klant over locaties');

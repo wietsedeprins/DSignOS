@@ -32,6 +32,7 @@ export default function CustomersPage() {
                     <th scope="col">Korte naam</th>
                     <th scope="col">Status</th>
                     <th scope="col">Klant sinds</th>
+                    {platformRole === 'platform_admin' && <th scope="col">Contract</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -43,6 +44,16 @@ export default function CustomersPage() {
                       <td>{tenant.slug}</td>
                       <td>{STATUS_LABELS[tenant.status]}</td>
                       <td>{new Date(tenant.createdAt).toLocaleDateString('nl-BE')}</td>
+                      {platformRole === 'platform_admin' && (
+                        <td>
+                          <Link
+                            href={`/facturatie/klanten/${tenant.id}`}
+                            aria-label={`Contract van ${tenant.name}`}
+                          >
+                            Bekijken
+                          </Link>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

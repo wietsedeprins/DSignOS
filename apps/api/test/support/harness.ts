@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { PlatformRole, TenantRole } from '@dsignos/contracts';
+import { INVOICE_PROVIDER, type InvoiceProvider } from '@dsignos/billing';
 import { hashPassword, type PrismaClient } from '@dsignos/database';
 import { configureHttp, type Mail, Mailer, MediaQueue, parseEnv, REDIS } from '@dsignos/server-kit';
 import type { INestApplication } from '@nestjs/common';
@@ -38,6 +39,10 @@ export class Client {
   put = (path: string, body?: object) => this.send('put', path, body);
   patch = (path: string, body?: object) => this.send('patch', path, body);
   delete = (path: string) => this.send('delete', path);
+
+  /** For a request that adds something that must not be added twice. */
+  postOnce = (path: string, body: object, key: string = randomUUID()) =>
+    this.send('post', path, body).set('Idempotency-Key', key);
 
   inTenant(tenantId: string): Client {
     const client = new Client(this.app, this.origin, this.ip);
@@ -83,9 +88,15 @@ export class Harness {
     readonly origin: string,
   ) {}
 
-  static async start(options: { realMail?: boolean } = {}): Promise<Harness> {
+  static async start(
+    options: { realMail?: boolean; invoiceProvider?: InvoiceProvider | null } = {},
+  ): Promise<Harness> {
     const env = { ...parseEnv(apiEnvSchema, process.env), TRUSTED_PROXIES: 1 };
-    const module = await Test.createTestingModule({ imports: [AppModule.forRoot(env)] }).compile();
+    const module = await Test.createTestingModule({ imports: [AppModule.forRoot(env)] })
+      // Never the real one, whatever key a developer has.
+      .overrideProvider(INVOICE_PROVIDER)
+      .useValue(options.invoiceProvider ?? null)
+      .compile();
     const app = module.createNestApplication<INestApplication<App>>();
     configureHttp(app);
     configureRoutes(app, env);

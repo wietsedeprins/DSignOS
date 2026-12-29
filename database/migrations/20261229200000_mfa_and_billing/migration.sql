@@ -158,8 +158,8 @@ ALTER TABLE "invoices" ADD CONSTRAINT "invoices_tenant_id_fkey" FOREIGN KEY ("te
 -- AddForeignKey
 ALTER TABLE "invoice_lines" ADD CONSTRAINT "invoice_lines_tenant_id_invoice_id_fkey" FOREIGN KEY ("tenant_id", "invoice_id") REFERENCES "invoices"("tenant_id", "id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- One invoice per month. After a cancelled one, a new one can be made.
-CREATE UNIQUE INDEX "invoices_one_per_month" ON "invoices"("tenant_id", "month") WHERE "status" <> 'cancelled';
+-- One invoice per month. After one that is cancelled or that failed, a new one can be made.
+CREATE UNIQUE INDEX "invoices_one_per_month" ON "invoices"("tenant_id", "month") WHERE "status" NOT IN ('cancelled', 'failed');
 
 ALTER TABLE "plans" ADD CONSTRAINT "plans_values_check" CHECK ("screen_price_cents" >= 0 AND "storage_gb" > 0);
 ALTER TABLE "billing_profiles" ADD CONSTRAINT "billing_profiles_country_check" CHECK ("country" = 'BE');

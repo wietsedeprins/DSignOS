@@ -897,6 +897,11 @@ small.problem {
   background: var(--surface);
 }
 
+.plain {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
 .cards h2,
 .cards h3,
 .cards .heading {
@@ -945,4 +950,8 @@ tfoot td {
 
 .secret {
   overflow-wrap: anywhere;
+}
+
+details > form {
+  margin-bottom: 1rem;
 }

@@ -1,7 +1,7 @@
-import type { CreateTenant, Tenant, UpdateTenant } from '@dsignos/contracts';
+import type { CreateTenant, SetTenantStatus, Tenant, UpdateTenant } from '@dsignos/contracts';
 import type { Prisma, PrismaClient } from '@dsignos/database';
-import { ConflictException, Inject, Injectable } from '@nestjs/common';
-import { AuditService } from '../audit/audit.service.js';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { type Actor, AuditService } from '../audit/audit.service.js';
 import { DATABASE, isUniqueViolation } from '../database.js';
 import type { TenantContext } from '../identity/access.js';
 import { MembersService } from './members.service.js';
@@ -41,6 +41,23 @@ export class TenantsService {
 
   async get(tenantId: string): Promise<Tenant> {
     return toTenant(await this.db.tenant.findUniqueOrThrow({ where: { id: tenantId } }));
+  }
+
+  /** Lets a customer in, or keeps it out. Nothing is deleted. */
+  async setStatus(actor: Actor & { tenantId: string }, input: SetTenantStatus): Promise<Tenant> {
+    const { status, reason } = input;
+    return this.db.$transaction(async (tx) => {
+      const known = await tx.tenant.findUnique({ where: { id: actor.tenantId } });
+      if (!known) throw new NotFoundException('This organisation does not exist.');
+      const tenant = await tx.tenant.update({ where: { id: known.id }, data: { status } });
+      await this.audit.record(tx, actor, {
+        action: 'tenant.status_changed',
+        resourceType: 'tenant',
+        resourceId: tenant.id,
+        metadata: { from: known.status, to: status, reason },
+      });
+      return toTenant(tenant);
+    });
   }
 
   async update(context: TenantContext, data: UpdateTenant): Promise<Tenant> {
