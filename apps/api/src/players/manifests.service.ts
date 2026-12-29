@@ -1,5 +1,12 @@
 import { createHash } from 'node:crypto';
-import { appDataSchema, type MenuData, menuOf, screenAppSchema } from '@dsignos/contracts';
+import {
+  appDataSchema,
+  type CatalogData,
+  catalogDataOf,
+  type MenuData,
+  menuOf,
+  screenAppSchema,
+} from '@dsignos/contracts';
 import { type Database, Prisma, type PrismaClient } from '@dsignos/database';
 import {
   type AppFeedsReply,
@@ -22,7 +29,7 @@ import { API_ENV, type ApiEnv } from '../env.js';
 import type { PlayerContext } from '../identity/access.js';
 import { type Limit, RateLimiter } from '../identity/rate-limiter.js';
 import { MINUTE } from '../identity/tokens.js';
-import { withHold } from './holds.js';
+import { placementsIn, withHold } from './holds.js';
 import { contentFor } from './manifest-content.js';
 import { lockPlayer } from './player-credentials.js';
 
@@ -168,30 +175,27 @@ export class ManifestsService {
 }
 
 /**
- * The menus in a manifest, with the products and prices of now. Also on a screen that was put back
+ * The menus and catalogues in a manifest, with the products and prices of now. Also on a screen that was put back
  * to an earlier version: old prices must never return.
  */
 async function menusFor(
   db: Database,
   tenantId: string,
   apps: NonNullable<Manifest['apps']>,
-): Promise<Record<string, MenuData>> {
+): Promise<Record<string, MenuData | CatalogData>> {
   const menus = Object.entries(apps).flatMap(([id, app]) => {
     const { data } = screenAppSchema.safeParse(app);
-    return data?.type === 'menu' ? [[id, data.settings.categoryIds] as const] : [];
+    return data?.type === 'menu' || data?.type === 'catalog'
+      ? [{ id, type: data.type, categoryIds: data.settings.categoryIds }]
+      : [];
   });
   if (menus.length === 0) return {};
-  const wanted = [...new Set(menus.flatMap(([, categoryIds]) => categoryIds))];
+  const wanted = [...new Set(menus.flatMap(({ categoryIds }) => categoryIds))];
   const catalog = await loadCatalog(db, tenantId, wanted);
   return Object.fromEntries(
-    menus.map(([id, categoryIds]) => [id, menuOf(catalog, categoryIds)] as const),
+    menus.map(({ id, type, categoryIds }) => [
+      id,
+      (type === 'menu' ? menuOf : catalogDataOf)(catalog, categoryIds),
+    ]),
   );
 }
-
-const placementsIn = ({ playlists }: ManifestContent): string[] => [
-  ...new Set(
-    Object.values(playlists).flatMap(({ adSlots = [] }) =>
-      adSlots.map(({ placementId }) => placementId),
-    ),
-  ),
-];

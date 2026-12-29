@@ -1,7 +1,13 @@
 import { z } from 'zod';
 import { appSchema } from './apps.js';
 import { colorSchema, idSchema, nameSchema } from './common.js';
-import { publicationSchema, usageSchema } from './content.js';
+import {
+  type ContentRef,
+  contentRefSchema,
+  namedContentSchema,
+  publicationSchema,
+  usageSchema,
+} from './content.js';
 import { mediaSchema } from './media.js';
 import { fontSnapshotSchema, mediaSnapshotSchema } from './playlists.js';
 import { whenSchema } from './when.js';
@@ -82,6 +88,21 @@ export const saveZoneContentSchema = z.discriminatedUnion('type', [
 ]);
 export type SaveZoneContent = z.infer<typeof saveZoneContentSchema>;
 
+/** How long nobody touches the screen before it goes back to the start by itself. In seconds. */
+export const DEFAULT_IDLE_SECONDS = 60;
+const idleSecondsSchema = z.number().int().min(5).max(3_600);
+
+/**
+ * What a touch does. show: this content, until somebody goes back or nobody touches the screen any
+ * more. back: what was there before. home: what the screen shows by itself.
+ */
+export const zoneActionSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('show'), content: contentRefSchema }),
+  z.strictObject({ type: z.literal('back') }),
+  z.strictObject({ type: z.literal('home') }),
+]);
+export type ZoneAction = z.infer<typeof zoneActionSchema>;
+
 const placeFields = {
   name: nameSchema,
   x: z.number().int().min(0),
@@ -105,6 +126,7 @@ export const saveZoneSchema = z
   .strictObject({
     ...zoneFields,
     lock: lockSchema.default('none'),
+    action: zoneActionSchema.nullable().default(null),
     /** Null while nothing was chosen. Such a layout cannot be published. */
     content: saveZoneContentSchema.nullable(),
   })
@@ -143,6 +165,17 @@ export type ZoneContent = z.infer<typeof zoneContentSchema>;
 export const zoneSchema = z.object({
   ...zoneFields,
   lock: lockSchema,
+  action: z
+    .discriminatedUnion('type', [
+      z.object({
+        type: z.literal('show'),
+        /** Until it is published, a touch does nothing. */
+        content: namedContentSchema.extend({ isPublished: z.boolean() }),
+      }),
+      z.object({ type: z.literal('back') }),
+      z.object({ type: z.literal('home') }),
+    ])
+    .nullable(),
   content: zoneContentSchema.nullable(),
 });
 export type Zone = z.infer<typeof zoneSchema>;
@@ -165,6 +198,7 @@ export const layoutDetailSchema = layoutSchema.extend({
   zones: z.array(zoneSchema),
   /** The app with the music behind it. */
   musicAppId: idSchema.nullable(),
+  idleSeconds: z.number().int(),
   usedIn: z.array(usageSchema),
 });
 export type LayoutDetail = z.infer<typeof layoutDetailSchema>;
@@ -193,6 +227,7 @@ export const updateLayoutSchema = z
     /** This replaces the previous zones. */
     zones: saveZonesSchema,
     musicAppId: idSchema.nullable(),
+    idleSeconds: idleSecondsSchema,
   })
   .partial();
 export type UpdateLayout = z.infer<typeof updateLayoutSchema>;
@@ -202,6 +237,12 @@ export type UpdateLayout = z.infer<typeof updateLayoutSchema>;
  * publishing that playlist again also changes what this layout shows. An app is one too, and changes
  * when it is saved.
  */
+const actionField = {
+  /** Players before 0.14 do nothing when somebody touches it. */
+  action: zoneActionSchema.optional(),
+};
+const storedZoneFields = { ...zoneFields, ...actionField };
+
 export const layoutSnapshotSchema = z.object({
   schemaVersion: z.literal(1),
   width: z.number().int(),
@@ -209,7 +250,7 @@ export const layoutSnapshotSchema = z.object({
   background: z.string(),
   zones: z.array(
     z.object({
-      ...zoneFields,
+      ...storedZoneFields,
       content: z.discriminatedUnion('type', [
         z.object({ type: z.literal('media'), media: mediaSnapshotSchema }),
         z.object({ type: z.literal('playlist'), playlistId: idSchema }),
@@ -224,7 +265,7 @@ export const layoutSnapshotSchema = z.object({
    * `elements`, except their own.
    */
   appZones: z
-    .array(z.object({ ...zoneFields, at: z.number().int().min(0), appId: idSchema }))
+    .array(z.object({ ...storedZoneFields, at: z.number().int().min(0), appId: idSchema }))
     .min(1)
     .optional(),
   /**
@@ -235,7 +276,7 @@ export const layoutSnapshotSchema = z.object({
   limitedZones: z
     .array(
       z.object({
-        ...zoneFields,
+        ...storedZoneFields,
         at: z.number().int().min(0),
         media: mediaSnapshotSchema,
         when: z.array(whenSchema),
@@ -245,18 +286,25 @@ export const layoutSnapshotSchema = z.object({
     .optional(),
   /** Text and shapes, each with its index `at` in the complete list, in ascending order. */
   elements: z
-    .array(z.object({ ...placeFields, at: z.number().int().min(0), element: elementSchema }))
+    .array(
+      z.object({
+        ...{ ...placeFields, ...actionField },
+        ...{ at: z.number().int().min(0), element: elementSchema },
+      }),
+    )
     .min(1)
     .optional(),
   /** The uploaded fonts that the texts use. */
   fonts: z.array(fontSnapshotSchema).min(1).optional(),
   /** A reference, like the other apps. Players before 0.13 stay silent. */
   musicAppId: idSchema.optional(),
+  /** Left out for the usual time. */
+  idleSeconds: idleSecondsSchema.optional(),
 });
 export type LayoutSnapshot = z.infer<typeof layoutSnapshotSchema>;
 
 type Fit = { fit: Zone['fit'] };
-type Place = Omit<Zone, 'content' | 'fit' | 'lock'>;
+type Place = Omit<Zone, 'content' | 'fit' | 'lock' | 'action'> & { action?: ZoneAction };
 type StoredContent = LayoutSnapshot['zones'][number]['content'];
 type LimitedZone = NonNullable<LayoutSnapshot['limitedZones']>[number];
 
@@ -268,6 +316,17 @@ export type LayoutEntry = Place &
     | (Fit & { type: 'app'; appId: string })
     | (Fit & { type: 'clock' })
     | { type: 'element'; element: Element }
+  );
+
+/** What people can open by touching this layout. */
+export const linksIn = ({
+  zones,
+  appZones,
+  limitedZones,
+  elements,
+}: LayoutSnapshot): ContentRef[] =>
+  [zones, appZones, limitedZones, elements].flatMap((parts = []) =>
+    parts.flatMap(({ action }) => (action?.type === 'show' ? [action.content] : [])),
   );
 
 /** Everything in a snapshot from the back to the front. */

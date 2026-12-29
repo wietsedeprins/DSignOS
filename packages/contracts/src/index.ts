@@ -21,5 +21,6 @@ export * from './players.js';
 export * from './playlists.js';
 export * from './schedules.js';
 export * from './tenants.js';
+export * from './triggers.js';
 export * from './when.js';
 export * from './web-address.js';

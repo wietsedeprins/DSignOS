@@ -42,7 +42,7 @@ describe('products', () => {
     const [beer, wine] = [await category(owner, 'Bier'), await category(owner, 'Wijn')];
     const id = await add(owner, 'products', { ...PILS, categoryId: beer });
     expect((await read(owner)).categories).toEqual([
-      { id: beer, name: 'Bier', products: [{ id, ...PILS, soldOut: false }] },
+      { id: beer, name: 'Bier', products: [{ id, ...PILS, soldOut: false, photo: null }] },
       { id: wine, name: 'Wijn', products: [] },
     ]);
     await owner.put(`/catalog/products/${id}/sold-out`, { soldOut: true }).expect(204);

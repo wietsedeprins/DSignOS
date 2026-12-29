@@ -8,6 +8,7 @@ import {
 } from '@dsignos/contracts';
 import type { Database, Prisma } from '@dsignos/database';
 import { BadRequestException } from '@nestjs/common';
+import { MEDIA_FILES } from '../media/media.service.js';
 
 const BY_POSITION = { orderBy: [{ position: 'asc' }, { id: 'asc' }] } satisfies {
   orderBy: Prisma.ProductOrderByWithRelationInput[];
@@ -17,15 +18,23 @@ export const WITH_TARGETS = {
   targets: { select: { categoryId: true, productId: true } },
 } satisfies Prisma.PromotionInclude;
 
+/** Without the address of the photo, which a screen does not need. */
+type StoredProduct = Omit<Product, 'photo'> & {
+  photo: Prisma.MediaAssetGetPayload<{ include: typeof MEDIA_FILES }> | null;
+};
+export type StoredCatalog = Pick<Catalog, 'promotions'> & {
+  categories: (Omit<Catalog['categories'][number], 'products'> & { products: StoredProduct[] })[];
+};
+
 /** All of it, or only these categories, for a screen. */
 export async function loadCatalog(
   db: Database,
   tenantId: string,
   categoryIds?: string[],
-): Promise<Catalog> {
+): Promise<StoredCatalog> {
   const categories = await db.productCategory.findMany({
     where: { tenantId, ...(categoryIds && { id: { in: categoryIds } }) },
-    include: { products: BY_POSITION },
+    include: { products: { include: { photo: { include: MEDIA_FILES } }, ...BY_POSITION } },
     ...BY_POSITION,
   });
   const promotions = await db.promotion.findMany({
@@ -35,13 +44,13 @@ export async function loadCatalog(
   });
   return {
     categories: categories.map(({ id, name, products }) => ({
-      ...{ id, name, products: products.map(toProduct) },
+      ...{ id, name, products: products.map((row) => ({ ...toProduct(row), photo: row.photo })) },
     })),
     promotions: promotions.map(toPromotion),
   };
 }
 
-export function toProduct(row: Prisma.ProductGetPayload<object>): Product {
+export function toProduct(row: Prisma.ProductGetPayload<object>): Omit<Product, 'photo'> {
   const { id, name, description, prices, allergens, allergensKnown, soldOut } = row;
   return {
     ...{ id, name, description, soldOut },

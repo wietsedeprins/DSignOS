@@ -120,6 +120,17 @@ export class PlayersService {
     const { tenantId } = context;
     return this.db.$transaction(async (tx) => {
       await requirePlace(tx, tenantId, data);
+      if (data.screenGroupId !== undefined) {
+        // Its place in a wall belongs to the group that it leaves.
+        await tx.player.updateMany({
+          where: {
+            ...{ tenantId, id },
+            // A comparison with NULL is never true.
+            NOT: { screenGroupId: data.screenGroupId },
+          },
+          data: { wallColumn: null, wallRow: null },
+        });
+      }
       const { count } = await tx.player.updateMany({ where: { tenantId, id }, data });
       if (count === 0) throw notFound();
       await this.audit.record(tx, context, {

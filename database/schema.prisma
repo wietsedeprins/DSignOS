@@ -42,6 +42,7 @@ model Tenant {
   layouts         Layout[]
   layoutZones     LayoutZone[]
   schedules       Schedule[]
+  triggers        Trigger[]
   defaultContents DefaultContent[]
   playbackEvents  PlaybackEvent[]
   adPlacements    AdPlacement[]
@@ -201,17 +202,24 @@ model SupportSession {
 }
 
 model ScreenGroup {
-  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId  String   @map("tenant_id") @db.Uuid
-  name      String
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  name          String
+  /// off, together or wall: `groupSyncSchema`. The other columns are for a wall.
+  syncMode      String   @default("off") @map("sync_mode")
+  wallColumns   Int?     @map("wall_columns")
+  wallRows      Int?     @map("wall_rows")
+  wallPictureMm Int?     @map("wall_picture_mm")
+  wallGapMm     Int?     @map("wall_gap_mm")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   players         Player[]
   scheduleTargets ScheduleTarget[]
   defaultContents DefaultContent[]
   adTargets       AdBookingTarget[]
+  triggerTargets  TriggerTarget[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, name])
@@ -224,6 +232,9 @@ model Player {
   tenantId        String    @map("tenant_id") @db.Uuid
   locationId      String?   @map("location_id") @db.Uuid
   screenGroupId   String?   @map("screen_group_id") @db.Uuid
+  /// Its place in the wall of its group, from 0 at the top left.
+  wallColumn      Int?      @map("wall_column")
+  wallRow         Int?      @map("wall_row")
   name            String
   pairedAt        DateTime? @map("paired_at") @db.Timestamptz(3)
   /// By the clock of the server.
@@ -258,8 +269,10 @@ model Player {
   outages         PlayerOutage[]
   adTargets       AdBookingTarget[]
   adBookings      AdBookingScreen[]
+  triggerTargets  TriggerTarget[]
 
   @@unique([tenantId, id])
+  @@unique([tenantId, screenGroupId, wallColumn, wallRow])
   @@index([tenantId, locationId])
   @@index([tenantId, screenGroupId])
   @@map("players")
@@ -475,6 +488,7 @@ model MediaAsset {
   adCreatives   AdCreative[]
   folder        MediaFolder?   @relation(fields: [tenantId, folderId], references: [tenantId, id], onDelete: NoAction)
   logoOf        Brand[]
+  photoOf       Product[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, sha256])
@@ -619,6 +633,8 @@ model Product {
   /// False: nobody filled them in, which is not the same as none.
   allergensKnown Boolean  @default(false) @map("allergens_known")
   soldOut        Boolean  @default(false) @map("sold_out")
+  /// For a catalogue. A menu does not show it.
+  photoId        String?  @map("photo_id") @db.Uuid
   position       Int
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -626,10 +642,12 @@ model Product {
   /// Also directly, or the order in which a tenant is deleted would break the relation below.
   tenant     Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   category   ProductCategory   @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: NoAction)
+  photo      MediaAsset?       @relation(fields: [tenantId, photoId], references: [tenantId, id], onDelete: NoAction)
   promotions PromotionTarget[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, categoryId, nameKey])
+  @@index([tenantId, photoId])
   @@map("products")
 }
 
@@ -698,7 +716,9 @@ model Playlist {
   musicApp        App?              @relation(fields: [tenantId, musicAppId], references: [tenantId, id], onDelete: NoAction)
   items           PlaylistItem[]    @relation("items")
   usedInItems     PlaylistItem[]    @relation("child")
-  layoutZones     LayoutZone[]
+  layoutZones     LayoutZone[]      @relation("content")
+  linkedFrom      LayoutZone[]      @relation("linkedPlaylist")
+  triggers        Trigger[]
   schedules       Schedule[]
   defaultContents DefaultContent[]
 
@@ -785,6 +805,8 @@ model Layout {
   background  String   @default("#000000")
   /// A radio or a list of music, behind everything in it.
   musicAppId  String?  @map("music_app_id") @db.Uuid
+  /// How long nobody touches the screen before it goes back to the start.
+  idleSeconds Int      @default(60) @map("idle_seconds")
   publishedId String?  @map("published_id") @db.Uuid
   hasChanges  Boolean  @default(true) @map("has_changes")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -794,7 +816,9 @@ model Layout {
   published       LayoutVersion?   @relation("published", fields: [tenantId, publishedId], references: [tenantId, id], onDelete: NoAction)
   versions        LayoutVersion[]  @relation("versions")
   musicApp        App?             @relation(fields: [tenantId, musicAppId], references: [tenantId, id], onDelete: NoAction)
-  zones           LayoutZone[]
+  zones           LayoutZone[]     @relation("zones")
+  linkedFrom      LayoutZone[]     @relation("linkedLayout")
+  triggers        Trigger[]
   playlistItems   PlaylistItem[]
   schedules       Schedule[]
   defaultContents DefaultContent[]
@@ -807,36 +831,45 @@ model Layout {
 
 /// In pixels of the canvas. A zone holds media, a playlist, an app, a text or a shape, or nothing yet.
 model LayoutZone {
-  id         String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId   String  @map("tenant_id") @db.Uuid
-  layoutId   String  @map("layout_id") @db.Uuid
+  id               String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String  @map("tenant_id") @db.Uuid
+  layoutId         String  @map("layout_id") @db.Uuid
   /// From the back to the front.
-  position   Int
-  name       String
-  x          Int
-  y          Int
-  width      Int
-  height     Int
-  fit        String
-  mediaId    String? @map("media_id") @db.Uuid
-  playlistId String? @map("playlist_id") @db.Uuid
-  appId      String? @map("app_id") @db.Uuid
+  position         Int
+  name             String
+  x                Int
+  y                Int
+  width            Int
+  height           Int
+  fit              String
+  mediaId          String? @map("media_id") @db.Uuid
+  playlistId       String? @map("playlist_id") @db.Uuid
+  appId            String? @map("app_id") @db.Uuid
   /// A text or a shape, as `elementSchema`.
-  element    Json?
+  element          Json?
   /// What only somebody who manages the design may change: `lockSchema`.
-  lock       String  @default("none")
+  lock             String  @default("none")
+  /// What a touch does: show, back or home. Null for nothing.
+  action           String?
+  /// What it shows.
+  actionPlaylistId String? @map("action_playlist_id") @db.Uuid
+  actionLayoutId   String? @map("action_layout_id") @db.Uuid
 
   /// Also directly, or the order in which a tenant is deleted would break the relations below.
-  tenant   Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  layout   Layout      @relation(fields: [tenantId, layoutId], references: [tenantId, id], onDelete: Cascade)
-  media    MediaAsset? @relation(fields: [tenantId, mediaId], references: [tenantId, id], onDelete: NoAction)
-  playlist Playlist?   @relation(fields: [tenantId, playlistId], references: [tenantId, id], onDelete: NoAction)
-  app      App?        @relation(fields: [tenantId, appId], references: [tenantId, id], onDelete: NoAction)
+  tenant         Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  layout         Layout      @relation("zones", fields: [tenantId, layoutId], references: [tenantId, id], onDelete: Cascade)
+  media          MediaAsset? @relation(fields: [tenantId, mediaId], references: [tenantId, id], onDelete: NoAction)
+  playlist       Playlist?   @relation("content", fields: [tenantId, playlistId], references: [tenantId, id], onDelete: NoAction)
+  app            App?        @relation(fields: [tenantId, appId], references: [tenantId, id], onDelete: NoAction)
+  actionPlaylist Playlist?   @relation("linkedPlaylist", fields: [tenantId, actionPlaylistId], references: [tenantId, id], onDelete: NoAction)
+  actionLayout   Layout?     @relation("linkedLayout", fields: [tenantId, actionLayoutId], references: [tenantId, id], onDelete: NoAction)
 
   @@unique([tenantId, layoutId, position])
   @@index([tenantId, mediaId])
   @@index([tenantId, playlistId])
   @@index([tenantId, appId])
+  @@index([tenantId, actionPlaylistId])
+  @@index([tenantId, actionLayoutId])
   @@map("layout_zones")
 }
 
@@ -850,6 +883,8 @@ model LayoutVersion {
   mediaIds      String[] @map("media_ids") @db.Uuid
   playlistIds   String[] @map("playlist_ids") @db.Uuid
   appIds        String[] @default([]) @map("app_ids") @db.Uuid
+  /// The playlists and layouts that a touch opens.
+  linkedIds     String[] @default([]) @map("linked_ids") @db.Uuid
   /// No foreign key: deleting a user must not change this row.
   publishedById String?  @map("published_by") @db.Uuid
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -1247,4 +1282,48 @@ model AuditLog {
 
   @@index([tenantId, id(sort: Desc)])
   @@map("audit_logs")
+}
+
+/// A button or sensor that makes screens show something.
+model Trigger {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  name       String
+  /// The key or pin, as `triggerInputSchema`.
+  input      Json
+  playlistId String?  @map("playlist_id") @db.Uuid
+  layoutId   String?  @map("layout_id") @db.Uuid
+  /// How long a layout stays.
+  seconds    Int
+  enabled    Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant   Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  playlist Playlist?       @relation(fields: [tenantId, playlistId], references: [tenantId, id], onDelete: NoAction)
+  layout   Layout?         @relation(fields: [tenantId, layoutId], references: [tenantId, id], onDelete: NoAction)
+  targets  TriggerTarget[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, playlistId])
+  @@index([tenantId, layoutId])
+  @@map("triggers")
+}
+
+model TriggerTarget {
+  id            String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String  @map("tenant_id") @db.Uuid
+  triggerId     String  @map("trigger_id") @db.Uuid
+  playerId      String? @map("player_id") @db.Uuid
+  screenGroupId String? @map("screen_group_id") @db.Uuid
+
+  trigger     Trigger      @relation(fields: [tenantId, triggerId], references: [tenantId, id], onDelete: Cascade)
+  player      Player?      @relation(fields: [tenantId, playerId], references: [tenantId, id], onDelete: Cascade)
+  screenGroup ScreenGroup? @relation(fields: [tenantId, screenGroupId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([tenantId, triggerId, playerId])
+  @@unique([tenantId, triggerId, screenGroupId])
+  @@index([tenantId, playerId])
+  @@index([tenantId, screenGroupId])
+  @@map("trigger_targets")
 }

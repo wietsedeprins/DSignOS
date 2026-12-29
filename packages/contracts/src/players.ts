@@ -5,16 +5,74 @@ import { saveTagsSchema } from './media.js';
 
 // ---- Dashboard: managing players and groups -------------------------------------------------
 
+export const MAX_WALL_SIDE = 8;
+const wallSide = z.number().int().min(1).max(MAX_WALL_SIDE);
+
+/**
+ * How the screens of a group play. off: each on its own. together: the same at the same moment. wall:
+ * also, and each shows its own part of one large picture.
+ */
+export const groupSyncSchema = z.discriminatedUnion('mode', [
+  z.strictObject({ mode: z.literal('off') }),
+  z.strictObject({ mode: z.literal('together') }),
+  z.strictObject({
+    mode: z.literal('wall'),
+    columns: wallSide,
+    rows: wallSide,
+    /** Of the picture of one screen, without its edge. */
+    pictureWidthMm: z.number().int().min(100).max(10_000),
+    /** Between the pictures of two screens next to each other: both edges together. */
+    gapMm: z.number().int().min(0).max(500),
+    /**
+     * Where each screen hangs, counted from 0 at the top left. One without a place shows everything.
+     */
+    places: z
+      .array(
+        z.strictObject({
+          playerId: idSchema,
+          column: z.number().int().min(0),
+          row: z.number().int().min(0),
+        }),
+      )
+      .max(MAX_WALL_SIDE ** 2),
+  }),
+]);
+export type GroupSync = z.infer<typeof groupSyncSchema>;
+export type Wall = Extract<GroupSync, { mode: 'wall' }>;
+
+const saveGroupSyncSchema = groupSyncSchema.superRefine((sync, context) => {
+  if (sync.mode !== 'wall') return;
+  const problem = (message: string) =>
+    context.addIssue({ code: 'custom', path: ['places'], message });
+  const { columns, rows, places } = sync;
+  if (columns * rows < 2) problem('A wall has at least two screens');
+  if (places.some(({ column, row }) => column >= columns || row >= rows)) {
+    problem('A place lies outside the wall');
+  }
+  if (new Set(places.map(({ column, row }) => `${column}/${row}`)).size < places.length) {
+    problem('Two screens cannot have the same place');
+  }
+  if (new Set(places.map(({ playerId }) => playerId)).size < places.length) {
+    problem('A screen can have one place');
+  }
+});
+
 export const screenGroupSchema = z.object({
   id: idSchema,
   name: z.string(),
   playerCount: z.number().int(),
+  sync: groupSyncSchema,
   createdAt: z.iso.datetime(),
 });
 export type ScreenGroup = z.infer<typeof screenGroupSchema>;
 
 export const saveScreenGroupSchema = z.strictObject({ name: nameSchema });
 export type SaveScreenGroup = z.infer<typeof saveScreenGroupSchema>;
+
+export const updateScreenGroupSchema = z
+  .strictObject({ name: nameSchema, sync: saveGroupSyncSchema })
+  .partial();
+export type UpdateScreenGroup = z.infer<typeof updateScreenGroupSchema>;
 
 /**
  * unpaired: no device yet. revoked: its device lost access and must be paired again.
@@ -242,6 +300,10 @@ export const heartbeatReplySchema = z.object({
   ),
 });
 export type HeartbeatReply = z.infer<typeof heartbeatReplySchema>;
+
+/** For screens that play in sync: the heartbeat is not precise enough. */
+export const serverTimeSchema = z.object({ now: z.number() });
+export type ServerTime = z.infer<typeof serverTimeSchema>;
 
 export const commandResultSchema = z.strictObject({
   result: z.enum(['done', 'failed']),
