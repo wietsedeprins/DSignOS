@@ -67,13 +67,13 @@ const place = ([x, y, width, height]: Box) => ({
 });
 
 const zone = (name: string, box: Box, fit: Zone['fit'] = 'contain'): Zone => ({
-  ...{ name, ...place(box), fit, lock: 'none', content: null },
+  ...{ name, ...place(box), fit, lock: 'none', action: null, content: null },
 });
 
 type TextLook = Pick<TextElement, 'font' | 'size' | 'color'> & Partial<TextElement>;
 
 const text = (name: string, box: Box, words: string, look: TextLook): Zone => ({
-  ...{ name, ...place(box), fit: 'contain', lock: 'none' },
+  ...{ name, ...place(box), fit: 'contain', lock: 'none', action: null },
   content: {
     ...{ type: 'text', text: words, bold: false, italic: false, background: null },
     ...{ align: 'left', vertical: 'middle', ...look },
@@ -96,7 +96,7 @@ const shape = (
   color: string,
   look: Partial<Omit<ShapeElement, 'type' | 'color'>> = {},
 ): Zone => ({
-  ...{ name, ...place(box), fit: 'contain', lock: 'none' },
+  ...{ name, ...place(box), fit: 'contain', lock: 'none', action: null },
   content: { type: 'shape', shape: 'rectangle', color, opacity: 100, radius: 0, ...look },
 });
 

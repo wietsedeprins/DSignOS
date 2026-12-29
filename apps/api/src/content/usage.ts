@@ -12,7 +12,7 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 
 const NAME = { id: true, name: true } as const;
 
-/** Where media, music or a font is used: in the house style, in a campaign, in an app, in a draft, in the version that screens show now, or on a held screen. */
+/** Where media, music or a font is used: in the house style, in a campaign, in an app, on a product, in a draft, in the version that screens show now, or on a held screen. */
 export async function mediaUsage(db: Database, tenantId: string, id: string): Promise<Usage[]> {
   const published = { published: { mediaIds: { has: id } } };
   const playlists = await db.playlist.findMany({
@@ -40,7 +40,15 @@ export async function mediaUsage(db: Database, tenantId: string, id: string): Pr
     where: { tenantId, OR: [{ logoId: id }, { headingFont: id }, { bodyFont: id }] },
   });
   const apps = await db.app.findMany({
-    where: { tenantId, type: 'music', settings: { path: ['mediaIds'], array_contains: [id] } },
+    where: {
+      ...{ tenantId, type: { in: ['music', 'album'] } },
+      settings: { path: ['mediaIds'], array_contains: [id] },
+    },
+    select: NAME,
+    orderBy: { name: 'asc' },
+  });
+  const products = await db.product.findMany({
+    where: { tenantId, photoId: id },
     select: NAME,
     orderBy: { name: 'asc' },
   });
@@ -48,6 +56,7 @@ export async function mediaUsage(db: Database, tenantId: string, id: string): Pr
     ...(brands > 0 ? [{ type: 'brand' as const, id: tenantId, name: null }] : []),
     ...campaigns.map((row) => ({ type: 'campaign' as const, ...row })),
     ...apps.map((row) => ({ type: 'app' as const, ...row })),
+    ...products.map((row) => ({ type: 'product' as const, ...row })),
     ...playlists.map((row) => ({ type: 'playlist' as const, ...row })),
     ...layouts.map((row) => ({ type: 'layout' as const, ...row })),
     ...players.map((row) => ({ type: 'player' as const, ...row })),
@@ -61,20 +70,20 @@ export async function contentUsage(
   content: ContentRef,
 ): Promise<Usage[]> {
   const { id } = content;
-  const layouts =
-    content.type === 'layout'
-      ? []
-      : await db.layout.findMany({
-          where: {
-            tenantId,
-            OR: [
-              { zones: { some: { playlistId: id } } },
-              { published: { playlistIds: { has: id } } },
-            ],
-          },
-          select: NAME,
-          orderBy: { name: 'asc' },
-        });
+  const byTouch = content.type === 'layout' ? { actionLayoutId: id } : { actionPlaylistId: id };
+  const layouts = await db.layout.findMany({
+    where: {
+      tenantId,
+      // A layout that opens itself does not keep itself.
+      id: { not: id },
+      OR: [
+        { zones: { some: { OR: [{ playlistId: id }, byTouch] } } },
+        { published: { OR: [{ playlistIds: { has: id } }, { linkedIds: { has: id } }] } },
+      ],
+    },
+    select: NAME,
+    orderBy: { name: 'asc' },
+  });
   const inside =
     content.type === 'layout'
       ? [{ items: { some: { layoutId: id } } }, { published: { layoutIds: { has: id } } }]
@@ -86,6 +95,7 @@ export async function contentUsage(
   });
   const where = { tenantId, ...contentColumns(content) };
   const schedules = await db.schedule.findMany({ where, select: NAME, orderBy: { name: 'asc' } });
+  const triggers = await db.trigger.findMany({ where, select: NAME, orderBy: { name: 'asc' } });
   const defaults = await db.defaultContent.findMany({
     where,
     select: {
@@ -98,6 +108,7 @@ export async function contentUsage(
     ...playlists.map((row) => ({ type: 'playlist' as const, ...row })),
     ...layouts.map((row) => ({ type: 'layout' as const, ...row })),
     ...schedules.map((row) => ({ type: 'schedule' as const, ...row })),
+    ...triggers.map((row) => ({ type: 'trigger' as const, ...row })),
     ...defaults.map(({ id, player, screenGroup }) => ({
       type: 'default' as const,
       id,
@@ -138,6 +149,7 @@ export async function requireMedia(
 
 const TYPE_PATTERNS = {
   shown: ['image/%', 'video/%'],
+  image: ['image/%'],
   font: ['font/%'],
   audio: ['audio/%'],
   any: ['%'],

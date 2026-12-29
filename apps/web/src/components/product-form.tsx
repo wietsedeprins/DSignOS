@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { ALLERGEN_LABELS } from '../lib/labels';
 import { amountText, parseAmount } from '../lib/prices';
 import { ApiForm } from './api-form';
+import { MediaPicker } from './media-picker';
 
 interface Props {
   categories: Category[];
@@ -33,6 +34,8 @@ export function ProductForm({ categories, categoryId, product, onSave }: Props) 
       : [EMPTY_PRICE],
   );
   const [allergens, setAllergens] = useState<Allergen[] | null>(product?.allergens ?? null);
+  const [photo, setPhoto] = useState(product?.photo ?? null);
+  const [choosing, setChoosing] = useState(false);
   const [problem, setProblem] = useState<string>();
   const changePrice = (index: number, changes: Partial<typeof EMPTY_PRICE>) =>
     setPrices(prices.map((price, at) => (at === index ? { ...price, ...changes } : price)));
@@ -48,7 +51,14 @@ export function ProductForm({ categories, categoryId, product, onSave }: Props) 
       return setProblem('Geef elke prijs een naam, zoals 25 cl en 50 cl.');
     }
     setProblem(undefined);
-    await onSave({ categoryId: category, name, description, prices: complete, allergens });
+    await onSave({
+      categoryId: category,
+      name,
+      description,
+      prices: complete,
+      allergens,
+      photoId: photo?.id ?? null,
+    });
   }
 
   return (
@@ -86,6 +96,39 @@ export function ProductForm({ categories, categoryId, product, onSave }: Props) 
           </select>
         </label>
       )}
+      <fieldset>
+        <legend>Foto (mag leeg blijven)</legend>
+        {photo && (
+          <div className="product-photo">
+            {photo.url && (
+              // The image is small already, and its signed address is private to this user.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={photo.url} alt="" />
+            )}
+            <span className="file">{photo.name}</span>
+          </div>
+        )}
+        {choosing && (
+          <MediaPicker
+            kind="image"
+            onPick={({ id, name, thumbnailUrl }) => {
+              setPhoto({ id, name, url: thumbnailUrl ?? '' });
+              setChoosing(false);
+            }}
+          />
+        )}
+        <div className="actions">
+          <button type="button" className="secondary" onClick={() => setChoosing(!choosing)}>
+            {choosing ? 'Toch niet kiezen' : photo ? 'Andere foto kiezen' : 'Foto kiezen'}
+          </button>
+          {photo && (
+            <button type="button" className="secondary" onClick={() => setPhoto(null)}>
+              Zonder foto
+            </button>
+          )}
+        </div>
+        <small>Te zien in een catalogus op een aanraakscherm.</small>
+      </fieldset>
       <fieldset>
         <legend>Prijs, btw inbegrepen</legend>
         {prices.map(({ label, amount }, index) => (

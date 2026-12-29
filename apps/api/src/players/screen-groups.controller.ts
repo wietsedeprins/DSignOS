@@ -10,6 +10,8 @@ import {
   saveScreenGroupSchema,
   type ScreenGroup,
   screenGroupSchema,
+  type UpdateScreenGroup,
+  updateScreenGroupSchema,
 } from '@dsignos/contracts';
 import { toOpenApiSchema } from '@dsignos/server-kit';
 import {
@@ -72,15 +74,15 @@ export class ScreenGroupsController {
 
   @Patch(':id')
   @RequirePermission('players:manage')
-  @ApiZodBody(saveScreenGroupSchema)
+  @ApiZodBody(updateScreenGroupSchema)
   @ApiOkResponse({ schema: toOpenApiSchema(screenGroupSchema) })
   @ApiConflictResponse({ description: 'The name is taken.' })
-  rename(
+  update(
     @CurrentTenant() tenant: TenantContext,
     @Param('id', idPipe) id: string,
-    @Body(groupPipe) body: SaveScreenGroup,
+    @Body(new ZodPipe(updateScreenGroupSchema)) body: UpdateScreenGroup,
   ): Promise<ScreenGroup> {
-    return this.groups.rename(tenant, id, body);
+    return this.groups.update(tenant, id, body);
   }
 
   @Post(':id/commands')

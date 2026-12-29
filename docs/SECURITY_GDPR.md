@@ -26,6 +26,7 @@
 - Establish retention schedule for account data, telemetry, invoices and proof-of-play.
 - Use EU-region hosting and review data-processing agreements.
 - A customer can show a USB camera on a screen. The picture stays on the device: it is not recorded, sent or put in a screenshot (ADR-076). The customer informs the people in the picture.
+- Touches, buttons and sensors only change what is on the screen. Nothing about them is stored or sent, so they cannot be used to count or follow visitors (ADR-079, ADR-081).
 - Do not use cameras to measure or recognise people, facial recognition or individual visitor tracking in MVP.
 - Ad reporting should be aggregate operational proof-of-play, not personal audience profiling.
 

@@ -8,7 +8,7 @@ const text = (changes: Partial<TextElement> = {}): TextElement => ({
 });
 const zone = (changes: Partial<SaveZone> = {}): SaveZone => ({
   ...{ name: 'Z', x: 0, y: 0, width: 400, height: 100, fit: 'contain' },
-  ...{ lock: 'none', content: text(), ...changes },
+  ...{ lock: 'none', action: null, content: text(), ...changes },
 });
 const picture = (id: string, changes: Partial<SaveZone> = {}) =>
   zone({ content: { type: 'media', id }, ...changes });
@@ -17,6 +17,12 @@ describe('respectsLocks', () => {
   it('leaves zones without a lock alone, wherever they are', () => {
     const logo = picture('logo', { lock: 'all' });
     expect(respectsLocks([logo, zone()], [zone({ x: 5 }), logo, picture('b')])).toBe(true);
+  });
+
+  it('keeps what a touch does', () => {
+    const home = zone({ lock: 'place', action: { type: 'home' } });
+    expect(respectsLocks([home], [{ ...home, action: null }])).toBe(false);
+    expect(respectsLocks([home], [{ ...home, content: text({ text: 'Start' }) }])).toBe(true);
   });
 
   it('lets the text or the picture change when only the place is locked', () => {

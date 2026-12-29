@@ -61,6 +61,12 @@ function defaults(type: AppType, timezone: string): ScreenApp {
         },
       };
     }
+    case 'catalog': {
+      const settings = { title: '', showPrices: true, showAllergens: true } as const;
+      return { type, settings: { ...LOOK, ...settings, categoryIds: [], soldOut: 'strike' } };
+    }
+    case 'album':
+      return { type, settings: { ...LOOK, background: '#000000', mediaIds: [], autoSeconds: 0 } };
     case 'webpage':
       return { type, settings: { url: '', zoom: 100, top: 0, refreshMinutes: 60 } };
     case 'stream':
@@ -122,6 +128,7 @@ function problemOf(type: AppType, field: string): string {
     return 'Vul een openbaar adres in dat begint met https://, zonder gebruikersnaam of wachtwoord.';
   }
   if (type === 'music') return 'Kies minstens één muziekbestand.';
+  if (type === 'album') return 'Kies minstens één afbeelding.';
   if (type === 'text') return 'Vul een titel of een tekst in.';
   if (field === 'password') return 'Een wifi-wachtwoord heeft minstens 8 tekens.';
   if (field === 'url') return 'Vul een adres in dat begint met https:// of webcal://.';

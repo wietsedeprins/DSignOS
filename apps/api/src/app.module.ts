@@ -62,6 +62,8 @@ import { ProgramController } from './schedules/program.controller.js';
 import { ProgramService } from './schedules/program.service.js';
 import { SchedulesController } from './schedules/schedules.controller.js';
 import { SchedulesService } from './schedules/schedules.service.js';
+import { TriggersController } from './schedules/triggers.controller.js';
+import { TriggersService } from './schedules/triggers.service.js';
 import { LocationsController } from './tenants/locations.controller.js';
 import { LocationsService } from './tenants/locations.service.js';
 import { MembersController } from './tenants/members.controller.js';
@@ -100,6 +102,7 @@ export class AppModule {
         LayoutsController,
         SchedulesController,
         ProgramController,
+        TriggersController,
         DefaultContentController,
         PlacementsController,
         AdvertisersController,
@@ -140,6 +143,7 @@ export class AppModule {
         LayoutsService,
         SchedulesService,
         ProgramService,
+        TriggersService,
         DefaultContentService,
         PlacementsService,
         AdvertisersService,

@@ -1,5 +1,7 @@
 import {
   type Catalog,
+  type CatalogData,
+  catalogDataOf,
   catalogSchema,
   type MenuData,
   menuOf,
@@ -24,10 +26,15 @@ function sharedCatalog(tenantId: string): Promise<Catalog> {
   return catalog;
 }
 
-/** What a menu shows, or null for another app and until it is loaded. */
-export function useMenuData(app: ScreenApp): MenuData | null {
+type Picture = { mediaId: string; url: string };
+type Shown = { data: MenuData | CatalogData | null; photos: Picture[] };
+const NOTHING: Shown = { data: null, photos: [] };
+
+/** What a menu or a catalogue shows. Nothing for another app, and until it is loaded. */
+export function useMenuData(app: ScreenApp): Shown {
   const { tenant } = useTenant();
-  const isMenu = app.type === 'menu';
+  const isMenu = app.type === 'menu' || app.type === 'catalog';
+  const { type } = app;
   const [catalog, setCatalog] = useState<Catalog>();
   useEffect(() => {
     if (!isMenu) return;
@@ -44,5 +51,13 @@ export function useMenuData(app: ScreenApp): MenuData | null {
     };
   }, [isMenu, tenant.id]);
   const ids = isMenu ? app.settings.categoryIds.join() : '';
-  return useMemo(() => (catalog && ids ? menuOf(catalog, ids.split(',')) : null), [catalog, ids]);
+  return useMemo(() => {
+    if (!catalog || !ids) return NOTHING;
+    const chosen = ids.split(',');
+    if (type === 'menu') return { data: menuOf(catalog, chosen), photos: [] };
+    const photos = catalog.categories.flatMap(({ products }) =>
+      products.flatMap(({ photo }) => (photo?.url ? [{ mediaId: photo.id, url: photo.url }] : [])),
+    );
+    return { data: catalogDataOf(catalog, chosen), photos };
+  }, [catalog, ids, type]);
 }

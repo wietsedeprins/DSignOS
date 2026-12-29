@@ -91,6 +91,26 @@ A layout can hold texts and shapes, which the page draws itself with `packages/a
 - A text waits for its font, but not forever: without it, the text is shown in a usual letter.
 - A canvas with another shape than the screen is shown as large as possible, with black next to it.
 
+## Touch, buttons and sensors
+The code is in `stage.ts` and `visit.ts` of `apps/player-renderer`, and `browse.ts` of `packages/app-views`. The reasons are in ADR-079 to ADR-081.
+
+- The page asks the agent for what a touch or button opens (`POST /api/open`). The agent makes it from the current manifest, without advertisements.
+- A visit is a pile of at most 20 pages. Going back takes the last one off. A playlist plays once and then goes back.
+- What is planned waits until the visit ends, at most ten minutes. An emergency or takeover ends it at once, and blocks touch and buttons.
+- Somebody at the screen goes before a button or sensor. A second button replaces the first.
+- `triggers` in the manifest holds the key of each button. Every key is kept from the browser itself. When two have the same key, the server sends only the oldest.
+- A key that is held down keeps its content on the screen, and does not open it again.
+
+## Screens in sync
+The code is in `timeline.ts`, `stage.ts` and `media.ts` of the page, and `clock.ts` of the agent. The reasons are in ADR-082 and ADR-083.
+
+- `sync` in the manifest says that this player belongs to such a group, and where it hangs in a wall.
+- What has its turn follows from the time and the lengths of everything that is available then. Everything starts at a multiple of the round since 1970. Zones of a layout in a playlist start with that layout.
+- The next item gets ready four seconds before its time, and appears exactly on time. When one player cannot show an item, it keeps the previous one until the next turn, so that the others do not wait.
+- A video that plays alone in a zone has no length in the manifest. The page then takes the length of the file.
+- The agent looks at the schedule at every whole second, so that a new schedule also starts together.
+- Two players show the same only when they have the same version of the content. After publishing, they can differ until both have downloaded it.
+
 ## Playback events
 One event per item that was on the screen: event id, manifest version, playlist or layout, media, start, end, outcome (`completed`, `interrupted` or `failed`) and an error code. The queue keeps the newest 300,000 events, which is over a month of ten-second images. The event says what the browser played. It does not say whether the television was on.
 
@@ -161,11 +181,18 @@ Pass: `NRestarts` only goes up through what you did, memory after the first hour
 - A webcam and an HDMI stick, with sound, also when it is pulled out and put back.
 - Own music and radio over HDMI, with a video and an advertisement on the screen: only the music is heard.
 - A web page with `http://192.168.1.1` or `http://127.0.0.1:8750` in it: both must stay closed (`chromium-policy.json`).
+- A touch screen, upright and on its side: does a touch arrive where the finger is, does leafing work, and is it quick with a hundred photos?
+- A button and a motion sensor on the pins, and a USB button: one press shows the content once, and movement keeps it there.
+- Two and four screens in sync for a night, by cable and by wifi. Film a clock with seconds or a video with numbers in slow motion, and note the difference. Pull one plug and see how soon it is in step again.
+- A video wall with a 1080p video: is the line between two screens straight, does nothing tear, and is steering the speed of a video not visible or audible?
 - 4K HEVC only when it is needed. The media library refuses it now (ADR-023).
 
 ## Known limits
 - Apps need software 0.9. Older players skip them, and leave their zone in a layout empty. A menu needs 0.10.
 - Web pages, streams, cameras and music need 0.13. Older players skip them and stay silent. Except for own music, they need a connection.
+- Touch, buttons, sensors, catalogues, albums and playing in sync need 0.14. Older players show the rest.
+- Screens in sync drift apart slowly without a connection, by the difference between their clocks. The connection corrects it.
+- Each television adds its own delay, which the player cannot know.
 - The sound of a web page cannot be switched off, and the volume does not count for it.
 - Texts and shapes in a layout need 0.12. Older players leave them out and show the rest.
 - Items with conditions, nested playlists and layouts, tags, shuffle and transitions need 0.11. Older players skip those items, or play in the normal order without a transition. Takeovers and monthly or yearly schedules work on all of them.

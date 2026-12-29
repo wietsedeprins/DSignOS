@@ -383,6 +383,16 @@
   text-align: center;
 }
 
+/* Somebody stands in front of it, and reads more than a price. */
+.app-browse .app-about,
+.app-browse .app-allergens,
+.app-browse .app-ask {
+  max-width: none;
+  margin: 0;
+  font-size: 1em;
+  text-align: left;
+}
+
 /* A tall place, such as a column beside a video. */
 @container (max-aspect-ratio: 2 / 3) {
   .app-columns {
@@ -463,4 +473,227 @@
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* What people can leaf through. Here the letters follow the size of the place, and long lists move. */
+.app-browse {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  line-height: 1.25;
+  font-family: system-ui, 'Noto Sans', sans-serif;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  /* A finger that moves sideways turns the page. */
+  touch-action: pan-y;
+}
+
+/* A part that scrolls would otherwise allow every direction again. */
+.app-browse * {
+  touch-action: inherit;
+}
+
+.app-browse img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.app-browse svg {
+  display: block;
+}
+
+.app-browse .app-button {
+  cursor: pointer;
+}
+
+.app-browse .app-button:active {
+  opacity: 0.6;
+}
+
+.app-album,
+.app-catalog {
+  position: absolute;
+  inset: 0;
+  font-size: max(3cqmin, 8px);
+}
+
+.app-page {
+  position: absolute;
+  inset: 0;
+}
+
+.app-page > img {
+  object-fit: contain;
+}
+
+/* The whole side can be pressed. The arrow only shows that. */
+.app-album > .app-button {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: grid;
+  align-content: center;
+  width: 20cqw;
+  padding: 0 1em;
+}
+
+.app-album > .app-next {
+  inset: 0 0 0 auto;
+  justify-content: end;
+}
+
+.app-browse .app-arrow {
+  width: 2.6em;
+  height: 2.6em;
+  padding: 0.5em;
+  border-radius: 50%;
+  background: rgb(127 127 127 / 35%);
+}
+
+.app-count {
+  position: absolute;
+  bottom: 0.8em;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.1em 0.8em;
+  border-radius: 1em;
+  background: rgb(127 127 127 / 35%);
+}
+
+.app-catalog {
+  display: flex;
+  flex-direction: column;
+}
+
+.app-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1em;
+  padding: 1em 1.2em 0.6em;
+}
+
+.app-head:empty {
+  display: none;
+}
+
+.app-head-title {
+  color: var(--app-accent);
+  font-size: 1.7em;
+  font-weight: 700;
+}
+
+.app-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(min(26cqmax, 42cqw), 1fr));
+  align-content: start;
+  gap: 1.2em;
+  min-height: 0;
+  padding: 0.6em 1.2em 1.2em;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.app-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+  min-width: 0;
+}
+
+.app-photo {
+  overflow: hidden;
+  border-radius: 0.5em;
+  background: rgb(127 127 127 / 18%);
+}
+
+.app-card .app-photo {
+  aspect-ratio: 4 / 3;
+}
+
+.app-photo > img {
+  object-fit: cover;
+}
+
+.app-letter {
+  display: grid;
+  place-content: center;
+  color: var(--app-accent);
+  font-size: 3.5em;
+  font-weight: 700;
+}
+
+.app-card-name {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.app-browse .app-prices {
+  justify-content: flex-start;
+  max-width: none;
+}
+
+.app-product {
+  display: flex;
+  flex: 1;
+  gap: 2em;
+  min-height: 0;
+  padding: 0.6em 1.2em;
+}
+
+.app-product .app-photo {
+  flex: 1.3;
+  min-width: 0;
+  min-height: 0;
+}
+
+.app-product .app-photo > img {
+  object-fit: contain;
+}
+
+.app-product .app-letter {
+  font-size: 9em;
+}
+
+.app-facts {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.6em;
+  min-width: 0;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+
+.app-product-name {
+  overflow-wrap: anywhere;
+  font-size: 1.9em;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.app-facts .app-prices {
+  font-size: 1.4em;
+}
+
+.app-turn {
+  display: flex;
+  flex: none;
+  min-height: 3.6em;
+  padding: 0 1.2em 1em;
+}
+
+.app-turn > .app-next {
+  margin-left: auto;
+}
+
+@container (max-aspect-ratio: 1 / 1) {
+  .app-product {
+    flex-direction: column;
+    gap: 1em;
+  }
 }

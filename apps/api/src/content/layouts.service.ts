@@ -1,8 +1,10 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
+  type ContentRef,
   type CopyLayout,
   type CreateLayout,
   createLayoutSchema,
+  DEFAULT_IDLE_SECONDS,
   elementSchema,
   isBuiltInFont,
   isElement,
@@ -15,7 +17,9 @@ import {
   type PageQuery,
   type SaveZone,
   type UpdateLayout,
+  linksIn,
   type Zone,
+  type ZoneAction,
   type ZoneContent,
   zoneListsOf,
 } from '@dsignos/contracts';
@@ -54,7 +58,10 @@ const LAYOUT = {
   _count: { select: { zones: true } },
 } satisfies Prisma.LayoutInclude;
 
+const LINKED = { select: { id: true, name: true, publishedId: true } } as const;
+
 const ZONE = {
+  ...{ actionPlaylist: LINKED, actionLayout: LINKED },
   app: { include: WITH_FEED },
   media: { include: MEDIA_FILES },
   playlist: {
@@ -100,8 +107,8 @@ export class LayoutsService {
       Promise.all(row.zones.map((zone) => this.toZone(zone))),
       contentUsage(this.db, tenantId, { type: 'layout', id }),
     ]);
-    const { background, musicAppId } = row;
-    return { ...toLayout(row), background, zones, musicAppId, usedIn };
+    const { background, musicAppId, idleSeconds } = row;
+    return { ...toLayout(row), background, zones, musicAppId, idleSeconds, usedIn };
   }
 
   async create(context: TenantContext, input: CreateLayout): Promise<Layout> {
@@ -110,7 +117,7 @@ export class LayoutsService {
     if (zones.some(({ lock }) => lock !== 'none')) requireDesigner(context);
     const nests = zones.some(({ content }) => content?.type === 'playlist');
     return this.db.$transaction(async (tx) => {
-      if (nests) await lockNesting(tx, tenantId);
+      if (nests || hasLinks(zones)) await lockNesting(tx, tenantId);
       const { id } = await tx.layout.create({ data: { ...data, tenantId } });
       await replaceZones(tx, tenantId, { ...data, id }, zones);
       if (nests) await requireSoundNesting(tx, tenantId);
@@ -137,12 +144,16 @@ export class LayoutsService {
     if (isTemplate) requireDesigner(context);
     return this.db.$transaction(async (tx) => {
       if (!(await lockLayout(tx, tenantId, id))) throw notFound();
-      const { width, height, background, musicAppId, zones } = await tx.layout.findUniqueOrThrow({
+      const { zones, ...original } = await tx.layout.findUniqueOrThrow({
         where: { tenantId_id: { tenantId, id } },
         include: { zones: true },
       });
+      const { width, height, background, musicAppId, idleSeconds } = original;
       const { id: copyId } = await tx.layout.create({
-        data: { tenantId, name, isTemplate, width, height, background, musicAppId },
+        data: {
+          ...{ tenantId, name, isTemplate, width, height },
+          ...{ background, musicAppId, idleSeconds },
+        },
       });
       await tx.layoutZone.createMany({
         data: zones.map(({ id: _, element, ...zone }) => ({
@@ -174,14 +185,16 @@ export class LayoutsService {
     const key = { tenantId_id: { tenantId, id } };
     const nests = zones?.some(({ content }) => content?.type === 'playlist') ?? false;
     await this.db.$transaction(async (tx) => {
-      if (nests) await lockNesting(tx, tenantId);
+      // Two layouts can open each other, and then their changes would wait for each other forever.
+      if (nests || hasLinks(zones ?? [])) await lockNesting(tx, tenantId);
       if (!(await lockLayout(tx, tenantId, id))) throw notFound();
       if (!isDesigner(context)) await requireUnlocked(tx, tenantId, id, { zones, ...changes });
       if (changes.musicAppId) await requireApps(tx, tenantId, [changes.musicAppId], 'music');
       const layout = await tx.layout.update({ where: key, data: changes });
       if (zones) await replaceZones(tx, tenantId, layout, zones);
       if (nests) await requireSoundNesting(tx, tenantId);
-      if (zones || changes.background !== undefined || changes.musicAppId !== undefined) {
+      const { name: _, ...onScreen } = changes;
+      if (zones || Object.values(onScreen).some((value) => value !== undefined)) {
         const hasChanges = await differsFromPublished(tx, tenantId, id);
         await tx.layout.update({ where: key, data: { hasChanges } });
       }
@@ -234,6 +247,7 @@ export class LayoutsService {
             ...(snapshot.appZones ?? []).map(({ appId }) => appId),
             snapshot.musicAppId ?? null,
           ]),
+          linkedIds: unique(linksIn(snapshot).map((it) => it.id)),
         },
       });
       await tx.layout.update({ where: key, data: { publishedId, hasChanges: false } });
@@ -269,7 +283,24 @@ export class LayoutsService {
   }
 
   private async toZone(row: ZoneRow): Promise<Zone> {
-    return { ...placeOf(row), lock: row.lock as Lock, content: await this.toContent(row) };
+    const action = actionOf(row);
+    const target = row.actionPlaylist ?? row.actionLayout;
+    return {
+      ...{ ...placeOf(row), lock: row.lock as Lock },
+      action:
+        action?.type === 'show' && target
+          ? {
+              type: 'show',
+              content: {
+                ...{ type: action.content.type, id: target.id, name: target.name },
+                isPublished: target.publishedId !== null,
+              },
+            }
+          : action?.type === 'show'
+            ? null
+            : action,
+      content: await this.toContent(row),
+    };
   }
 
   private async toContent(row: ZoneRow): Promise<ZoneContent | null> {
@@ -290,6 +321,14 @@ async function lockLayout(tx: Database, tenantId: string, id: string): Promise<b
     SELECT 1 FROM layouts WHERE tenant_id = ${tenantId}::uuid AND id = ${id}::uuid FOR UPDATE`;
   return rows.length > 0;
 }
+
+const linkedBy = (zones: SaveZone[], type: ContentRef['type']): string[] =>
+  unique(
+    zones.map(({ action }) =>
+      action?.type === 'show' && action.content.type === type ? action.content.id : null,
+    ),
+  );
+const hasLinks = (zones: SaveZone[]) => zones.some(({ action }) => action?.type === 'show');
 
 const isDesigner = ({ permissions }: TenantContext) => permissions.includes('design:manage');
 
@@ -332,15 +371,20 @@ async function replaceZones(
   await requireMedia(tx, tenantId, idsOf('media'));
   await requireMedia(tx, tenantId, fontsIn(zones), 'font');
   await requireApps(tx, tenantId, idsOf('app'));
-  await requireContents(tx, tenantId, 'playlist', idsOf('playlist'));
+  await requireContents(tx, tenantId, 'playlist', [
+    ...idsOf('playlist'),
+    ...linkedBy(zones, 'playlist'),
+  ]);
+  await requireContents(tx, tenantId, 'layout', linkedBy(zones, 'layout'));
   await tx.layoutZone.deleteMany({ where: { tenantId, layoutId } });
   await tx.layoutZone.createMany({
-    data: zones.map(({ content, ...place }, position) => ({
+    data: zones.map(({ content, action, ...place }, position) => ({
       ...{ ...place, tenantId, layoutId, position },
       mediaId: content?.type === 'media' ? content.id : null,
       playlistId: content?.type === 'playlist' ? content.id : null,
       appId: content?.type === 'app' ? content.id : null,
       element: isElement(content) ? content : Prisma.DbNull,
+      ...actionColumns(action),
     })),
   });
 }
@@ -355,7 +399,7 @@ const fontsIn = (zones: Pick<SaveZone, 'content'>[]): string[] =>
 
 function toSaveZone(row: Prisma.LayoutZoneGetPayload<object>): SaveZone {
   const { mediaId, playlistId, appId, element } = row;
-  const place = { ...placeOf(row), lock: row.lock as Lock };
+  const place = { ...placeOf(row), lock: row.lock as Lock, action: actionOf(row) };
   if (element) return { ...place, content: elementSchema.parse(element) };
   if (mediaId) return { ...place, content: { type: 'media', id: mediaId } };
   if (playlistId) return { ...place, content: { type: 'playlist', id: playlistId } };
@@ -368,14 +412,16 @@ async function takeSnapshot(
   tenantId: string,
   id: string,
 ): Promise<LayoutSnapshot | null> {
-  const { width, height, background, musicAppId, zones } = await tx.layout.findUniqueOrThrow({
-    where: { tenantId_id: { tenantId, id } },
-    include: { zones: { include: { media: { select: SNAPSHOT_MEDIA } }, ...BACK_TO_FRONT } },
-  });
+  const { width, height, background, musicAppId, idleSeconds, zones } =
+    await tx.layout.findUniqueOrThrow({
+      where: { tenantId_id: { tenantId, id } },
+      include: { zones: { include: { media: { select: SNAPSHOT_MEDIA } }, ...BACK_TO_FRONT } },
+    });
   const entries: LayoutEntry[] = [];
   for (const { media, ...zone } of zones) {
-    const { content } = toSaveZone(zone);
-    const { fit, ...place } = placeOf(zone);
+    const { content, action } = toSaveZone(zone);
+    const { fit, ...where } = placeOf(zone);
+    const place = { ...where, ...(action && { action }) };
     if (content === null) return null;
     if (isElement(content)) entries.push({ ...place, type: 'element', element: content });
     else if (content.type === 'playlist') {
@@ -396,6 +442,8 @@ async function takeSnapshot(
     ...zoneListsOf(entries),
     ...(fonts.length > 0 && { fonts: fonts.map(toFontSnapshot) }),
     ...(musicAppId !== null && { musicAppId }),
+    // Left out when it is the usual time, so that what was published before did not change.
+    ...(idleSeconds !== DEFAULT_IDLE_SECONDS && { idleSeconds }),
   };
 }
 
@@ -407,7 +455,31 @@ async function differsFromPublished(tx: Database, tenantId: string, id: string) 
   return !isDeepStrictEqual(published?.snapshot, await takeSnapshot(tx, tenantId, id));
 }
 
-function placeOf(zone: Omit<Zone, 'content' | 'fit' | 'lock'> & { fit: string }) {
+type ActionColumns = Pick<
+  Prisma.LayoutZoneGetPayload<object>,
+  'action' | 'actionPlaylistId' | 'actionLayoutId'
+>;
+
+function actionColumns(action: ZoneAction | null): ActionColumns {
+  const id = (type: ContentRef['type']) =>
+    action?.type === 'show' && action.content.type === type ? action.content.id : null;
+  return {
+    action: action?.type ?? null,
+    actionPlaylistId: id('playlist'),
+    actionLayoutId: id('layout'),
+  };
+}
+
+function actionOf(row: ActionColumns): ZoneAction | null {
+  const { action, actionPlaylistId, actionLayoutId } = row;
+  if (actionPlaylistId)
+    return { type: 'show', content: { type: 'playlist', id: actionPlaylistId } };
+  if (actionLayoutId) return { type: 'show', content: { type: 'layout', id: actionLayoutId } };
+  // A CHECK constraint allows only these two without content.
+  return action === null ? null : { type: action as 'back' | 'home' };
+}
+
+function placeOf(zone: Omit<Zone, 'content' | 'fit' | 'lock' | 'action'> & { fit: string }) {
   const { name, x, y, width, height, fit } = zone;
   return { name, x, y, width, height, fit: fit as Zone['fit'] };
 }

@@ -45,7 +45,7 @@ const line: ShapeElement = {
 };
 const zone = (changes: Partial<SaveZone> = {}): SaveZone => ({
   ...{ name: 'Tekst', x: 0, y: 0, width: 400, height: 100, fit: 'contain' },
-  ...{ lock: 'none', content: text(), ...changes },
+  ...{ lock: 'none', action: null, content: text(), ...changes },
 });
 const SIZE = { name: 'Bord', width: 1920, height: 1080 };
 

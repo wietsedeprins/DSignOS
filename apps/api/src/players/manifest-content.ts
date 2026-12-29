@@ -3,15 +3,18 @@ import {
   type ContentRef,
   DEFAULT_IMAGE_MS,
   entriesOf,
+  keyOf,
   type LayoutSnapshot,
   layoutSnapshotSchema,
   listsOf,
   MAX_TAG_MEDIA,
+  type MediaSnapshot,
   type PlaylistEntry,
   type PlaylistSnapshot,
   playlistSnapshotSchema,
   type ScreenApp,
   screenAppSchema,
+  triggerInputSchema,
   type When,
   zoneListsOf,
   zonesOf,
@@ -36,7 +39,9 @@ import {
 } from '../content/usage.js';
 import type { PlayerContext } from '../identity/access.js';
 import { type Choice, choicesFor } from '../schedules/choices.js';
-import { appIdsIn, appsPart, refsIn } from './holds.js';
+import { toContent, WITH_CONTENT } from '../schedules/schedule-row.js';
+import { targeting } from '../schedules/screens.js';
+import { appIdsIn, appsPart, refsAndLinksIn } from './holds.js';
 
 /** How far ahead a player knows what happens every month or year, also without a connection. */
 const MONTHS_AHEAD = 14;
@@ -50,6 +55,7 @@ export async function contentFor(
     where: { tenantId_id: { tenantId, id: playerId } },
     select: {
       ...{ id: true, screenGroupId: true, tags: true },
+      ...{ wallColumn: true, wallRow: true, screenGroup: true },
       location: { select: { timezone: true } },
       tenant: { select: { defaultTimezone: true } },
     },
@@ -63,7 +69,13 @@ export async function contentFor(
 
   const today = toLocal(now, timezone).slice(0, 10);
   const loader = new Loader(tx, tenantId, { tags: player.tags, today });
-  const shown = await loader.load(choices.map(({ content }) => content));
+  const sync = syncOf(player);
+  // In a wall nobody can see where to press, and one screen cannot leave the picture.
+  const triggers = sync?.wall ? [] : await triggersFor(tx, tenantId, player);
+  const shown = await loader.load(
+    choices.map(({ content }) => content),
+    triggers.map(({ content }) => content),
+  );
   const apps = await tx.app.findMany({
     where: { tenantId, id: { in: appIdsIn(shown) } },
     select: { id: true, type: true, settings: true },
@@ -78,7 +90,9 @@ export async function contentFor(
     timezone,
     program: choices.flatMap((choice) => entriesFor(choice, now)),
     ...shown,
-    ...appsPart(byId, await musicOf(tx, tenantId, byId)),
+    ...appsPart(byId, await musicOf(tx, tenantId, byId), await picturesOf(tx, tenantId, byId)),
+    ...(triggers.length > 0 && { triggers }),
+    ...(sync && { sync }),
   };
 }
 
@@ -100,6 +114,78 @@ async function musicOf(
   return Object.fromEntries(
     lists.map(([id, ids]) => [id, ids.flatMap((it) => files.get(it) ?? [])] as const),
   );
+}
+
+/** The pages of the albums, and the photos of what is in the catalogues. */
+async function picturesOf(
+  tx: Database,
+  tenantId: string,
+  apps: Record<string, ScreenApp>,
+): Promise<Record<string, MediaSnapshot[]>> {
+  const pictures: Record<string, MediaSnapshot[]> = {};
+  for (const [id, app] of Object.entries(apps)) {
+    if (app.type === 'album') {
+      const { mediaIds } = app.settings;
+      const rows = await tx.mediaAsset.findMany({
+        where: { tenantId, status: 'ready', id: { in: mediaIds } },
+        select: SNAPSHOT_MEDIA,
+      });
+      const byId = new Map(rows.map((row) => [row.id, toMediaSnapshot(row)]));
+      pictures[id] = mediaIds.flatMap((it) => byId.get(it) ?? []);
+    } else if (app.type === 'catalog') {
+      const rows = await tx.mediaAsset.findMany({
+        where: {
+          ...{ tenantId, status: 'ready' },
+          photoOf: { some: { categoryId: { in: app.settings.categoryIds } } },
+        },
+        select: SNAPSHOT_MEDIA,
+        orderBy: { id: 'asc' },
+      });
+      pictures[id] = rows.map(toMediaSnapshot);
+    }
+  }
+  return pictures;
+}
+
+/** The buttons and sensors of this screen. When two use the same key, the oldest one has it. */
+async function triggersFor(
+  tx: Database,
+  tenantId: string,
+  screen: { id: string; screenGroupId: string | null },
+): Promise<NonNullable<ManifestContent['triggers']>> {
+  const rows = await tx.trigger.findMany({
+    where: { tenantId, enabled: true, targets: { some: targeting(screen) } },
+    include: WITH_CONTENT,
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  });
+  const byKey = new Map<string, NonNullable<ManifestContent['triggers']>[number]>();
+  for (const row of rows) {
+    const code = keyOf(triggerInputSchema.parse(row.input));
+    const { type, id } = toContent(row);
+    if (byKey.has(code)) continue;
+    byKey.set(code, { id: row.id, code, content: { type, id }, seconds: row.seconds });
+  }
+  return [...byKey.values()];
+}
+
+/** How this screen plays together with the others in its group. */
+export function syncOf({
+  screenGroup,
+  wallColumn,
+  wallRow,
+}: {
+  screenGroup: Prisma.ScreenGroupGetPayload<object> | null;
+  wallColumn: number | null;
+  wallRow: number | null;
+}): ManifestContent['sync'] {
+  if (!screenGroup || screenGroup.syncMode === 'off') return undefined;
+  const { wallColumns: columns, wallRows: rows, wallPictureMm, wallGapMm } = screenGroup;
+  if (columns === null || rows === null || wallColumn === null || wallRow === null) {
+    return { wall: null };
+  }
+  // A CHECK constraint fills in all of these together.
+  const gap = Number(((wallGapMm ?? 0) / (wallPictureMm ?? 1)).toFixed(5));
+  return { wall: { columns, rows, column: wallColumn, row: wallRow, gap } };
 }
 
 function entriesFor(choice: Choice, now: Date): ManifestContent['program'] {
@@ -153,17 +239,20 @@ class Loader {
     private readonly screen: { tags: string[]; today: string },
   ) {}
 
-  /** These, and everything that is in them. */
-  async load(refs: ContentRef[]): Promise<Pick<ManifestContent, 'playlists' | 'layouts'>> {
-    let wanted = refs;
+  /** What is planned and what a button shows, and everything that is in them or that they open. */
+  async load(
+    planned: ContentRef[],
+    byButton: ContentRef[],
+  ): Promise<Pick<ManifestContent, 'playlists' | 'layouts'>> {
+    let wanted = [...planned, ...byButton];
     while (wanted.length > 0) {
       const found = [
         ...(await this.readPlaylists(idsOf('playlist', wanted, this.playlists))),
         ...(await this.readLayouts(idsOf('layout', wanted, this.layouts))),
       ];
-      wanted = found.flatMap(refsIn);
+      wanted = found.flatMap(refsAndLinksIn);
     }
-    this.silenceWithin(refs);
+    this.silenceWithin(planned);
     await this.applyLimitsOfMedia();
     return { playlists: this.playlists, layouts: this.layouts };
   }
@@ -188,7 +277,9 @@ class Loader {
     });
     const snapshots: PlaylistSnapshot[] = [];
     for (const { id, published } of rows) {
-      const snapshot = playlistSnapshotSchema.parse(published?.snapshot);
+      // Only something that a touch opens can be unpublished. Then the touch does nothing.
+      if (!published) continue;
+      const snapshot = playlistSnapshotSchema.parse(published.snapshot);
       snapshots.push((this.playlists[id] = await this.forScreen(snapshot)));
     }
     return snapshots;
@@ -200,8 +291,8 @@ class Loader {
       where: { tenantId: this.tenantId, id: { in: ids } },
       select: { id: true, published: { select: { snapshot: true } } },
     });
-    return rows.map(
-      ({ id, published }) => (this.layouts[id] = layoutSnapshotSchema.parse(published?.snapshot)),
+    return rows.flatMap(({ id, published }) =>
+      published ? [(this.layouts[id] = layoutSnapshotSchema.parse(published.snapshot))] : [],
     );
   }
 
@@ -282,7 +373,7 @@ class Loader {
   }
 
   private limitZones(layout: LayoutSnapshot, limits: Map<string, When | null>): LayoutSnapshot {
-    const { schemaVersion, width, height, background, fonts, musicAppId } = layout;
+    const { schemaVersion, width, height, background, fonts, musicAppId, idleSeconds } = layout;
     const zones = zonesOf(layout).map((zone) => {
       const own = zone.type === 'media' ? limits.get(zone.media.mediaId) : null;
       return own && zone.type === 'media' ? { ...zone, when: [...zone.when, own] } : zone;
@@ -292,6 +383,7 @@ class Loader {
       ...zoneListsOf(zones.filter((zone) => zone.type !== 'media' || !this.isOver(zone.when))),
       ...(fonts && { fonts }),
       ...(musicAppId && { musicAppId }),
+      ...(idleSeconds && { idleSeconds }),
     };
   }
 

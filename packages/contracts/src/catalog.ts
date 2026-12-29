@@ -56,7 +56,12 @@ const productFields = {
     .nullable(),
 };
 
-export const saveProductSchema = z.strictObject({ categoryId: idSchema, ...productFields });
+export const saveProductSchema = z.strictObject({
+  categoryId: idSchema,
+  ...productFields,
+  /** An uploaded picture, for a catalogue. Null for none, and left out to keep what it has. */
+  photoId: idSchema.nullable().optional(),
+});
 export type SaveProduct = z.infer<typeof saveProductSchema>;
 
 export const soldOutSchema = z.strictObject({ soldOut: z.boolean() });
@@ -69,6 +74,7 @@ export const productSchema = z.object({
   prices: z.array(z.object({ label: z.string(), cents: z.number().int() })),
   allergens: z.array(allergenSchema).nullable(),
   soldOut: z.boolean(),
+  photo: z.object({ id: idSchema, name: z.string(), url: z.url() }).nullable(),
 });
 export type Product = z.infer<typeof productSchema>;
 
@@ -180,34 +186,52 @@ export type ImportResult = z.infer<typeof importResultSchema>;
 
 // ---- On a screen ------------------------------------------------------------------------------
 
+const productOnScreenSchema = productSchema.omit({ id: true, photo: true }).extend({
+  /** Which of `promotions` can apply to it. */
+  promotions: z.array(z.number().int().min(0)),
+});
+export type ProductOnScreen = z.infer<typeof productOnScreenSchema>;
+
 /** What a menu app shows. It travels with the data of the other apps, apart from the manifest. */
 export const menuDataSchema = z.object({
   type: z.literal('menu'),
-  categories: z.array(
-    z.object({
-      name: z.string(),
-      products: z.array(
-        productSchema.omit({ id: true }).extend({
-          /** Which of `promotions` can apply to it. */
-          promotions: z.array(z.number().int().min(0)),
-        }),
-      ),
-    }),
-  ),
+  categories: z.array(z.object({ name: z.string(), products: z.array(productOnScreenSchema) })),
   promotions: z.array(promotionOnScreenSchema),
 });
 export type MenuData = z.infer<typeof menuDataSchema>;
 
+/** What a catalogue app shows. The photos themselves are files in the manifest. */
+export const catalogDataSchema = z.object({
+  type: z.literal('catalog'),
+  categories: z.array(
+    z.object({
+      name: z.string(),
+      products: z.array(productOnScreenSchema.extend({ photoId: idSchema.nullable() })),
+    }),
+  ),
+  promotions: z.array(promotionOnScreenSchema),
+});
+export type CatalogData = z.infer<typeof catalogDataSchema>;
+
+type ProductLike = Omit<Product, 'photo'> & { photo: { id: string } | null };
+type CatalogLike = Pick<Catalog, 'promotions'> & {
+  categories: { id: string; name: string; products: ProductLike[] }[];
+};
+
 /** These categories in this order. One that was deleted is skipped. */
-export function menuOf({ categories, promotions }: Catalog, categoryIds: string[]): MenuData {
+export function catalogDataOf(
+  { categories, promotions }: CatalogLike,
+  categoryIds: string[],
+): CatalogData {
   const enabled = promotions.filter((promotion) => promotion.enabled);
   const used = categoryIds.flatMap((id) => categories.find((it) => it.id === id) ?? []);
   return {
-    type: 'menu',
+    type: 'catalog',
     categories: used.map(({ id: categoryId, name, products }) => ({
       name,
-      products: products.map(({ id, ...product }) => ({
+      products: products.map(({ id, photo, ...product }) => ({
         ...product,
+        photoId: photo?.id ?? null,
         promotions: enabled.flatMap((it, index) =>
           it.categoryIds.includes(categoryId) || it.productIds.includes(id) ? [index] : [],
         ),
@@ -218,5 +242,18 @@ export function menuOf({ categories, promotions }: Catalog, categoryIds: string[
         ...{ name, discount, weekdays, startTime, endTime, firstDate, lastDate },
       }),
     ),
+  };
+}
+
+/** The same without photos. */
+export function menuOf(catalog: CatalogLike, categoryIds: string[]): MenuData {
+  const { categories, promotions } = catalogDataOf(catalog, categoryIds);
+  return {
+    type: 'menu',
+    categories: categories.map(({ name, products }) => ({
+      name,
+      products: products.map(({ photoId: _, ...product }) => product),
+    })),
+    promotions,
   };
 }

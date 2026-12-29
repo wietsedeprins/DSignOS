@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_CATEGORIES, menuDataSchema } from './catalog.js';
+import { catalogDataSchema, MAX_CATEGORIES, menuDataSchema } from './catalog.js';
 import { colorSchema, idSchema, nameSchema, timezoneSchema } from './common.js';
 import { usageSchema } from './content.js';
 import { localTimeSchema } from './schedules.js';
@@ -19,6 +19,8 @@ export const appTypeSchema = z.enum([
   'weather',
   'agenda',
   'menu',
+  'catalog',
+  'album',
   'webpage',
   'stream',
   'camera',
@@ -30,6 +32,7 @@ export type AppType = z.infer<typeof appTypeSchema>;
 export const DEFAULT_APP_MS = 15_000;
 export const MAX_APPS = 200;
 export const MAX_TRACKS = 200;
+export const MAX_PAGES = 100;
 
 export const appLanguageSchema = z.enum(['nl', 'fr', 'de', 'en']);
 export type AppLanguage = z.infer<typeof appLanguageSchema>;
@@ -164,6 +167,29 @@ const menuSettingsSchema = z.object({
   soldOut: z.enum(['strike', 'hide']),
 });
 
+/** Products to browse on a touch screen. They come apart, like those of a menu. */
+const catalogSettingsSchema = z.object({
+  ...look,
+  title: titleSchema,
+  categoryIds: z.array(idSchema).min(1).max(MAX_CATEGORIES),
+  showPrices: z.boolean(),
+  showAllergens: z.boolean(),
+  /** strike says that it is sold out, hide leaves it out. */
+  soldOut: z.enum(['strike', 'hide']),
+});
+
+/** Uploaded pictures to leaf through, such as the pages of a brochure. */
+const albumSettingsSchema = z.object({
+  ...look,
+  mediaIds: z
+    .array(idSchema)
+    .min(1)
+    .max(MAX_PAGES)
+    .refine((ids) => new Set(ids).size === ids.length, 'Every picture can be in the album once'),
+  /** Turns the page by itself while nobody touches it. 0 for never. */
+  autoSeconds: z.number().int().min(0).max(3_600),
+});
+
 const fitSchema = z.enum(['contain', 'cover']);
 
 const webpageSettingsSchema = z.object({
@@ -214,6 +240,8 @@ const app = {
   weather: { type: z.literal('weather'), settings: weatherSettingsSchema },
   agenda: { type: z.literal('agenda'), settings: agendaSettingsSchema },
   menu: { type: z.literal('menu'), settings: menuSettingsSchema },
+  catalog: { type: z.literal('catalog'), settings: catalogSettingsSchema },
+  album: { type: z.literal('album'), settings: albumSettingsSchema },
   webpage: { type: z.literal('webpage'), settings: webpageSettingsSchema },
   stream: { type: z.literal('stream'), settings: streamSettingsSchema },
   camera: { type: z.literal('camera'), settings: cameraSettingsSchema },
@@ -232,6 +260,8 @@ export const screenAppSchema = z.discriminatedUnion('type', [
   z.object(app.weather),
   z.object(app.agenda),
   z.object(app.menu),
+  z.object(app.catalog),
+  z.object(app.album),
   z.object(app.webpage),
   z.object(app.stream),
   z.object(app.camera),
@@ -249,9 +279,14 @@ export const isMusic = (app: ScreenApp): app is MusicApp =>
 export type LiveApp = AppOf<'webpage' | 'stream' | 'camera'>;
 export const isLive = (app: ScreenApp): app is LiveApp =>
   app.type === 'webpage' || app.type === 'stream' || app.type === 'camera';
+/** People can leaf through these on a touch screen. */
+export type BrowseApp = AppOf<'catalog' | 'album'>;
+export const isBrowsable = (app: ScreenApp): app is BrowseApp =>
+  app.type === 'catalog' || app.type === 'album';
 /** The others are drawn from their settings and data. */
-export type DrawnApp = Exclude<ScreenApp, MusicApp | LiveApp>;
-export const isDrawn = (app: ScreenApp): app is DrawnApp => !isMusic(app) && !isLive(app);
+export type DrawnApp = Exclude<ScreenApp, MusicApp | LiveApp | BrowseApp>;
+export const isDrawn = (app: ScreenApp): app is DrawnApp =>
+  !isMusic(app) && !isLive(app) && !isBrowsable(app);
 
 /** The server looks whether these addresses can be used, but gets no data from them. */
 export const CHECKED_TYPES: readonly AppType[] = ['webpage', 'stream', 'radio'];
@@ -267,6 +302,8 @@ export const saveAppSchema = z.discriminatedUnion('type', [
   z.strictObject({ name: nameSchema, ...app.weather, source: weatherSourceSchema }),
   z.strictObject({ name: nameSchema, ...app.agenda, source: agendaSourceSchema }),
   z.strictObject({ name: nameSchema, ...app.menu }),
+  z.strictObject({ name: nameSchema, ...app.catalog }),
+  z.strictObject({ name: nameSchema, ...app.album }),
   z.strictObject({ name: nameSchema, ...app.webpage }),
   z.strictObject({ name: nameSchema, ...app.stream }),
   z.strictObject({ name: nameSchema, ...app.camera }),
@@ -332,6 +369,7 @@ export const appDataSchema = z.discriminatedUnion('type', [
   weatherDataSchema,
   agendaDataSchema,
   menuDataSchema,
+  catalogDataSchema,
 ]);
 export type AppData = z.infer<typeof appDataSchema>;
 

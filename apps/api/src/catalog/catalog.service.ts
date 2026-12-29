@@ -20,7 +20,9 @@ import {
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { DATABASE, isUniqueViolation } from '../database.js';
+import { requireMedia } from '../content/usage.js';
 import type { TenantContext } from '../identity/access.js';
+import { type MediaRow, MediaService } from '../media/media.service.js';
 import { loadCatalog, lockCatalog, requireCategories, toProduct } from './catalog-rows.js';
 
 /** Changing every product of the largest catalog takes a while. */
@@ -34,11 +36,27 @@ const IMPORT_LIMIT = { timeout: 30_000 };
 export class CatalogService {
   constructor(
     @Inject(DATABASE) private readonly db: PrismaClient,
+    private readonly media: MediaService,
     private readonly audit: AuditService,
   ) {}
 
-  get(tenantId: string): Promise<Catalog> {
-    return loadCatalog(this.db, tenantId);
+  async get(tenantId: string): Promise<Catalog> {
+    const { categories, promotions } = await loadCatalog(this.db, tenantId);
+    const toPhoto = async (row: MediaRow | null) => {
+      const { id, name, thumbnailUrl } = row ? await this.media.toMedia(row) : {};
+      return id && name && thumbnailUrl ? { id, name, url: thumbnailUrl } : null;
+    };
+    return {
+      categories: await Promise.all(
+        categories.map(async ({ products, ...category }) => ({
+          ...category,
+          products: await Promise.all(
+            products.map(async (it) => ({ ...it, photo: await toPhoto(it.photo) })),
+          ),
+        })),
+      ),
+      promotions,
+    };
   }
 
   // ---- Categories ----------------------------------------------------------------------------
@@ -85,7 +103,7 @@ export class CatalogService {
       }
       const menus = await tx.app.count({
         where: {
-          ...{ tenantId, type: 'menu' },
+          ...{ tenantId, type: { in: ['menu', 'catalog'] } },
           settings: { path: ['categoryIds'], array_contains: [id] },
         },
       });
@@ -140,12 +158,13 @@ export class CatalogService {
   async createProduct(context: TenantContext, input: SaveProduct): Promise<{ id: string }> {
     const { tenantId } = context;
     return this.change(tenantId, async (tx) => {
-      const { categoryId } = input;
+      const { categoryId, photoId } = input;
       await requireCategories(tx, tenantId, [categoryId]);
+      if (photoId) await requireMedia(tx, tenantId, [photoId], 'image');
       if ((await tx.product.count({ where: { tenantId } })) >= MAX_PRODUCTS) throw tooMany();
       const position = await nextPosition(tx, tenantId, categoryId);
       const { id } = await tx.product.create({
-        data: { tenantId, categoryId, position, ...toColumns(input) },
+        data: { tenantId, categoryId, position, photoId, ...toColumns(input) },
       });
       await this.audit.record(tx, context, {
         action: 'product.created',
@@ -162,13 +181,14 @@ export class CatalogService {
       const key = { tenantId_id: { tenantId, id } };
       const before = await tx.product.findUnique({ where: key });
       if (!before) throw noProduct();
-      const { categoryId } = input;
+      const { categoryId, photoId } = input;
       await requireCategories(tx, tenantId, [categoryId]);
+      if (photoId) await requireMedia(tx, tenantId, [photoId], 'image');
       const moves = categoryId !== before.categoryId;
       await tx.product.update({
         where: key,
         data: {
-          ...toColumns(input),
+          ...{ ...toColumns(input), photoId },
           ...(moves && { categoryId, position: await nextPosition(tx, tenantId, categoryId) }),
         },
       });

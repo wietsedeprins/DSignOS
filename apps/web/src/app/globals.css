@@ -470,6 +470,7 @@ td button {
 
 .columns.even {
   grid-template-columns: 1fr 1fr;
+  align-items: start;
 }
 
 .button.alarm {
@@ -1312,4 +1313,44 @@ button.link {
   padding: 0.35rem 1rem;
   border-radius: 2rem;
   font-weight: 700;
+}
+
+/* ---- Touch, buttons and video walls ---- */
+
+.medium {
+  max-width: 48rem;
+}
+
+.wall {
+  display: grid;
+  gap: 0.5rem;
+  overflow-x: auto;
+}
+
+.wall select {
+  aspect-ratio: 16 / 9;
+  text-align: center;
+}
+
+/* In the editor somebody moves the zone. Only the page of the app itself works like a screen. */
+.zone .app-browse,
+li .app-browse {
+  pointer-events: none;
+}
+
+.product-photo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.product-photo img {
+  width: 5rem;
+  height: 5rem;
+  border-radius: 0.5rem;
+  object-fit: cover;
+}
+
+.tracks li[data-kind='image'] {
+  grid-template-columns: 5rem 1fr auto auto;
 }

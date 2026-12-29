@@ -7,6 +7,7 @@ import {
   type HeartbeatReply,
   OFFLINE_AFTER_SECONDS,
   type PairingOffer,
+  type ServerTime,
 } from '@dsignos/contracts';
 import type { PrismaClient } from '@dsignos/database';
 import {
@@ -31,6 +32,9 @@ const OFFER_PER_IP: Limit = { name: 'pairing-offer-ip', max: 60, windowMs: 15 * 
 const HEARTBEAT_PER_PLAYER: Limit = { name: 'heartbeat', max: 60, windowMs: 5 * MINUTE };
 const ROTATE_PER_PLAYER: Limit = { name: 'rotate', max: 10, windowMs: HOUR };
 const ACK_PER_PLAYER: Limit = { name: 'command-ack', max: 60, windowMs: 5 * MINUTE };
+
+// A screen in sync asks a few times in a row, every few minutes.
+const TIME_PER_PLAYER: Limit = { name: 'time', max: 120, windowMs: 5 * MINUTE };
 
 const OFFER_TTL = 15 * MINUTE;
 
@@ -64,6 +68,12 @@ export class DevicesService {
       expiresInSeconds: OFFER_TTL / 1000,
       manifestKey: this.manifests.publicKey,
     };
+  }
+
+  async time({ playerId }: PlayerContext): Promise<ServerTime> {
+    await this.limiter.consume(TIME_PER_PLAYER, playerId);
+    // After everything that takes time, right before the answer.
+    return { now: Date.now() };
   }
 
   async heartbeat(

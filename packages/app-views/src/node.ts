@@ -5,7 +5,18 @@
 export interface Node {
   class: string;
   children: (Node | Drawing | string)[];
+  /** The address of a picture in it. Only in what people can leaf through. */
+  picture?: string;
+  /** Where a touch leads, in the same. */
+  press?: Place;
 }
+
+/** What somebody looks at in a catalogue or an album. Names, because the data can change meanwhile. */
+export type Place =
+  | { page: 'categories' }
+  | { page: 'products'; category: string }
+  | { page: 'product'; category: string; product: string }
+  | { page: 'picture'; index: number };
 
 /** A picture of shapes only, because the screenshot of a player redraws it by hand. */
 export interface Drawing {

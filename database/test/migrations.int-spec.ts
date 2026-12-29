@@ -515,3 +515,80 @@ describe('the migration to live pictures and music', () => {
     }
   });
 });
+
+describe('the migration to touch and screens in sync', () => {
+  it('keeps what there is, and refuses what cannot be', async () => {
+    const old = await createTemporaryDatabase();
+    const client = new pg.Client({ connectionString: old.url });
+    await client.connect();
+    try {
+      const directory = new URL('../migrations/', import.meta.url);
+      const names = (await readdir(directory)).filter((name) => /^\d/.test(name)).sort();
+      const run = async (name: string) =>
+        client.query(await readFile(new URL(`${name}/migration.sql`, directory), 'utf8'));
+      const last = names.findIndex((name) => name.endsWith('_touch_and_sync'));
+      for (const name of names.slice(0, last)) await run(name);
+      await client.query(`
+        INSERT INTO tenants (name, slug) VALUES ('A', 'a'), ('B', 'b');
+        INSERT INTO playlists (tenant_id, name) SELECT id, 'L' FROM tenants;
+        INSERT INTO layouts (tenant_id, name, width, height) SELECT id, 'I', 1920, 1080 FROM tenants;
+        INSERT INTO layout_zones (tenant_id, layout_id, position, name, x, y, width, height, fit)
+          SELECT tenant_id, id, 0, 'Z', 0, 0, 100, 100, 'contain' FROM layouts;
+        INSERT INTO screen_groups (tenant_id, name) SELECT id, 'G' FROM tenants;
+        INSERT INTO players (tenant_id, name, screen_group_id)
+          SELECT tenant_id, 'S', id FROM screen_groups;
+        INSERT INTO players (tenant_id, name) SELECT id, 'T' FROM tenants`);
+      for (const name of names.slice(last)) await run(name);
+
+      const { rows } = await client.query(
+        `SELECT DISTINCT z.action, l.idle_seconds AS idle, g.sync_mode AS sync, p.wall_column AS wall
+         FROM layout_zones z JOIN layouts l USING (tenant_id) JOIN screen_groups g USING (tenant_id)
+           JOIN players p USING (tenant_id)`,
+      );
+      expect(rows).toEqual([{ action: null, idle: 60, sync: 'off', wall: null }]);
+      const change = async (sql: string, problem: string) =>
+        expect(client.query(sql)).rejects.toThrow(problem);
+      await change(`UPDATE layout_zones SET action = 'jump'`, 'layout_zones_action_check');
+      await change(`UPDATE layout_zones SET action = 'show'`, 'layout_zones_action_content_check');
+      await change(
+        `UPDATE layout_zones z SET action_layout_id = z.layout_id`,
+        'layout_zones_action_content_check',
+      );
+      // Content of another customer.
+      await change(
+        `UPDATE layout_zones z SET action = 'show', action_playlist_id = p.id
+         FROM playlists p WHERE p.tenant_id <> z.tenant_id`,
+        'layout_zones_tenant_id_action_playlist_id_fkey',
+      );
+      await change(`UPDATE screen_groups SET sync_mode = 'wall'`, 'screen_groups_wall_check');
+      await change('UPDATE players SET wall_column = 0', 'players_wall_check');
+      await change(
+        `UPDATE players SET wall_column = 0, wall_row = 0 WHERE screen_group_id IS NULL`,
+        'players_wall_check',
+      );
+      const trigger = `INSERT INTO triggers (tenant_id, name, input, seconds, playlist_id)
+        SELECT tenant_id, 'K', '{}', 30, id FROM playlists`;
+      await change(trigger.replace('30', '1'), 'triggers_seconds_check');
+      await client.query(`${trigger};
+        INSERT INTO trigger_targets (tenant_id, trigger_id, player_id)
+          SELECT t.tenant_id, t.id, p.id FROM triggers t JOIN players p USING (tenant_id);
+        UPDATE layout_zones z SET action = 'show', action_playlist_id = p.id
+          FROM playlists p WHERE p.tenant_id = z.tenant_id;
+        UPDATE screen_groups SET sync_mode = 'wall', wall_columns = 2, wall_rows = 1,
+          wall_picture_mm = 1000, wall_gap_mm = 10;
+        UPDATE players SET wall_column = 0, wall_row = 0 WHERE screen_group_id IS NOT NULL`);
+      // Two screens in one place.
+      await change(
+        `UPDATE players p SET screen_group_id = g.id, wall_column = 0, wall_row = 0
+         FROM screen_groups g WHERE g.tenant_id = p.tenant_id`,
+        'players_tenant_id_screen_group_id_wall_column_wall_row_key',
+      );
+      await change('DELETE FROM playlists', 'fkey');
+      await client.query('DELETE FROM tenants');
+      expect((await client.query('SELECT 1 FROM trigger_targets')).rowCount).toBe(0);
+    } finally {
+      await client.end();
+      await old.drop();
+    }
+  });
+});

@@ -1,4 +1,13 @@
-import type { AdRef, AppData, Element, ScreenApp, Transition, When } from '@dsignos/contracts';
+import type {
+  AdRef,
+  AppData,
+  Element,
+  ScreenApp,
+  Transition,
+  When,
+  ZoneAction,
+} from '@dsignos/contracts';
+import type { Manifest } from './manifest.js';
 
 /** What the agent tells the page on the same device. Both always come from the same release. */
 
@@ -23,6 +32,8 @@ export interface ScreenAppItem extends ScreenLimits {
   /** To find its data in the state. */
   appId: string;
   app: ScreenApp;
+  /** Of an album or a catalogue, in order. */
+  pictures: { mediaId: string; /** On the agent. */ url: string }[];
   durationMs: number;
 }
 
@@ -94,6 +105,8 @@ export interface ScreenZone extends ScreenList {
   muted: boolean;
   /** Also between the items of playlists inside this one. */
   transition: Transition;
+  /** What a touch does. Null for nothing. */
+  action: ZoneAction | null;
 }
 
 /** A canvas with zones, from the back to the front. */
@@ -101,6 +114,8 @@ export interface ScreenCanvas {
   /** Null to fill the screen, whatever its shape. */
   canvas: { width: number; height: number; background: string } | null;
   zones: ScreenZone[];
+  /** After this time without a touch, the screen goes back to what it shows by itself. */
+  idleMs: number;
 }
 
 /** A playlist is one zone without a canvas. */
@@ -116,6 +131,18 @@ export interface ScreenContent extends ScreenCanvas {
 export type ScreenMusic =
   | { kind: 'radio'; url: string }
   | { kind: 'tracks'; /** On the agent. */ urls: string[]; shuffle: boolean };
+
+export type ScreenSync = NonNullable<Manifest['sync']>;
+export type ScreenWall = NonNullable<ScreenSync['wall']>;
+
+/** A button or sensor. `code` is what the page hears. */
+export type ScreenTrigger = NonNullable<Manifest['triggers']>[number];
+
+/** What the agent answers when a visitor or a button asks for something, without advertisements. */
+export interface OpenedContent {
+  manifestVersion: number;
+  content: ScreenContent;
+}
 
 export interface ScreenState {
   /** Changes when the page must load itself again. */
@@ -137,7 +164,12 @@ export interface ScreenState {
     content: ScreenContent;
     /** With music, everything else is silent. */
     music: ScreenMusic | null;
+    /** An emergency or takeover: it goes before a visitor, and a touch does nothing. */
+    urgent: boolean;
+    /** Plays by the clock, together with other screens. */
+    sync: ScreenSync | null;
   } | null;
+  triggers: ScreenTrigger[];
   /** Why nothing plays. Null when nothing is planned for this moment. */
   notice: 'downloading' | 'nothing_planned' | null;
 }

@@ -89,6 +89,35 @@ export const manifestContentSchema = z.object({
   apps: z.record(idSchema, z.object({ type: z.string(), settings: z.json() })).optional(),
   /** The files of the apps of type `music`, by the id of the app, in the order in which they play. */
   music: z.record(idSchema, z.array(audioSnapshotSchema)).optional(),
+  /**
+   * The pictures of the apps of type `album` and the photos of those of type `catalog`, by the id of
+   * the app.
+   */
+  pictures: z.record(idSchema, z.array(mediaSnapshotSchema)).optional(),
+  /** Buttons and sensors, by the key that the page hears. */
+  triggers: z
+    .array(
+      z.object({
+        ...{ id: idSchema, code: z.string(), content: contentRefSchema },
+        seconds: z.number().int(),
+      }),
+    )
+    .min(1)
+    .optional(),
+  /** Only for a screen that plays in sync with others. */
+  sync: z
+    .object({
+      /** Null shows everything on this screen. */
+      wall: z
+        .object({
+          ...{ columns: z.number().int(), rows: z.number().int() },
+          ...{ column: z.number().int(), row: z.number().int() },
+          /** What the edges take between two pictures, as a part of the width of one picture. */
+          gap: z.number(),
+        })
+        .nullable(),
+    })
+    .optional(),
   /** Left out when there are none. */
   ads: z.array(adBookingSchema).min(1).optional(),
 });
@@ -149,7 +178,7 @@ export const appFeedsReplySchema = z.object({
 export type AppFeedsReply = z.infer<typeof appFeedsReplySchema>;
 
 /** The apps that need data from the server. */
-export const FEED_TYPES: readonly string[] = ['weather', 'agenda', 'menu'];
+export const FEED_TYPES: readonly string[] = ['weather', 'agenda', 'menu', 'catalog'];
 export const feedAppsOf = ({ apps = {} }: Pick<ManifestContent, 'apps'>): string[] =>
   Object.keys(apps).filter((id) => FEED_TYPES.includes(apps[id]?.type ?? ''));
 
@@ -161,8 +190,9 @@ export function assetsOf({
   playlists,
   layouts,
   music = {},
+  pictures = {},
   ads = [],
-}: Pick<ManifestContent, 'playlists' | 'layouts' | 'music' | 'ads'>): Asset[] {
+}: Pick<ManifestContent, 'playlists' | 'layouts' | 'music' | 'pictures' | 'ads'>): Asset[] {
   const inPlaylists = Object.values(playlists).flatMap(({ items, more = [] }) => [
     ...items,
     ...more.flatMap(({ content }) => (content.type === 'media' ? [content.media] : [])),
@@ -173,6 +203,7 @@ export function assetsOf({
     ...fonts,
   ]);
   const inAds = ads.flatMap(({ creatives }) => creatives);
-  const all: Asset[] = [...inPlaylists, ...inLayouts, ...Object.values(music).flat(), ...inAds];
+  const inApps: Asset[] = [...Object.values(music).flat(), ...Object.values(pictures).flat()];
+  const all: Asset[] = [...inPlaylists, ...inLayouts, ...inApps, ...inAds];
   return [...new Map(all.map((it) => [it.sha256, it])).values()];
 }

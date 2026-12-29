@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { ApiForm, field } from '../../../../../components/api-form';
 import { ConfirmButton } from '../../../../../components/confirm-button';
+import { GroupSyncForm } from '../../../../../components/group-sync';
 import { GroupCommands } from '../../../../../components/player-commands';
 import { Loaded, useResource } from '../../../../../components/resource';
 import { useTenant } from '../../../../../components/tenant';
 import { callApi, fetchAll } from '../../../../../lib/api';
-import { byName } from '../../../../../lib/labels';
+import { byName, SYNC_LABELS } from '../../../../../lib/labels';
 
 const groupPages = pageSchema(screenGroupSchema);
 const TAKEN = { 409: 'Er is al een schermgroep met deze naam.' };
@@ -56,6 +57,22 @@ export default function ScreenGroupsPage() {
           )
         }
       </Loaded>
+      {manage && groups.status === 'ready' && groups.data.length > 0 && (
+        <section className="medium">
+          <h2>Samen spelen</h2>
+          <p>
+            Laat de schermen van een groep precies gelijk lopen, of maak er één groot beeld van. Dat
+            werkt het best als alle players met een kabel in hetzelfde netwerk zitten.
+          </p>
+          {byName(groups.data, ({ name }) => name).map((group) => (
+            <GroupSync
+              key={JSON.stringify([group.id, group.sync])}
+              group={group}
+              onChange={groups.reload}
+            />
+          ))}
+        </section>
+      )}
       {manage && groups.status === 'ready' && <GroupCommands groups={groups.data} />}
       {manage && (
         <section className="narrow">
@@ -132,5 +149,17 @@ function GroupRow({ group, manage, onChange }: RowProps) {
         </td>
       )}
     </tr>
+  );
+}
+
+function GroupSync({ group, onChange }: Omit<RowProps, 'manage'>) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details open={open} onToggle={({ currentTarget }) => setOpen(currentTarget.open)}>
+      <summary>
+        {group.name}: {SYNC_LABELS[group.sync.mode]}
+      </summary>
+      {open && <GroupSyncForm group={group} onChange={onChange} />}
+    </details>
   );
 }

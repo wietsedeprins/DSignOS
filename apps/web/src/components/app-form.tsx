@@ -5,7 +5,9 @@ import {
   appLanguageSchema,
   type AppLanguage,
   type AppType,
+  type BrowseApp,
   type DrawnApp,
+  isBrowsable,
   isDrawn,
   isMusic,
   MAX_AGENDA_DAYS,
@@ -16,6 +18,7 @@ import { type AppDraft, previewOf, type SettingsOf, toSaveApp } from '../lib/app
 import { FEED_PROBLEM_TEXTS } from '../lib/labels';
 import { ApiForm } from './api-form';
 import { AppView } from './app-view';
+import { AlbumSettings, BrowsePreview, CatalogSettings } from './browse-settings';
 import {
   CameraSettings,
   MusicSettings,
@@ -84,7 +87,7 @@ export function AppForm({ initial, feed, submitLabel, onSave }: Props) {
           <small>Alleen voor jezelf, om deze app terug te vinden.</small>
         </label>
         <Settings app={app} set={set} draft={draft} change={change} />
-        {isDrawn(app) && <Look look={app.settings} set={set} />}
+        {(isDrawn(app) || isBrowsable(app)) && <Look look={app.settings} set={set} />}
         {problem && <p role="alert">{problem}</p>}
         {saved && (
           <p role="status">Opgeslagen. Schermen die deze app tonen, passen zich vanzelf aan.</p>
@@ -141,7 +144,13 @@ function Notes({ feed, isMusic }: { feed: AppDetail['feed']; isMusic: boolean })
   );
 }
 
-function Look({ look, set }: { look: DrawnApp['settings']; set: (changes: object) => void }) {
+function Look({
+  look,
+  set,
+}: {
+  look: (DrawnApp | BrowseApp)['settings'];
+  set: (changes: object) => void;
+}) {
   const { color, accent, background, language } = look;
   return (
     <fieldset>
@@ -175,6 +184,7 @@ function Look({ look, set }: { look: DrawnApp['settings']; set: (changes: object
 function Preview({ draft, feed }: { draft: AppDraft; feed: AppDetail['feed'] }) {
   const app = previewOf(draft);
   const isMenu = draft.app.type === 'menu';
+  const isTouched = isBrowsable(draft.app);
   const isFetched = draft.app.type === 'weather' || draft.app.type === 'agenda';
   const waiting = feed ? 'De gegevens worden opgehaald…' : 'Bewaar de app om de gegevens te zien.';
   return (
@@ -182,20 +192,34 @@ function Preview({ draft, feed }: { draft: AppDraft; feed: AppDetail['feed'] }) 
       <h2>Voorbeeld</h2>
       <div className="screen landscape">
         {app ? (
-          <AppView app={app} feed={feed} empty={isFetched ? waiting : 'Er is nu niets te tonen.'} />
+          isBrowsable(app) ? (
+            <BrowsePreview app={app} />
+          ) : (
+            <AppView
+              app={app}
+              feed={feed}
+              empty={isFetched ? waiting : 'Er is nu niets te tonen.'}
+            />
+          )
         ) : (
           <p>Vul de velden in om een voorbeeld te zien.</p>
         )}
       </div>
       {app && (
-        <div className={isMenu ? 'screen portrait' : 'screen strip'}>
-          <AppView app={app} feed={feed} empty="" />
+        <div className={isMenu || isTouched ? 'screen portrait' : 'screen strip'}>
+          {isBrowsable(app) ? (
+            <BrowsePreview app={app} />
+          ) : (
+            <AppView app={app} feed={feed} empty="" />
+          )}
         </div>
       )}
       <small>
-        {isMenu
-          ? 'Op een liggend en op een staand scherm. Zijn de letters te klein, verdeel de kaart dan over meer apps.'
-          : 'Op een heel scherm, en in een smalle zone van een schermindeling.'}
+        {isTouched
+          ? 'Klik erin om te bladeren, zoals op een aanraakscherm. Na een minuut zonder aanraking begint het opnieuw.'
+          : isMenu
+            ? 'Op een liggend en op een staand scherm. Zijn de letters te klein, verdeel de kaart dan over meer apps.'
+            : 'Op een heel scherm, en in een smalle zone van een schermindeling.'}
       </small>
       <Problem feed={feed} />
     </section>
@@ -326,6 +350,10 @@ function Settings({ app, set, draft, change }: SettingsProps) {
       );
     case 'menu':
       return <MenuSettings settings={app.settings} set={set} />;
+    case 'catalog':
+      return <CatalogSettings settings={app.settings} set={set} />;
+    case 'album':
+      return <AlbumSettings settings={app.settings} set={set} />;
     case 'webpage':
       return <WebPageSettings settings={app.settings} set={set} />;
     case 'stream':

@@ -44,7 +44,7 @@ const publish = <T>(client: Client, path: string) =>
 
 const zone = (changes: Partial<SaveZone> = {}): SaveZone => ({
   ...{ name: 'Hoofdzone', x: 0, y: 0, width: 1920, height: 1080, fit: 'contain' },
-  ...{ lock: 'none', content: null },
+  ...{ lock: 'none', action: null, content: null },
   ...changes,
 });
 

@@ -48,6 +48,8 @@ const AGENDA = {
   settings: { ...LOOK, title: '', days: 7, maxEvents: 5, showLocation: true },
 };
 
+const WALL = { mode: 'wall', columns: 2, rows: 1, pictureWidthMm: 1000, gapMm: 10 };
+
 /** A customer that has one of everything. */
 async function furnished(harness: Harness) {
   const tenantId = await harness.createTenant();
@@ -93,6 +95,11 @@ async function furnished(harness: Harness) {
     targets: [{ type: 'player', id: player.id }],
   };
   const planned = await make('/schedules', schedule);
+  const trigger = {
+    ...{ name: 'T', input: { type: 'pin', pin: 17 }, seconds: 30, enabled: true },
+    ...{ content: schedule.content, targets: schedule.targets },
+  };
+  const button = await make('/triggers', trigger);
   const placement = await make<AdPlacement>('/ad-placements', {
     ...{ name: 'R', orientation: 'landscape', durationMs: 10_000 },
   });
@@ -131,6 +138,7 @@ async function furnished(harness: Harness) {
     playlists: playlist.id,
     layouts: layout.id,
     schedules: planned.id,
+    triggers: button.id,
     'ad-placements': placement.id,
     advertisers: advertiser.id,
     'ad-campaigns': campaign.id,
@@ -143,6 +151,7 @@ async function furnished(harness: Harness) {
     owner,
     ids,
     schedule,
+    trigger,
     booking,
     dish,
     offer,
@@ -170,7 +179,7 @@ beforeAll(async () => {
   [victim, attacker] = [await furnished(harness), await furnished(harness)];
   const { code } = await offerFor(harness);
   // Valid, and with ids of the attacker, so that only the id in the address is wrong.
-  const { booking, schedule, dish, offer, mediaId } = attacker;
+  const { booking, schedule, trigger, dish, offer, mediaId } = attacker;
   bodies = {
     'patch /members/{userId}': { role: 'admin' },
     'patch /locations/{id}': { name: 'X' },
@@ -192,6 +201,7 @@ beforeAll(async () => {
     'patch /layouts/{id}': { name: 'X' },
     'post /layouts/{id}/copy': { name: 'X' },
     'patch /schedules/{id}': schedule,
+    'put /triggers/{id}': trigger,
     'patch /ad-placements/{id}': { name: 'X' },
     'patch /advertisers/{id}': { name: 'X' },
     'put /advertisers/{id}/status': { status: 'approved' },
@@ -295,7 +305,7 @@ describe('the owner of another customer', () => {
   });
 
   it('cannot use anything of the customer in something new', async () => {
-    const { owner, schedule, booking, ids } = attacker;
+    const { owner, schedule, trigger, dish, booking, ids } = attacker;
     const theirs = victim.ids;
     const zone = { name: 'Z', x: 0, y: 0, width: 100, height: 100, fit: 'cover' };
     const canvas = { name: 'X', width: 1920, height: 1080 };
@@ -328,6 +338,33 @@ describe('the owner of another customer', () => {
       ],
       ['post', '/layouts', { ...canvas, zones: [{ ...zone, content: foreignText }] }],
       ['post', '/layouts', { ...canvas, zones: [{ ...zone, content: foreignMedia }] }],
+      ...(['playlist', 'layout'] as const).map((type): [Method, string, object] => [
+        ...(['patch', `/layouts/${ids.layouts}`] as const),
+        {
+          zones: [
+            {
+              ...{ ...zone, content: null },
+              action: { type: 'show', content: { type, id: theirs[`${type}s`] } },
+            },
+          ],
+        },
+      ]),
+      ['post', '/triggers', { ...trigger, content: { type: 'playlist', id: theirs.playlists } }],
+      ['post', '/triggers', { ...trigger, targets: [{ type: 'player', id: theirs.players }] }],
+      ['put', `/catalog/products/${ids.products}`, { ...dish, photoId: victim.mediaId }],
+      [
+        'patch',
+        `/screen-groups/${ids['screen-groups']}`,
+        { sync: { ...WALL, places: [{ playerId: theirs.players, column: 0, row: 0 }] } },
+      ],
+      [
+        'post',
+        '/apps',
+        {
+          ...{ name: 'X', type: 'album' },
+          settings: { ...LOOK, mediaIds: [victim.mediaId], autoSeconds: 0 },
+        },
+      ],
       ['put', '/brand', { ...brand, logoId: victim.mediaId }],
       ['put', '/brand', { ...brand, headingFont: victim.fontId }],
       ['post', '/media-folders', { name: 'X', parentId: theirs['media-folders'] }],

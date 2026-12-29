@@ -135,7 +135,7 @@ test('from media to a screen: playlist, layout, schedule and emergency', async (
   await page.getByRole('button', { name: 'Publiceren' }).click();
   await expect(page.getByText(/Schermen tonen versie 1/)).toBeVisible();
   await expect(page.getByRole('img', { name: 'liggend scherm' })).toBeVisible();
-  await page.getByRole('combobox', { name: 'Scherm' }).selectOption('staand');
+  await page.getByRole('combobox', { name: /^Scherm/ }).selectOption('staand');
   await expect(page.getByRole('img', { name: 'staand scherm' })).toBeVisible();
 
   // Two schedules at the same time give a warning first.

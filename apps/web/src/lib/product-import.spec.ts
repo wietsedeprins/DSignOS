@@ -78,7 +78,7 @@ it('needs headings', () => {
 });
 
 it('reads back what it wrote', () => {
-  const product = { id: 'x', description: '', soldOut: false };
+  const product = { id: 'x', description: '', soldOut: false, photo: null };
   const catalog: Catalog = {
     promotions: [],
     categories: [

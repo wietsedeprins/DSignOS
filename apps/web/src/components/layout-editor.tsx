@@ -35,6 +35,7 @@ import { PublishBar } from './publish-bar';
 import { Loaded, useResource } from './resource';
 import { ColorField } from './style-fields';
 import { useTenant } from './tenant';
+import { TouchFields } from './touch-fields';
 
 /** Dragging and the arrow keys move in steps, so that edges line up. */
 const STEP = 10;
@@ -66,8 +67,9 @@ const kindOf = ({ content }: Zone): string => {
 
 /** Changes when the draft does. A new name or a renewed address of a picture makes no difference. */
 export function draftKey(layout: LayoutDetail): string {
-  const { zones, background, musicAppId, published, hasChanges } = layout;
-  return JSON.stringify([toSaveZones(zones), background, musicAppId, published, hasChanges]);
+  const { zones, background, musicAppId, idleSeconds, published, hasChanges } = layout;
+  const draft = [toSaveZones(zones), background, musicAppId, idleSeconds];
+  return JSON.stringify([...draft, published, hasChanges]);
 }
 
 interface Props {
@@ -85,6 +87,7 @@ export function LayoutEditor({ layout, brand, path, onChange }: Props) {
   const [zones, setZones] = useState(layout.zones);
   const [background, setBackground] = useState(layout.background);
   const [musicAppId, setMusicAppId] = useState(layout.musicAppId);
+  const [idleSeconds, setIdleSeconds] = useState(layout.idleSeconds);
   const [selected, setSelected] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [screen, setScreen] = useState<Orientation>(orientation);
@@ -122,7 +125,7 @@ export function LayoutEditor({ layout, brand, path, onChange }: Props) {
     const part = zones.length === 0 ? 1 : 0.4;
     add({
       ...{ name: `Zone ${nth}`, x: 0, y: 0, width: size.width * part, height: size.height * part },
-      ...{ fit: 'contain', lock: 'none', content: null },
+      ...{ fit: 'contain', lock: 'none', action: null, content: null },
     });
   };
   const addElement = (content: Element) => {
@@ -130,7 +133,7 @@ export function LayoutEditor({ layout, brand, path, onChange }: Props) {
     const width = content.type === 'text' ? size.width * 0.6 : size.height * 0.3;
     const height = size.height * (content.type === 'text' ? 0.2 : 0.3);
     const [x, y] = [(size.width - width) / 2, (size.height - height) / 2];
-    add({ name, x, y, width, height, fit: 'contain', lock: 'none', content });
+    add({ name, x, y, width, height, fit: 'contain', lock: 'none', action: null, content });
   };
 
   return (
@@ -147,7 +150,7 @@ export function LayoutEditor({ layout, brand, path, onChange }: Props) {
           409: 'Elke zone moet inhoud hebben, en een afspeellijst in een zone moet zelf al gepubliceerd zijn. Je concept is wel opgeslagen.',
         }}
         onSave={async () => {
-          const body = { background, musicAppId, zones: toSaveZones(zones) };
+          const body = { background, musicAppId, idleSeconds, zones: toSaveZones(zones) };
           await callApi(path, 'PATCH', body, tenant.id);
           setDirty(false);
         }}
@@ -214,6 +217,22 @@ export function LayoutEditor({ layout, brand, path, onChange }: Props) {
               setDirty(true);
             }}
           />
+          <label>
+            Seconden zonder aanraking
+            <NumberInput
+              min={5}
+              max={3_600}
+              value={idleSeconds}
+              onChange={(value) => {
+                setIdleSeconds(value);
+                setDirty(true);
+              }}
+            />
+            <small>
+              Opent iemand deze indeling door iets aan te raken, dan gaat het scherm na deze tijd
+              terug naar de planning.
+            </small>
+          </label>
         </div>
         {zone ? (
           <div className="fields">
@@ -463,6 +482,7 @@ function ZoneFields(props: FieldsProps) {
           </label>
         ))}
       </div>
+      <TouchFields zone={zone} disabled={isFixed} onChange={(action) => onChange({ action })} />
       {mayLock && (
         <label>
           Wat mogen redacteurs hieraan wijzigen

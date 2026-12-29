@@ -39,6 +39,7 @@ const EXAMPLE: Catalog = {
         {
           ...{ id, name: 'Tomatensoep', description: 'Met balletjes', soldOut: false },
           ...{ prices: [{ label: '', cents: 650 }], allergens: ['gluten', 'celery'] },
+          photo: null,
         },
       ],
     },
@@ -52,6 +53,7 @@ const EXAMPLE: Catalog = {
             { label: '50 cl', cents: 550 },
           ],
           allergens: ['gluten'],
+          photo: null,
         },
       ],
     },

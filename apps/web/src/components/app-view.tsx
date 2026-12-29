@@ -1,7 +1,13 @@
 'use client';
 
-import { type AppMoment, mountApp } from '@dsignos/app-views';
-import { type App, type DrawnApp, isDrawn, type ScreenApp } from '@dsignos/contracts';
+import { type AppMoment, mountApp, mountBrowse, type Picture } from '@dsignos/app-views';
+import {
+  type App,
+  type BrowseApp,
+  type DrawnApp,
+  isDrawn,
+  type ScreenApp,
+} from '@dsignos/contracts';
 import { useEffect, useRef } from 'react';
 import { APP_LABELS } from '../lib/labels';
 import { useMenuData } from './menu-data';
@@ -18,6 +24,7 @@ interface Props {
 /** An app. It fills the box around it. What comes from outside is only named here. */
 export function AppView({ app, ...rest }: Props) {
   if (isDrawn(app)) return <DrawnView app={app} {...rest} />;
+  if (app.type === 'catalog') return <BrowseView app={app} pictures={[]} empty={rest.empty} />;
   const about = aboutOf(app);
   return (
     <div className="app-view live-card">
@@ -28,13 +35,17 @@ export function AppView({ app, ...rest }: Props) {
 }
 
 /** Which one it is, in a few words. */
-function aboutOf(app: Exclude<ScreenApp, DrawnApp>): string {
+function aboutOf(app: Exclude<ScreenApp, DrawnApp | { type: 'catalog' }>): string {
   switch (app.type) {
     case 'camera':
       return app.settings.device;
     case 'music': {
       const { length } = app.settings.mediaIds;
       return length === 1 ? '1 nummer' : `${length} nummers`;
+    }
+    case 'album': {
+      const { length } = app.settings.mediaIds;
+      return length === 1 ? '1 afbeelding' : `${length} afbeeldingen`;
     }
     default:
       return URL.parse(app.settings.url)?.hostname ?? '';
@@ -45,7 +56,7 @@ function aboutOf(app: Exclude<ScreenApp, DrawnApp>): string {
 function DrawnView({ app, feed, empty }: Props & { app: DrawnApp }) {
   const { tenant } = useTenant();
   const box = useRef<HTMLDivElement>(null);
-  const menu = useMenuData(app);
+  const { data: menu } = useMenuData(app);
   const data = useRef<AppMoment['data']>(null);
   const timezone = tenant.defaultTimezone;
   useEffect(() => {
@@ -58,6 +69,33 @@ function DrawnView({ app, feed, empty }: Props & { app: DrawnApp }) {
     if (!box.current) return;
     const moment = () => ({ now: Date.now(), timezone, data: data.current });
     return mountApp(box.current, JSON.parse(key) as DrawnApp, { moment });
+  }, [key, timezone]);
+  return (
+    <div className="app-view" ref={box}>
+      <span className="empty">{empty}</span>
+    </div>
+  );
+}
+
+interface BrowseProps {
+  app: BrowseApp;
+  /** Of an album. A catalogue finds its own photos. */
+  pictures: Picture[];
+  empty: string;
+}
+
+/** Something to leaf through, which works here like on the screen itself. */
+export function BrowseView({ app, pictures, empty }: BrowseProps) {
+  const { tenant } = useTenant();
+  const box = useRef<HTMLDivElement>(null);
+  const { data, photos } = useMenuData(app);
+  const timezone = tenant.defaultTimezone;
+  const key = JSON.stringify([app, [...pictures, ...photos], data]);
+  useEffect(() => {
+    if (!box.current) return;
+    const [app, pictures, data] = JSON.parse(key) as [BrowseApp, Picture[], AppMoment['data']];
+    const moment = () => ({ now: Date.now(), timezone, data });
+    return mountBrowse(box.current, app, { moment, pictures }).remove;
   }, [key, timezone]);
   return (
     <div className="app-view" ref={box}>

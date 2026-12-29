@@ -1,5 +1,11 @@
-import type { PlaybackEvent } from '@dsignos/contracts';
-import type { AdOffer, AdRequest, Pulse, ScreenState } from '@dsignos/player-protocol';
+import type { ContentRef, PlaybackEvent } from '@dsignos/contracts';
+import type {
+  AdOffer,
+  AdRequest,
+  OpenedContent,
+  Pulse,
+  ScreenState,
+} from '@dsignos/player-protocol';
 import '@dsignos/app-views/fonts.css';
 import '@dsignos/app-views/style.css';
 import { countFrames, setVolume } from './media';
@@ -12,7 +18,7 @@ const PULSE_EVERY = 5_000;
 const RETRY_EVERY = 2_000;
 const MAX_WAITING = 1_000;
 /** The agent is on this device, so it answers at once or not at all. */
-const AD_LIMIT = 3_000;
+const AGENT_LIMIT = 3_000;
 
 const NOTICES = {
   downloading: 'Inhoud wordt gedownload…',
@@ -40,8 +46,17 @@ const post = async (path: string, body: object): Promise<number> => (await send(
 
 async function requestAd(request: AdRequest): Promise<AdOffer | null> {
   try {
-    const response = await send('/api/ad', request, AbortSignal.timeout(AD_LIMIT));
+    const response = await send('/api/ad', request, AbortSignal.timeout(AGENT_LIMIT));
     return response.ok ? ((await response.json()) as AdOffer | null) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function open(ref: ContentRef): Promise<OpenedContent | null> {
+  try {
+    const response = await send('/api/open', ref, AbortSignal.timeout(AGENT_LIMIT));
+    return response.ok ? ((await response.json()) as OpenedContent | null) : null;
   } catch {
     return null;
   }
@@ -79,6 +94,8 @@ const stage = new Stage(byId('stage'), {
     void sendEvents();
   },
   requestAd,
+  rotation: () => state?.rotation ?? 0,
+  open,
   isCurrent: ({ manifestVersion, startBefore }) =>
     manifestVersion === state?.playing?.manifestVersion && now() < startBefore,
 });
@@ -127,6 +144,24 @@ function showPairing({ pairing: wanted, playing }: ScreenState): void {
     );
   }
 }
+
+// ---- Buttons, sensors and touch ------------------------------------------------------------------
+
+addEventListener('keydown', (event) => {
+  // Nothing that a button sends may do something in the browser, such as loading the page again.
+  event.preventDefault();
+  const trigger = state?.triggers.find(({ code }) => code === event.code);
+  if (trigger) stage.signal(trigger, event.repeat);
+});
+// A web page on the screen can take the keys for itself.
+addEventListener('blur', () => {
+  setTimeout(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    focus();
+  });
+});
+// What a long press would open.
+addEventListener('contextmenu', (event) => event.preventDefault());
 
 // The browser connects again by itself when the agent restarts.
 const agent = new EventSource('/api/events');

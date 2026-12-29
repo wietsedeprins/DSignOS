@@ -13,6 +13,10 @@ Usage: sudo ./install.sh --server https://dsignos.example.com [options]
   --server URL     Address of DSignOS. Can be left out for an update.
   --ca FILE        Certificate of your own authority, for a server without a public certificate.
   --rotate DEGREES 0, 90, 180 or 270: how far to turn the picture, clockwise.
+  --button GPIO    A button between this pin and GND. Can be given more than once.
+  --sensor GPIO    A sensor that makes this pin high (3.3 V). Can be given more than once.
+  --no-pins        No buttons and sensors on the pins any more.
+                   Without these three, an update keeps the pins as they are.
 TEXT
   exit "${1:-1}"
 }
@@ -22,13 +26,36 @@ fail() {
   exit 1
 }
 
-server='' ca='' rotation=''
+# The key that each pin sends, from KEY_F13 (183) to KEY_F24 (194). The dashboard has the same list:
+# PIN_KEYS in packages/contracts/src/triggers.ts.
+PINS=(5 6 12 13 16 17 19 20 22 23 24 25)
+pin_line() {
+  local index
+  for index in "${!PINS[@]}"; do
+    if [ "${PINS[$index]}" = "$2" ]; then
+      local wiring='active_low=1,gpio_pull=up'
+      if [ "$1" = sensor ]; then wiring='active_low=0,gpio_pull=down'; fi
+      echo "dtoverlay=gpio-key,gpio=$2,$wiring,label=dsignos-$2,keycode=$((183 + index))"
+      return
+    fi
+  done
+  fail "pin $2 cannot be used. Choose one of GPIO ${PINS[*]}"
+}
+
+server='' ca='' rotation='' pins='' change_pins=''
 while [ $# -gt 0 ]; do
   case "$1" in
-    --server | --ca | --rotate) [ $# -ge 2 ] || usage ;;&
+    --server | --ca | --rotate | --button | --sensor) [ $# -ge 2 ] || usage ;;&
     --server) server=$2 && shift 2 ;;
     --ca) ca=$2 && shift 2 ;;
     --rotate) rotation=$2 && shift 2 ;;
+    --button | --sensor)
+      line=$(pin_line "${1#--}" "$2")
+      [[ $pins != *",gpio=$2,"* ]] || fail "pin $2 is given twice"
+      pins+="$line"$'\n' change_pins=1
+      shift 2
+      ;;
+    --no-pins) change_pins=1 && shift ;;
     -h | --help) usage 0 ;;
     *) usage ;;
   esac
@@ -99,6 +126,20 @@ if [ -n "$ca" ]; then install -m 644 "$ca" /etc/dsignos/ca.crt; fi
 chmod 644 "$settings.new"
 mv "$settings.new" "$settings"
 
+if [ -n "$change_pins" ]; then
+  echo '== Buttons and sensors'
+  boot=/boot/firmware/config.txt
+  [ -f "$boot" ] || fail "$boot does not exist, so the pins cannot be set"
+  # Everything between the two marks is ours. The rest of the file stays as it is.
+  sed '/^# DSignOS pins: begin$/,/^# DSignOS pins: end$/d' "$boot" >"$boot.new"
+  if [ -n "$pins" ]; then
+    # The last line can lack its end.
+    [ -z "$(tail -c 1 "$boot.new")" ] || echo >>"$boot.new"
+    printf '# DSignOS pins: begin\n[all]\n%s# DSignOS pins: end\n' "$pins" >>"$boot.new"
+  fi
+  if cmp -s "$boot" "$boot.new"; then rm "$boot.new"; else mv "$boot.new" "$boot" && restart=1; fi
+fi
+
 echo '== Player'
 cp -R "$here/agent" "$here/renderer" "$staging/"
 chown -R root:root "$staging"
@@ -132,4 +173,5 @@ systemctl enable dsignos-agent dsignos-renderer
 systemctl restart dsignos-agent dsignos-renderer
 echo
 echo 'Done. The screen shows a code: enter it in the dashboard, at the player of this screen.'
+if [ -n "${restart:-}" ]; then echo 'Restart the device for the buttons and sensors: sudo reboot'; fi
 echo 'Logs: journalctl -t dsignos-agent -t dsignos-renderer -f'

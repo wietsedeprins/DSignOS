@@ -13,6 +13,8 @@ import {
   playbackBatchSchema,
   type PlaybackReceipt,
   playbackReceiptSchema,
+  type ServerTime,
+  serverTimeSchema,
 } from '@dsignos/contracts';
 import {
   type AppFeedsReply,
@@ -141,6 +143,17 @@ export class DevicesController {
     @Query(new ZodPipe(feedsQuerySchema)) { have }: z.infer<typeof feedsQuerySchema>,
   ): Promise<AppFeedsReply> {
     return this.manifests.feedsForPlayer(player, have);
+  }
+
+  @Get('time')
+  @ApiOkResponse({
+    description:
+      'The clock of the server in milliseconds, for screens that play in sync. Ask several times and use the fastest answer.',
+    schema: toOpenApiSchema(serverTimeSchema),
+  })
+  @ApiTooManyRequestsResponse({ description: 'Asked too often.' })
+  time(@CurrentPlayer() player: PlayerContext): Promise<ServerTime> {
+    return this.devices.time(player);
   }
 
   @Post('events/playback')

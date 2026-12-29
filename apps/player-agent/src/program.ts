@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
   type ContentRef,
+  DEFAULT_IDLE_SECONDS,
   entriesOf,
   isMusic,
   type LayoutEntry,
@@ -10,19 +11,23 @@ import {
   type ScreenApp,
   screenAppSchema,
   type When,
+  type ZoneAction,
   zonesOf,
 } from '@dsignos/contracts';
-import type {
-  Manifest,
-  ManifestAd,
-  ScreenAppItem,
-  ScreenCanvas,
-  ScreenContent,
-  ScreenEntry,
-  ScreenItem,
-  ScreenList,
-  ScreenMusic,
-  ScreenZone,
+import {
+  type Manifest,
+  type ManifestAd,
+  type ScreenAppItem,
+  type ScreenCanvas,
+  type ScreenContent,
+  type ScreenEntry,
+  type ScreenItem,
+  type ScreenList,
+  type ScreenMusic,
+  type ScreenSync,
+  type ScreenTrigger,
+  type ScreenZone,
+  TAKEOVER_PRIORITY,
 } from '@dsignos/player-protocol';
 import { type Candidate, occurrences, program, type Rule } from '@dsignos/scheduling';
 
@@ -42,6 +47,7 @@ const DAY = 24 * 60 * 60_000;
 
 type Choice = Candidate & { content: ContentRef };
 type Shown = { key: string; content: ScreenContent; music: ScreenMusic | null };
+type Now = Shown & { urgent: boolean; sync: ScreenSync | null };
 
 /** A booking from the manifest, prepared to answer again and again whether it may play. */
 export class BookedAd {
@@ -135,21 +141,45 @@ export class Program {
   }
 
   /** Null when nothing is planned at this moment. */
-  at(time: number): Shown | null {
+  at(time: number): Now | null {
     const [now] = program(this.choices, new Date(time), new Date(time + LOOK_AHEAD));
-    return now?.candidate ? this.contentOf(now.candidate) : null;
+    if (!now?.candidate) return null;
+    const { level, priority } = now.candidate;
+    return {
+      ...this.contentOf(now.candidate),
+      urgent: level === 'emergency' || (level === 'scheduled' && priority === TAKEOVER_PRIORITY),
+      sync: this.manifest.sync ?? null,
+    };
+  }
+
+  /** The buttons and sensors that have something to show. */
+  get triggers(): ScreenTrigger[] {
+    return (this.manifest.triggers ?? []).filter(({ content }) => holds(this.manifest, content));
+  }
+
+  /**
+   * What a visitor or a button asks for, without advertisements. Null when it was never published.
+   * The music goes on, so then the rest is silent.
+   */
+  open(ref: ContentRef, time: number): ScreenContent | null {
+    if (!holds(this.manifest, ref)) return null;
+    const silent = this.at(time)?.music != null;
+    return new Contents(this.manifest, this.apps, { withAds: false, silent }).of(ref);
   }
 
   private contentOf({ content: ref, level }: Choice) {
-    // During an emergency there are no advertisements.
-    const withAds = level !== 'emergency';
+    // During an emergency there are no advertisements, and in sync all screens show the same.
+    const { sync = null } = this.manifest;
+    const withAds = level !== 'emergency' && sync === null;
     const id = `${ref.type}/${ref.id}/${withAds}`;
     let found = this.contents.get(id);
     if (!found) {
       const music = this.musicOf(ref);
       const options = { withAds, silent: music !== null };
       const content = new Contents(this.manifest, this.apps, options).of(ref);
-      const key = createHash('sha256').update(JSON.stringify(content)).digest('hex');
+      const key = createHash('sha256')
+        .update(JSON.stringify(sync ? { content, sync } : content))
+        .digest('hex');
       this.contents.set(id, (found = { key, content, music }));
     }
     return found;
@@ -181,24 +211,33 @@ class Contents {
   ) {}
 
   of({ type, id }: ContentRef): ScreenContent {
-    const { canvas, zones } = type === 'layout' ? this.layout(id) : this.fullScreen(id);
-    return { type, id, canvas, zones, lists: this.lists, layouts: this.layouts };
+    const canvas = type === 'layout' ? this.layout(id) : this.fullScreen(id);
+    return { type, id, ...canvas, lists: this.lists, layouts: this.layouts };
   }
 
   private fullScreen(id: string): ScreenCanvas {
     const zone: ScreenZone = {
       ...{ x: 0, y: 0, width: 1, height: 1, fit: 'contain', muted: this.options.silent },
-      ...this.playlist(id),
+      ...{ ...this.playlist(id), action: null },
     };
-    return { canvas: null, zones: [zone] };
+    return { canvas: null, zones: [zone], idleMs: DEFAULT_IDLE_SECONDS * 1_000 };
   }
 
   private layout(id: string): ScreenCanvas {
     const layout = present(this.manifest.layouts[id]);
-    const { width, height, background, fonts = [] } = layout;
+    const { width, height, background, fonts = [], idleSeconds = DEFAULT_IDLE_SECONDS } = layout;
     const urls = new Map(fonts.map(({ mediaId, sha256 }) => [mediaId, `/media/${sha256}`]));
-    const zones = zonesOf(layout).map((zone) => toZone(zone, this.inZone(zone, urls)));
-    return { canvas: { width, height, background }, zones };
+    const zones = zonesOf(layout).map((zone): ScreenZone => ({
+      ...toZone(zone, this.inZone(zone, urls)),
+      action: this.actionOf(zone),
+    }));
+    return { canvas: { width, height, background }, zones, idleMs: idleSeconds * 1_000 };
+  }
+
+  /** A touch does nothing when what it opens was not published. */
+  private actionOf({ action }: LayoutEntry): ZoneAction | null {
+    if (!action || (action.type === 'show' && !holds(this.manifest, action.content))) return null;
+    return action;
   }
 
   private inZone(zone: LayoutEntry, fontUrls: ReadonlyMap<string, string>): Playing {
@@ -210,7 +249,12 @@ class Contents {
       case 'app':
         return still(this.appItem(zone.appId, STILL_MS, []));
       case 'clock':
-        return still([{ kind: 'app', appId: 'clock', app: PLAIN_CLOCK, durationMs: STILL_MS }]);
+        return still([
+          {
+            ...{ kind: 'app', appId: 'clock', app: PLAIN_CLOCK, pictures: [] },
+            durationMs: STILL_MS,
+          },
+        ]);
       case 'element': {
         const { element, width, height } = zone;
         const fontUrl = (element.type === 'text' && fontUrls.get(element.font)) || null;
@@ -227,7 +271,8 @@ class Contents {
     const items = entriesOf(playlist).flatMap((entry) => this.entry(entry));
     this.open.delete(key);
     return {
-      ...{ items, shuffle: playlist.shuffle ?? false },
+      // Every screen would make its own order.
+      ...{ items, shuffle: !this.manifest.sync && (playlist.shuffle ?? false) },
       transition: playlist.transition ?? 'none',
     };
   }
@@ -270,7 +315,11 @@ class Contents {
   private appItem(appId: string, durationMs: number, when: When[]): ScreenAppItem[] {
     const app = this.apps.get(appId);
     // Music is not something to look at.
-    return app && !isMusic(app) ? [{ kind: 'app', appId, app, durationMs, ...limits(when) }] : [];
+    if (!app || isMusic(app)) return [];
+    const pictures = (this.manifest.pictures?.[appId] ?? []).map(({ mediaId, sha256 }) => ({
+      ...{ mediaId, url: `/media/${sha256}` },
+    }));
+    return [{ kind: 'app', appId, app, pictures, durationMs, ...limits(when) }];
   }
 }
 
@@ -298,10 +347,13 @@ function toItem(
 function toZone(
   zone: Pick<ScreenZone, 'x' | 'y' | 'width' | 'height'> & Partial<Pick<ScreenZone, 'fit'>>,
   playing: Playing,
-): ScreenZone {
+): Omit<ScreenZone, 'action'> {
   const { x, y, width, height, fit = 'contain' } = zone;
   return { x, y, width, height, fit, muted: true, ...playing };
 }
+
+const holds = ({ playlists, layouts }: Manifest, { type, id }: ContentRef): boolean =>
+  id in (type === 'playlist' ? playlists : layouts);
 
 function present<T>(value: T | undefined): T {
   if (value === undefined) throw new Error('The manifest refers to content that it does not hold');

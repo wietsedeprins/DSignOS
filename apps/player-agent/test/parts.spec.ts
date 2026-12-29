@@ -3,8 +3,9 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type { PlaybackEvent } from '@dsignos/contracts';
-import type { AdOffer, Manifest, ScreenState } from '@dsignos/player-protocol';
+import type { AdOffer, Manifest, OpenedContent, ScreenState } from '@dsignos/player-protocol';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Clock } from '../src/clock.js';
 import { readConfig } from '../src/config.js';
 import { Program } from '../src/program.js';
 import { parseRange, ScreenServer } from '../src/server.js';
@@ -273,6 +274,94 @@ describe('program', () => {
     ]);
   });
 
+  describe('with touch and buttons', () => {
+    const [detail, gone, album] = [randomUUID(), randomUUID(), randomUUID()];
+    const canvas = { schemaVersion: 1 as const, width: 1920, height: 1080, background: '#112233' };
+    const show = (id: string) => ({
+      type: 'show' as const,
+      content: { type: 'layout' as const, id },
+    });
+    const press = (type: 'back' | 'home') => ({ type });
+    const picture = media('e');
+    const settings = {
+      ...{ language: 'nl', color: '#ffffff', accent: '#ffffff', background: null },
+      ...{ mediaIds: [picture.mediaId], autoSeconds: 0 },
+    };
+    const part = { ...zone, content: { type: 'media' as const, media: media('b') } };
+    const trigger = { id: randomUUID(), code: 'F13', seconds: 20, content: show(detail).content };
+    const touchable: Manifest = {
+      ...manifest,
+      apps: { [album]: { type: 'album', settings } },
+      pictures: { [album]: [picture] },
+      triggers: [trigger, { ...trigger, id: randomUUID(), content: show(gone).content }],
+      layouts: {
+        [layoutId]: {
+          ...{ ...canvas, idleSeconds: 90 },
+          zones: [
+            { ...part, action: show(detail) },
+            { ...part, action: show(gone) },
+            { ...part, action: press('home') },
+            part,
+          ],
+        },
+        [detail]: {
+          ...{ ...canvas, zones: [{ ...part, action: press('back') }] },
+          appZones: [{ at: 1, ...zone, appId: album }],
+        },
+      },
+    };
+    const NOW = Date.parse('2026-01-10T11:00:00Z');
+
+    it('does nothing for what was not published', () => {
+      const program = new Program(touchable);
+      const content = program.at(NOW)?.content;
+      expect(content?.idleMs).toBe(90_000);
+      expect(content?.zones.map(({ action }) => action)).toEqual([
+        ...[show(detail), null, press('home'), null],
+      ]);
+      expect(program.triggers).toEqual([trigger]);
+      expect(program.open(show(gone).content, NOW)).toBeNull();
+    });
+
+    it('opens what is not planned, with its pictures and without advertisements', () => {
+      const url = `/media/${picture.sha256}`;
+      expect(new Program(touchable).open(show(detail).content, NOW)).toMatchObject({
+        ...{ type: 'layout', id: detail, idleMs: 60_000 },
+        zones: [
+          { action: press('back') },
+          { items: [{ kind: 'app', pictures: [{ mediaId: picture.mediaId, url }] }] },
+        ],
+      });
+      const list = manifest.playlists[playlistId]!;
+      const withAds = { ...list, adSlots: [{ before: 0, placementId: randomUUID() }] };
+      const program = new Program({ ...touchable, playlists: { [playlistId]: withAds } });
+      const kinds = program
+        .open({ type: 'playlist', id: playlistId }, NOW)
+        ?.zones[0]?.items.map(({ kind }) => kind);
+      expect(kinds).toEqual(['video']);
+    });
+  });
+
+  it('leaves out in sync what would differ between screens', () => {
+    const list = manifest.playlists[playlistId]!;
+    const adSlots = [{ before: 0, placementId: randomUUID() }];
+    const at = (sync: Manifest['sync']) =>
+      new Program({
+        ...{ ...manifest, sync },
+        playlists: { [playlistId]: { ...list, adSlots, shuffle: true } },
+      }).at(Date.parse('2026-01-06T11:00:00Z'));
+    const wall = { columns: 2, rows: 1, column: 1, row: 0, gap: 0.02 };
+    const [alone, together, inWall] = [at(undefined), at({ wall: null }), at({ wall })];
+    const kinds = [alone, together].map((now) => now?.content.zones[0]?.items.map((i) => i.kind));
+    expect(kinds).toEqual([['ad', 'video'], ['video']]);
+    expect([alone, together].map((now) => now?.content.zones[0]?.shuffle)).toEqual([true, false]);
+    expect([alone, together, inWall].map((now) => now?.sync)).toEqual([
+      ...[null, { wall: null }, { wall }],
+    ]);
+    // The page starts again when only the place in the wall changes.
+    expect(together?.key).not.toBe(inWall?.key);
+  });
+
   it('refuses a manifest that refers to something it does not hold', () => {
     expect(() => new Program({ ...manifest, playlists: {} })).toThrow('does not hold');
   });
@@ -285,6 +374,8 @@ describe('local server', () => {
   const played: PlaybackEvent[] = [];
   const state = { build: 'one' } as ScreenState;
   const offer = { eventId: 'one' } as AdOffer;
+  const CONTENT = { type: 'layout', id: '0a5a8d5e-7f1c-4f0e-9d5c-1a2b3c4d5e6f' } as const;
+  const opened = { manifestVersion: 3 } as OpenedContent;
   const sha256 = 'c'.repeat(64);
 
   beforeAll(async () => {
@@ -301,6 +392,7 @@ describe('local server', () => {
         silence: () => null,
         played: (event) => played.push(event),
         ad: ({ zone }) => (zone === 0 ? offer : null),
+        open: ({ id }) => (id === CONTENT.id ? opened : null),
       },
       directory,
     );
@@ -371,6 +463,20 @@ describe('local server', () => {
     expect(await ask({ ...request, placementId: 'x' })).toBe(400);
   });
 
+  it('opens what a visitor asks for', async () => {
+    const ask = async (body: object) => {
+      const response = await fetch(`${address}/api/open`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      return response.ok ? response.json() : response.status;
+    };
+    expect(await ask(CONTENT)).toEqual(opened);
+    expect(await ask({ ...CONTENT, id: randomUUID() })).toBeNull();
+    expect(await ask({ ...CONTENT, type: 'app' })).toBe(400);
+  });
+
   it('gets a screenshot from the page, and from nobody else', async () => {
     const stream = await fetch(`${address}/api/events`);
     const reader = stream.body?.pipeThrough(new TextDecoderStream()).getReader();
@@ -399,6 +505,35 @@ describe('local server', () => {
     server.refresh();
     expect((await reader?.read())?.value).toContain('"build":"two"');
     await reader?.cancel();
+  });
+});
+
+describe('the exact time', () => {
+  it('comes from the fastest answer, and stays the same without a reason to change', async () => {
+    const clock = new Clock();
+    let question = 0;
+    await clock.tune(async () => {
+      const time = Date.now() + 5_000;
+      // The way back takes long, except once.
+      if (++question !== 3) await new Promise((resolve) => setTimeout(resolve, 60));
+      return time;
+    });
+    expect(clock.isPrecise).toBe(true);
+    const { offsetMs } = clock;
+    expect(Math.abs(offsetMs - 5_000)).toBeLessThan(20);
+    expect(clock.offsetMs).toBe(offsetMs);
+    clock.relax();
+    expect(clock.offsetMs).toBe(0);
+  });
+
+  it('is not trusted any more when the server says something else', async () => {
+    const clock = new Clock();
+    await clock.tune(() => Promise.resolve(Date.now() + 5_000));
+    clock.learn(new Date(Date.now() + 4_000).toUTCString());
+    expect(clock.isPrecise).toBe(true);
+    clock.learn(new Date(Date.now() + 3_600_000).toUTCString());
+    expect(clock.isPrecise).toBe(false);
+    expect(Math.abs(clock.offsetMs - 3_600_000)).toBeLessThan(2_000);
   });
 });
 

@@ -110,6 +110,29 @@ describe('pairing', () => {
     expect(device.fake.heartbeats).toHaveLength(before + 1);
     expect(Math.abs(device.clock.now() - Date.now() - device.fake.clockOffset)).toBeLessThan(5_000);
   });
+
+  it('asks for the exact time only when it plays in sync', async () => {
+    const device = await paired();
+    device.fake.clockOffset = 2_000;
+    device.fake.publish([file('a')]);
+    await device.round();
+    expect([device.fake.timeQuestions, device.clock.offsetMs]).toEqual([0, 0]);
+
+    device.fake.publish([file('a')], { sync: { wall: null } });
+    // The new manifest is there after this round, and its time after the next one.
+    await device.round();
+    await device.round();
+    const { timeQuestions } = device.fake;
+    expect(timeQuestions).toBeGreaterThan(1);
+    expect(Math.abs(device.clock.offsetMs - 2_000)).toBeLessThan(100);
+    await device.round();
+    expect(device.fake.timeQuestions).toBe(timeQuestions);
+
+    device.fake.publish([file('a')]);
+    await device.round();
+    await device.round();
+    expect(device.clock.isPrecise).toBe(false);
+  });
 });
 
 describe('manifest', () => {

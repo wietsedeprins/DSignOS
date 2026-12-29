@@ -178,9 +178,12 @@ function addressOf({
   return (settings as { url: string }).url;
 }
 
-/** A menu names categories, and music names files. These must belong to this customer. */
+/** A menu or catalogue names categories, and music or an album names files. These must belong to this customer. */
 async function requireContents(tx: Database, tenantId: string, input: SaveApp): Promise<void> {
-  if (input.type === 'menu') await requireCategories(tx, tenantId, input.settings.categoryIds);
+  if (input.type === 'menu' || input.type === 'catalog') {
+    await requireCategories(tx, tenantId, input.settings.categoryIds);
+  }
+  if (input.type === 'album') await requireMedia(tx, tenantId, input.settings.mediaIds, 'image');
   if (input.type === 'music') await requireMedia(tx, tenantId, input.settings.mediaIds, 'audio');
 }
 
