@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { idSchema, nameSchema } from './common.js';
 import { contentRefSchema, contentTypeSchema } from './content.js';
+import { saveTagsSchema } from './media.js';
 
 // ---- Dashboard: managing players and groups -------------------------------------------------
 
@@ -47,6 +48,8 @@ export const playerSchema = z.object({
   heldVersion: z.number().int().nullable(),
   /** False: nobody hears about it when this player is silent. */
   outageAlerts: z.boolean(),
+  /** Parts of a playlist can be meant for screens with a certain tag. */
+  tags: z.array(z.string()),
   createdAt: z.iso.datetime(),
 });
 export type Player = z.infer<typeof playerSchema>;
@@ -55,6 +58,7 @@ export const createPlayerSchema = z.strictObject({
   name: nameSchema,
   locationId: idSchema.nullable().default(null),
   screenGroupId: idSchema.nullable().default(null),
+  tags: saveTagsSchema.default([]),
 });
 export type CreatePlayer = z.infer<typeof createPlayerSchema>;
 
@@ -64,6 +68,7 @@ export const updatePlayerSchema = z
     locationId: idSchema.nullable(),
     screenGroupId: idSchema.nullable(),
     outageAlerts: z.boolean(),
+    tags: saveTagsSchema,
   })
   .partial();
 export type UpdatePlayer = z.infer<typeof updatePlayerSchema>;

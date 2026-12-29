@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { idSchema, nameSchema } from './common.js';
+import { hoursFields, whenSchema } from './when.js';
 
 /** What a customer sells, entered once and shown by every menu app that has its category. */
 export const MAX_CATEGORIES = 50;
@@ -98,31 +99,13 @@ export const discountSchema = z.discriminatedUnion('type', [
 ]);
 export type Discount = z.infer<typeof discountSchema>;
 
-const clockSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time such as 17:00');
-const dateSchema = z.iso.date();
-
-/** When a promotion runs. The clock of the screen decides, so it also works offline. */
-const promotionHours = {
-  /** 1 is Monday and 7 is Sunday. */
-  weekdays: z
-    .array(z.number().int().min(1).max(7))
-    .min(1)
-    .max(7)
-    .transform((days) => [...new Set(days)].sort()),
-  startTime: clockSchema,
-  /** Not later than the start means: on the next day. So 00:00 to 00:00 is a whole day. */
-  endTime: clockSchema,
-  /** The first and the last date on which it may start, or null for no limit. */
-  firstDate: dateSchema.nullable(),
-  lastDate: dateSchema.nullable(),
-};
-
 export const savePromotionSchema = z
   .strictObject({
     /** On the screen, beside the price. */
     name: z.string().trim().min(1).max(40),
     discount: discountSchema,
-    ...promotionHours,
+    /** When it runs, by the clock of the screen. */
+    ...hoursFields,
     enabled: z.boolean(),
     /** Everything in these categories, and these products. */
     categoryIds: z.array(idSchema).max(MAX_CATEGORIES),
@@ -140,15 +123,7 @@ export const savePromotionSchema = z
   });
 export type SavePromotion = z.infer<typeof savePromotionSchema>;
 
-const promotionOnScreenSchema = z.object({
-  name: z.string(),
-  discount: discountSchema,
-  weekdays: z.array(z.number().int()),
-  startTime: z.string(),
-  endTime: z.string(),
-  firstDate: z.string().nullable(),
-  lastDate: z.string().nullable(),
-});
+const promotionOnScreenSchema = whenSchema.extend({ name: z.string(), discount: discountSchema });
 export type PromotionOnScreen = z.infer<typeof promotionOnScreenSchema>;
 
 export const promotionSchema = promotionOnScreenSchema.extend({

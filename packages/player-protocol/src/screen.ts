@@ -1,8 +1,14 @@
-import type { AdRef, AppData, ScreenApp } from '@dsignos/contracts';
+import type { AdRef, AppData, ScreenApp, Transition, When } from '@dsignos/contracts';
 
 /** What the agent tells the page on the same device. Both always come from the same release. */
 
-export interface ScreenItem {
+/** The page itself decides whether something may be shown now, so it also stops in time. */
+export interface ScreenLimits {
+  /** All of these, by the clock of the screen. Left out when it may always be shown. */
+  when?: When[];
+}
+
+export interface ScreenItem extends ScreenLimits {
   mediaId: string;
   /** On the agent itself. */
   url: string;
@@ -12,7 +18,7 @@ export interface ScreenItem {
 }
 
 /** An app, drawn by the page itself. */
-export interface ScreenAppItem {
+export interface ScreenAppItem extends ScreenLimits {
   kind: 'app';
   /** To find its data in the state. */
   appId: string;
@@ -24,6 +30,28 @@ export interface ScreenAppItem {
 export interface ScreenAdSlot {
   kind: 'ad';
   placementId: string;
+}
+
+/** All of another playlist, from `lists` of the content. */
+export interface ScreenListItem extends ScreenLimits {
+  kind: 'list';
+  id: string;
+}
+
+/** A layout as one item of a playlist, from `layouts` of the content. */
+export interface ScreenLayoutItem extends ScreenLimits {
+  kind: 'layout';
+  id: string;
+  durationMs: number;
+}
+
+export type ScreenEntry =
+  ScreenItem | ScreenAppItem | ScreenAdSlot | ScreenListItem | ScreenLayoutItem;
+
+export interface ScreenList {
+  items: ScreenEntry[];
+  /** Every round in another order, with the places for advertisements where they are. */
+  shuffle: boolean;
 }
 
 export interface AdRequest {
@@ -44,7 +72,7 @@ export interface AdOffer {
   startBefore: number;
 }
 
-export interface ScreenZone {
+export interface ScreenZone extends ScreenList {
   x: number;
   y: number;
   width: number;
@@ -52,16 +80,24 @@ export interface ScreenZone {
   fit: 'contain' | 'cover';
   /** Only a playlist that fills the screen has sound, because several zones would mix. */
   muted: boolean;
-  items: (ScreenItem | ScreenAppItem | ScreenAdSlot)[];
+  /** Also between the items of playlists inside this one. */
+  transition: Transition;
 }
 
-/** A canvas with zones, from the back to the front. A playlist is one zone without a canvas. */
-export interface ScreenContent {
-  type: 'playlist' | 'layout';
-  id: string;
+/** A canvas with zones, from the back to the front. */
+export interface ScreenCanvas {
   /** Null to fill the screen, whatever its shape. */
   canvas: { width: number; height: number; background: string } | null;
   zones: ScreenZone[];
+}
+
+/** A playlist is one zone without a canvas. */
+export interface ScreenContent extends ScreenCanvas {
+  type: 'playlist' | 'layout';
+  id: string;
+  /** What items refer to, by id, at any depth. A list never leads back to itself. */
+  lists: Record<string, ScreenList>;
+  layouts: Record<string, ScreenCanvas>;
 }
 
 export interface ScreenState {

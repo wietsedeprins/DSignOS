@@ -2,23 +2,25 @@ import { describe, expect, it } from 'vitest';
 import {
   byPrecedence,
   type Candidate,
+  type ClockHours,
   dailyRule,
   existsLocally,
   firstOverlap,
   isFinished,
+  isRunning,
   occurrences,
   program,
-  type Recurrence,
   type Rule,
   toInstant,
   toLocal,
+  type Weekly,
 } from './index.js';
 
 const BRUSSELS = 'Europe/Brussels';
 const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7];
 const at = (iso: string) => new Date(iso);
 
-function rule(start: string, end: string | null, recurrence: Partial<Recurrence> | null): Rule {
+function rule(start: string, end: string | null, recurrence: Partial<Weekly> | null): Rule {
   return {
     timezone: BRUSSELS,
     startsAt: toInstant(start, BRUSSELS),
@@ -259,5 +261,125 @@ describe('hours of every week', () => {
     expect(utc(always, '2027-01-01T00:00Z', '2027-02-01T00:00Z')).toEqual([
       '2027-01-03T23:00/2027-01-04T23:00',
     ]);
+  });
+});
+
+/** Something that happens every month or year. */
+const rare = (start: string, end: string, recurrence: Rule['recurrence']): Rule => ({
+  ...rule(start, end, null),
+  recurrence,
+});
+const datesOf = (value: Rule, from: string, to: string) =>
+  occurrences(value, at(from), at(to)).map(({ start }) => toLocal(start, BRUSSELS));
+
+describe('every month', () => {
+  it('uses the last day of a month that is too short', () => {
+    const monthly = rare('2027-01-31T09:00', '2027-01-31T10:00', { monthly: 'date', until: null });
+    expect(datesOf(monthly, '2027-01-01T00:00Z', '2027-06-01T00:00Z')).toEqual([
+      '2027-01-31T09:00',
+      '2027-02-28T09:00',
+      '2027-03-31T09:00',
+      '2027-04-30T09:00',
+      '2027-05-31T09:00',
+    ]);
+  });
+
+  it('knows the second Tuesday and the last Friday', () => {
+    const second = rare('2027-01-12T09:00', '2027-01-12T10:00', {
+      monthly: 'weekday',
+      until: null,
+    });
+    expect(datesOf(second, '2027-01-01T00:00Z', '2027-05-01T00:00Z')).toEqual([
+      ...['2027-01-12T09:00', '2027-02-09T09:00', '2027-03-09T09:00', '2027-04-13T09:00'],
+    ]);
+    const last = rare('2027-01-29T22:00', '2027-01-30T02:00', {
+      ...{ monthly: 'last_weekday', until: '2027-04-30' },
+    });
+    expect(datesOf(last, '2027-01-01T00:00Z', '2028-01-01T00:00Z')).toEqual([
+      ...['2027-01-29T22:00', '2027-02-26T22:00', '2027-03-26T22:00', '2027-04-30T22:00'],
+    ]);
+  });
+
+  it('is found while it goes on for days', () => {
+    const week = rare('2027-01-28T08:00', '2027-02-04T08:00', { monthly: 'date', until: null });
+    expect(utc(week, '2027-03-02T00:00Z', '2027-03-03T00:00Z')).toEqual([
+      '2027-02-28T07:00/2027-03-07T07:00',
+    ]);
+  });
+});
+
+describe('every year', () => {
+  const holidays = rare('2026-12-01T00:00', '2027-01-07T00:00', { yearly: true, until: null });
+
+  it('goes on past New Year', () => {
+    expect(utc(holidays, '2028-01-02T00:00Z', '2028-01-03T00:00Z')).toEqual([
+      '2027-11-30T23:00/2028-01-06T23:00',
+    ]);
+    expect(occurrences(holidays, at('2028-01-07T00:00Z'), at('2028-11-30T00:00Z'))).toEqual([]);
+  });
+
+  it('puts February 29 on 28 in most years', () => {
+    const leap = rare('2028-02-29T09:00', '2028-02-29T10:00', { yearly: true, until: null });
+    expect(
+      datesOf(leap, '2028-01-01T00:00Z', '2033-01-01T00:00Z').map((it) => it.slice(0, 10)),
+    ).toEqual(['2028-02-29', '2029-02-28', '2030-02-28', '2031-02-28', '2032-02-29']);
+  });
+
+  it('is not finished between two times, and is after the last one', () => {
+    expect(isFinished(holidays, at('2027-02-01T00:00Z'))).toBe(false);
+    const once = { ...holidays, recurrence: { yearly: true as const, until: '2027-06-01' } };
+    expect(isFinished(once, at('2027-02-01T00:00Z'))).toBe(true);
+  });
+
+  it('is compared with something that happens every week', () => {
+    const fridays = rule('2027-01-08T17:00', '2027-01-08T19:00', { weekdays: [5] });
+    const now = at('2027-02-01T00:00Z');
+    const first = at('2027-12-03T16:00Z');
+    expect(firstOverlap(fridays, holidays, now)).toEqual(first);
+    expect(firstOverlap(holidays, fridays, now)).toEqual(first);
+  });
+});
+
+describe('hours on the clock', () => {
+  const hours = (changes: Partial<ClockHours> = {}): ClockHours => ({
+    ...{
+      weekdays: EVERY_DAY,
+      startTime: '17:00',
+      endTime: '19:00',
+      firstDate: null,
+      lastDate: null,
+    },
+    ...changes,
+  });
+  // 29 December 2026 is a Tuesday.
+  const at = (time: string, date = '2026-12-29') => `${date}T${time}`;
+
+  it('from its start up to its end, on its days and dates', () => {
+    const evening = hours({ weekdays: [2], firstDate: '2026-12-29', lastDate: '2027-01-05' });
+    expect(isRunning(evening, at('16:59'))).toBe(false);
+    expect(isRunning(evening, at('17:00'))).toBe(true);
+    expect(isRunning(evening, at('18:59'))).toBe(true);
+    expect(isRunning(evening, at('19:00'))).toBe(false);
+    expect(isRunning(evening, at('18:00', '2026-12-30'))).toBe(false);
+    expect(isRunning(evening, at('18:00', '2026-12-22'))).toBe(false);
+    expect(isRunning(evening, at('18:00', '2027-01-05'))).toBe(true);
+    expect(isRunning(evening, at('18:00', '2027-01-12'))).toBe(false);
+  });
+
+  it('past midnight, as part of the day on which it began', () => {
+    const late = hours({ weekdays: [2], startTime: '22:00', endTime: '02:00' });
+    const last = { ...late, lastDate: '2026-12-29' };
+    expect(isRunning(late, at('01:00'))).toBe(false);
+    expect(isRunning(late, at('22:00'))).toBe(true);
+    expect(isRunning(last, at('01:59', '2026-12-30'))).toBe(true);
+    expect(isRunning(last, at('02:00', '2026-12-30'))).toBe(false);
+    expect(isRunning(late, at('22:00', '2026-12-30'))).toBe(false);
+  });
+
+  it('a whole day from midnight to midnight', () => {
+    const all = hours({ weekdays: [2], startTime: '00:00', endTime: '00:00' });
+    expect(isRunning(all, at('00:00'))).toBe(true);
+    expect(isRunning(all, at('23:59'))).toBe(true);
+    expect(isRunning(all, at('00:00', '2026-12-30'))).toBe(false);
   });
 });

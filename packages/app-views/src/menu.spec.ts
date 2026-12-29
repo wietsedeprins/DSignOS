@@ -1,7 +1,7 @@
 import type { MenuData, PromotionOnScreen, ScreenApp } from '@dsignos/contracts';
 import { describe, expect, it } from 'vitest';
 import { describeApp } from './describe.js';
-import { isRunning, pricesNow } from './menu.js';
+import { pricesNow } from './menu.js';
 import { textOf } from './node.js';
 
 const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7];
@@ -9,40 +9,6 @@ const promotion = (changes: Partial<PromotionOnScreen> = {}): PromotionOnScreen 
   ...{ name: 'Happy hour', discount: { type: 'percent', percent: 50 }, weekdays: EVERY_DAY },
   ...{ startTime: '17:00', endTime: '19:00', firstDate: null, lastDate: null },
   ...changes,
-});
-
-describe('a promotion runs', () => {
-  // 29 December 2026 is a Tuesday.
-  const at = (time: string, date = '2026-12-29') => `${date}T${time}`;
-
-  it('from its start up to its end, on its days and dates', () => {
-    const happy = promotion({ weekdays: [2], firstDate: '2026-12-29', lastDate: '2027-01-05' });
-    expect(isRunning(happy, at('16:59'))).toBe(false);
-    expect(isRunning(happy, at('17:00'))).toBe(true);
-    expect(isRunning(happy, at('18:59'))).toBe(true);
-    expect(isRunning(happy, at('19:00'))).toBe(false);
-    expect(isRunning(happy, at('18:00', '2026-12-30'))).toBe(false);
-    expect(isRunning(happy, at('18:00', '2026-12-22'))).toBe(false);
-    expect(isRunning(happy, at('18:00', '2027-01-05'))).toBe(true);
-    expect(isRunning(happy, at('18:00', '2027-01-12'))).toBe(false);
-  });
-
-  it('past midnight, as part of the day on which it began', () => {
-    const late = promotion({ weekdays: [2], startTime: '22:00', endTime: '02:00' });
-    const last = { ...late, lastDate: '2026-12-29' };
-    expect(isRunning(late, at('01:00'))).toBe(false);
-    expect(isRunning(late, at('22:00'))).toBe(true);
-    expect(isRunning(last, at('01:59', '2026-12-30'))).toBe(true);
-    expect(isRunning(last, at('02:00', '2026-12-30'))).toBe(false);
-    expect(isRunning(late, at('22:00', '2026-12-30'))).toBe(false);
-  });
-
-  it('a whole day from midnight to midnight', () => {
-    const all = promotion({ weekdays: [2], startTime: '00:00', endTime: '00:00' });
-    expect(isRunning(all, at('00:00'))).toBe(true);
-    expect(isRunning(all, at('23:59'))).toBe(true);
-    expect(isRunning(all, at('00:00', '2026-12-30'))).toBe(false);
-  });
 });
 
 describe('the price', () => {
