@@ -1,5 +1,37 @@
 # Release notes
 
+## 0.12: zelf ontwerpen (sprint 13)
+
+### Nieuw
+
+- Tekst en vormen in een schermindeling, en andere formaten: vierkant, stroken, twee schermen naast elkaar of een eigen maat.
+- Twaalf sjablonen voor horeca, winkels en evenementen, in je eigen kleuren. Een schermindeling kun je zelf als sjabloon bewaren.
+- **Huisstijl**: logo, tot acht kleuren en twee lettertypes. Kies uit acht lettertypes of voeg je eigen lettertypes toe.
+- Delen van een ontwerp vastzetten. Collega's passen dan enkel de tekst of het beeld aan, of niets.
+- Gratis foto's zoeken bij Pexels.
+- PDF, Word, Excel en PowerPoint op het scherm. Elke pagina wordt een afbeelding, samen in een map.
+- Mappen voor media, naast tags.
+- Video's en afbeeldingen die een scherm niet kan tonen, worden vanzelf omgezet. Denk aan MOV, 4K, HEVC, GIF en SVG.
+- Zes kant-en-klare noodmeldingen, zoals evacuatie en brand.
+
+### Bijwerken van 0.11
+
+1. Werk bij zoals altijd. Er komt een container bij, `documents`, die Word, Excel en PowerPoint leest. Reken op extra schijfruimte voor de image en tot 1 GB geheugen terwijl ze werkt. Wil je dat niet, zet dan `DOCKER_DOCUMENT_CONVERTER_URL=` in `.env`; PDF blijft werken.
+2. Vraag voor het zoeken naar foto's een gratis sleutel aan op [pexels.com/api](https://www.pexels.com/api/) en zet die als `PEXELS_API_KEY` in `.env`. Zonder sleutel werkt al de rest.
+3. **Werk ook de players bij, naar 0.12.** Oudere players laten tekst en vormen weg en tonen de rest van een schermindeling.
+
+### Bekende beperkingen
+
+- HEIC-foto's van een iPhone kan DSignOS niet lezen. Bewaar ze als JPEG.
+- Een document telt hoogstens 50 pagina's en 50 MB. Zonder het juiste lettertype kan een pagina er iets anders uitzien dan in Office. Een document met een wachtwoord werkt niet.
+- Een lange video omzetten kan langer duren dan de video zelf. Er wordt één bestand tegelijk omgezet. HDR-video's kunnen wat flets worden, en het originele bestand wordt niet bewaard.
+- Het formaat van een schermindeling ligt vast zodra je ze maakt.
+- Een andere huisstijl verandert bestaande ontwerpen niet. Apps gebruiken je eigen lettertypes niet.
+- Wie een vastgezet deel niet mag wijzigen, kan er wel nog iets overheen zetten.
+- De noodmeldingen zijn voorbeelden. Ze vervangen geen brandalarm of noodplan.
+- Alle klanten op een server delen 200 zoekopdrachten naar foto's per uur. Pexels is nog niet met een echte sleutel getest.
+- Ontwerpen met veel delen en eigen lettertypes zijn nog niet op een echte Raspberry Pi getest.
+
 ## 0.11: slimmer afspelen (sprint 11)
 
 ### Nieuw

@@ -2,7 +2,7 @@
 
 Eigen multi-tenant platform voor digitale schermen in horeca, winkels en evenementen, met offline afspelen op Raspberry Pi en geboekte advertenties met proof-of-play.
 
-De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2), de mediabibliotheek (sprint 3), afspeellijsten, schermindelingen en planning (sprint 4), de software voor de Raspberry Pi (sprint 5), opvolging op afstand (sprint 6), advertenties (sprint 7), facturatie, back-ups en bewaking (sprint 8), apps zoals een klok, het weer en een agenda (sprint 9), menukaarten en prijslijsten (sprint 10), en slimmer afspelen met voorwaarden, tags en overnames (sprint 11).
+De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en locaties (sprint 1), het koppelen van players (sprint 2), de mediabibliotheek (sprint 3), afspeellijsten, schermindelingen en planning (sprint 4), de software voor de Raspberry Pi (sprint 5), opvolging op afstand (sprint 6), advertenties (sprint 7), facturatie, back-ups en bewaking (sprint 8), apps zoals een klok, het weer en een agenda (sprint 9), menukaarten en prijslijsten (sprint 10), slimmer afspelen met voorwaarden, tags en overnames (sprint 11), en zelf ontwerpen met sjablonen, huisstijl en documenten (sprint 13).
 
 ## Wat er staat
 
@@ -25,7 +25,7 @@ De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en
 
 ## Lokaal starten
 
-Nodig: Docker, Node.js 24 (minimaal 22.13) en pnpm 11 (`npm install --global pnpm@11.29.1`). Voor video's heeft de worker ook ffmpeg nodig (`brew install ffmpeg` of `apt install ffmpeg`); in Docker zit het al in de image.
+Nodig: Docker, Node.js 24 (minimaal 22.13) en pnpm 11 (`npm install --global pnpm@11.29.1`). Voor video's en PDF heeft de worker ook ffmpeg en Poppler nodig (`brew install ffmpeg poppler` of `apt install ffmpeg poppler-utils`); in Docker zitten ze al in de image. Voor Word, Excel en PowerPoint: zie `DOCUMENT_CONVERTER_URL` in `deploy/.env.example`.
 
 ```bash
 pnpm install
@@ -71,10 +71,22 @@ Zie [docs/PLAYER_INSTALLATIE.md](docs/PLAYER_INSTALLATIE.md). De techniek en de 
 
 De browser stuurt een bestand rechtstreeks naar de mediaopslag. Daarna bekijkt de worker de inhoud, berekent de SHA-256, meet afmetingen en duur, en maakt een miniatuur. Pas dan is het klaar voor gebruik.
 
-- Toegelaten: JPEG, PNG en WebP tot 25 MB, en MP4 met H.264 tot 1080p, 60 beelden per seconde, een uur en 1 GB.
+- Toegelaten: afbeeldingen tot 25 MB, video's tot 1 GB en een uur, documenten (PDF, Word, Excel, PowerPoint, OpenDocument) tot 50 MB en 50 pagina's, en lettertypes tot 5 MB.
+- Wat een scherm niet kan tonen, zet de worker om: video naar H.264 tot 1080p, afbeeldingen naar WebP, en elke pagina van een document naar een afbeelding in een map. Het origineel wordt niet bewaard.
+- Mappen gaan tot vijf niveaus diep. Tags werken over alle mappen heen.
+- **Gratis foto's** zoekt bij [Pexels](https://www.pexels.com). Zet daarvoor `PEXELS_API_KEY` in `deploy/.env`.
 - Een taak die mislukt, wordt nog drie keer geprobeerd. Daarna staat de media op "controle mislukt" en kan een gebruiker het opnieuw proberen.
 - Elke klant heeft een opslaglimiet, uit zijn abonnement. Zonder abonnement is dat 20 GB.
 - Virusscan: zie [docs/PILOT.md](docs/PILOT.md). Zonder scanner staat bij elk bestand dat er niet gescand is.
+
+### Ontwerpen
+
+Een schermindeling begint leeg, met een sjabloon van DSignOS of met een eigen sjabloon.
+
+- Zones tonen media, een afspeellijst of een app. Daarnaast zijn er tekst en vormen.
+- **Huisstijl** bevat het logo, de kleuren en de lettertypes. Een ontwerp neemt ze over als je het maakt; daarna verandert het niet mee.
+- Eigenaars en beheerders kunnen een deel vastzetten: enkel de tekst of het beeld kan nog anders, of niets. De API controleert dat.
+- Een kant-en-klare noodmelding maak je onder **Planning**, bij **Noodmelding**. Versturen is een aparte stap.
 
 ### Planning
 
@@ -189,7 +201,8 @@ CI voert deze controles uit op elke pull request, bouwt de Docker-images en test
 | `/klanten/<id>/apps`              | Apps maken en aanpassen, met voorbeeld                              |
 | `/klanten/<id>/producten`         | Producten, prijzen en allergenen, acties, en inlezen uit Excel      |
 | `/klanten/<id>/afspeellijsten`    | Afspeellijsten samenstellen en publiceren                           |
-| `/klanten/<id>/schermindelingen`  | Zones tekenen, voorbeeld bekijken en publiceren                     |
+| `/klanten/<id>/schermindelingen`  | Ontwerpen met sjablonen, zones, tekst en vormen, en publiceren      |
+| `/klanten/<id>/huisstijl`         | Logo, kleuren en lettertypes                                        |
 | `/klanten/<id>/planning`          | Kalender, schermen overnemen, noodmelding en standaardinhoud        |
 | `/klanten/<id>/reclame`           | Campagnes, adverteerders, reclameplaatsen en het rapport            |
 | `/klanten/<id>/leden`             | Leden toevoegen, hun rol wijzigen en verwijderen                    |
@@ -210,7 +223,7 @@ De oorzaak van een fout staat in de log en niet in het antwoord. Caddy maakt de 
 ## Bekende beperkingen
 
 - De playersoftware is nog niet op een echte Raspberry Pi getest, alleen op een nagebootste. Voer eerst de tests uit `docs/PLAYER.md` uit.
-- Apps vragen playersoftware 0.9 en een menukaart 0.10. Voorwaarden, tags, afspeellijsten in afspeellijsten en overgangen vragen 0.11. Oudere players slaan ze over.
+- Apps vragen playersoftware 0.9 en een menukaart 0.10. Voorwaarden, tags, afspeellijsten in afspeellijsten en overgangen vragen 0.11, tekst en vormen in een schermindeling 0.12. Oudere players slaan ze over.
 - Past er op een moment niets in een afspeellijst, dan is het scherm zwart.
 - DSignOS controleert de wettelijke regels voor aangekondigde prijsverlagingen niet, zoals het tonen van de laagste prijs van de voorbije 30 dagen.
 - Reclame vraagt playersoftware 0.7. Oudere players spelen alleen de eigen inhoud. Zonder internet speelt ingetrokken reclame door tot de verbinding terug is.

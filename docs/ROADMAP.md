@@ -16,7 +16,7 @@
 - 50–250 players pilot target.
 
 ## V2 scale
-- Advanced templates and widgets.
+- Advanced templates and widgets. *Widgets since sprint 9, templates since sprint 13.*
 - Integrations (RSS, menu/POS, event data). *Weather and calendars since sprint 9, menus without a link to a till since sprint 10.*
 - Multiple player hardware profiles.
 - Automated campaign pacing and partner/reseller model.
