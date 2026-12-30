@@ -1,6 +1,12 @@
 import { EventEmitter } from 'node:events';
 import type { PlayerProblem } from '@dsignos/contracts';
-import { type Asset, assetsOf, type ManifestReply, openManifest } from '@dsignos/player-protocol';
+import {
+  type Asset,
+  assetsOf,
+  type Manifest,
+  type ManifestReply,
+  openManifest,
+} from '@dsignos/player-protocol';
 import type { Api } from './api.js';
 import type { Cache } from './cache.js';
 import { log, reasonOf } from './log.js';
@@ -31,6 +37,14 @@ interface Target {
   failures: number;
   diskFull: boolean;
   retryAt: number;
+  /** Its files are large enough to disturb the place, so they come at night. */
+  waits: boolean;
+}
+
+export interface Night {
+  /** Hears about every new manifest, before its files are here. */
+  follow: (manifest: Manifest) => void;
+  mayDownload: (time: number) => boolean;
 }
 
 /** Brings what the API has planned to this device, and switches over only when all of it is here. */
@@ -41,11 +55,15 @@ export class Sync extends EventEmitter<{ change: [] }> {
   private incomplete = false;
   /** Only one attempt at a time may write to the cache. */
   private lastRun = Promise.resolve();
+  /** Somebody asked for the newest content, so it does not wait for the night. */
+  private isHurried = false;
 
   constructor(
     private readonly store: Store,
     private readonly cache: Cache,
     private readonly api: Pick<Api, 'manifest'>,
+    private readonly night: Night,
+    private readonly now: () => number,
   ) {
     super();
   }
@@ -57,6 +75,8 @@ export class Sync extends EventEmitter<{ change: [] }> {
       try {
         const program = new Program(openManifest(stored, stored.manifestKey));
         this.program = program;
+        // After an update from a version that did not know about them.
+        if (this.store.device === null) this.night.follow(program.manifest);
         this.incomplete = (await this.cache.missing(assetsOf(program.manifest))).length > 0;
         if (this.incomplete) log('Some files are gone from the cache and will be downloaded again');
         return;
@@ -68,7 +88,11 @@ export class Sync extends EventEmitter<{ change: [] }> {
   }
 
   get isDownloading(): boolean {
-    return this.target !== null;
+    return this.target !== null && !this.target.waits;
+  }
+
+  get waitsForNight(): boolean {
+    return this.target?.waits ?? false;
   }
 
   /** Why the newest content is not here yet. Null while it still goes well. */
@@ -90,12 +114,16 @@ export class Sync extends EventEmitter<{ change: [] }> {
   async poll({ credential, manifestKey }: Identity): Promise<void> {
     const active = this.program?.manifest.version ?? null;
     const { manifest } = await this.api.manifest(credential, this.incomplete ? null : active);
-    if (manifest === null) return this.abandon();
+    if (manifest === null) {
+      this.isHurried = false;
+      return this.abandon();
+    }
     this.consider(manifest, manifestKey);
   }
 
   /** Tries again at once what is waiting after a failure. */
   hurry(): void {
+    this.isHurried = true;
     if (this.target) this.target.retryAt = 0;
   }
 
@@ -137,15 +165,27 @@ export class Sync extends EventEmitter<{ change: [] }> {
         stored: { version, payload, signature, manifestKey },
         ...{ program, downloads, assets: assetsOf(manifest) },
         ...{ stop: new AbortController(), running: null, failures: 0, diskFull: false, retryAt: 0 },
+        waits: false,
       };
+      this.night.follow(manifest);
       this.target = target;
       this.emit('change');
     }
+    // While it waits, there is no need to look at the disk again.
+    if (target.waits && this.mustWait(target)) return;
     if (target.running === null && Date.now() >= target.retryAt) {
       const next = target;
       target.running = this.lastRun.then(() => this.fetchAndActivate(next));
       this.lastRun = target.running;
     }
+  }
+
+  /** Not when there is nothing else to show, or when it goes before everything. */
+  private mustWait({ program }: Target): boolean {
+    const now = this.now();
+    if (this.isHurried || this.night.mayDownload(now) || !this.program?.at(now)) return false;
+    const isRepair = program.manifest.version === this.program.manifest.version;
+    return !isRepair && program.urgencyAt(now) === null;
   }
 
   private abandon(): void {
@@ -158,6 +198,15 @@ export class Sync extends EventEmitter<{ change: [] }> {
     try {
       target.stop.signal.throwIfAborted();
       const missing = await this.cache.missing(target.assets);
+      const waits = missing.length > 0 && this.mustWait(target);
+      if (waits) {
+        target.running = null;
+        target.waits = true;
+        log(`Manifest ${version}: ${missing.length} file(s) wait for the night`);
+        this.emit('change');
+        return;
+      }
+      target.waits = false;
       if (missing.length > 0) {
         log(`Manifest ${version}: downloading ${missing.length} file(s)`);
         await this.makeRoom(target, missing);
@@ -180,6 +229,7 @@ export class Sync extends EventEmitter<{ change: [] }> {
     }
     this.program = target.program;
     this.incomplete = false;
+    this.isHurried = false;
     this.target = null;
     log(`Manifest ${version} is active`);
     this.emit('change');

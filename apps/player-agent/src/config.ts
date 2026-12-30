@@ -26,6 +26,11 @@ const configSchema = z.object({
     .enum(['0', '1'])
     .default('0')
     .transform((value) => value === '1'),
+  /** Also only in the unit: it changes the network of the whole computer. */
+  DSIGNOS_WIFI_SETUP: z
+    .enum(['0', '1'])
+    .default('0')
+    .transform((value) => value === '1'),
 });
 
 export function readConfig(source: Record<string, string | undefined>) {
@@ -42,6 +47,7 @@ export function readConfig(source: Record<string, string | undefined>) {
     port: env.DSIGNOS_PORT,
     rotation: env.DSIGNOS_ROTATION,
     allowReboot: env.DSIGNOS_ALLOW_REBOOT,
+    wifiSetup: env.DSIGNOS_WIFI_SETUP,
   };
 }
 export type Config = ReturnType<typeof readConfig>;

@@ -13,7 +13,7 @@ WatchdogSec=90
 User=dsignos-agent
 Group=dsignos-agent
 EnvironmentFile=/etc/dsignos/player.env
-Environment=NODE_ENV=production DSIGNOS_ALLOW_REBOOT=1
+Environment=NODE_ENV=production DSIGNOS_ALLOW_REBOOT=1 DSIGNOS_WIFI_SETUP=1
 ExecStart=/opt/dsignos/node/bin/node --disable-warning=ExperimentalWarning /opt/dsignos/agent/agent.mjs
 Restart=always
 RestartSec=3
