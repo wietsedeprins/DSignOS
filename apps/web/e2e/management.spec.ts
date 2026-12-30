@@ -25,6 +25,8 @@ test('a new customer gets an owner, who manages locations and members', async ({
   await page.getByRole('link', { name: customer }).click();
 
   await test.step('organisation', async () => {
+    await expect(page.getByText('Er zijn nog geen players.')).toBeVisible();
+    await page.getByRole('link', { name: 'Gegevens' }).click();
     await page.getByLabel('Naam', { exact: true }).fill(`${customer} BV`);
     await page.getByRole('button', { name: 'Wijzigingen opslaan' }).click();
     await expect(page.getByText('Opgeslagen.')).toBeVisible();
@@ -125,6 +127,8 @@ test('a viewer sees locations without controls, and nothing of another customer'
 
   await login(page, 'viewer@cafe-demo.test');
   await page.getByRole('link', { name: 'Café Demo' }).click();
+  await page.getByRole('link', { name: 'Gegevens' }).click();
+  await expect(page.getByRole('heading', { name: 'Gegevens' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Wijzigingen opslaan' })).toBeHidden();
   await expect(page.getByRole('link', { name: 'Leden' })).toBeHidden();
   await page.getByRole('link', { name: 'Locaties' }).click();

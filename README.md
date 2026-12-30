@@ -220,7 +220,8 @@ CI voert deze controles uit op elke pull request, bouwt de Docker-images en test
 | --------------------------------- | ------------------------------------------------------------------- |
 | `/klanten`                        | Alle klanten, voor medewerkers van het platform                     |
 | `/klanten/nieuw`                  | Klant toevoegen, voor platformbeheerders                            |
-| `/klanten/<id>`                   | Gegevens van de organisatie. Medewerkers starten hier supportmodus  |
+| `/klanten/<id>`                   | Overzicht: schermen, wat aandacht vraagt en wat vandaag gepland is  |
+| `/klanten/<id>/zoeken`            | Players, bestanden en producten zoeken op naam                      |
 | `/klanten/<id>/locaties`          | Locaties bekijken, toevoegen, wijzigen en verwijderen               |
 | `/klanten/<id>/players`           | Players toevoegen, koppelen, opvolgen, bedienen en terugzetten      |
 | `/klanten/<id>/players/groepen`   | Schermgroepen beheren en opdrachten geven aan een groep             |
@@ -234,6 +235,7 @@ CI voert deze controles uit op elke pull request, bouwt de Docker-images en test
 | `/klanten/<id>/planning`          | Kalender, schermen overnemen, noodmelding en standaardinhoud        |
 | `/klanten/<id>/reclame`           | Campagnes, adverteerders, reclameplaatsen en het rapport            |
 | `/klanten/<id>/leden`             | Leden toevoegen, hun rol wijzigen en verwijderen                    |
+| `/klanten/<id>/gegevens`          | Gegevens van de organisatie. Medewerkers starten hier supportmodus  |
 
 De schermen tonen alleen wat je rol toelaat. De API controleert dat bij elk verzoek opnieuw.
 

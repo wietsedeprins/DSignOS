@@ -1,6 +1,6 @@
 import type { CalendarEntry } from '@dsignos/contracts';
 import { expect, it } from 'vitest';
-import { blocksOf, mondayOf } from './calendar';
+import { blocksOf, clock, hoursFor, mondayOf, planOf } from './calendar';
 
 const entry = (name: string, startsAt: string, endsAt: string | null): CalendarEntry => ({
   ...{ scheduleId: name, name, level: 'scheduled', priority: 2 },
@@ -44,4 +44,22 @@ it('puts what overlaps side by side, and gives the rest all the room', () => {
     'c 660-780 1/2',
     'd 780-1440 1/1',
   ]);
+});
+
+it('draws the hours of an ordinary day, and more when that is needed', () => {
+  expect(hoursFor([])).toEqual({ first: 7, last: 23 });
+  expect(hoursFor([{ from: 330, to: 1440 }])).toEqual({ first: 5, last: 24 });
+});
+
+it('says what is on now, by the clock of the customer', () => {
+  const entries = [
+    entry('lunch', '2027-01-08T10:30', '2027-01-08T13:30'),
+    entry('avond', '2027-01-08T16:00', '2027-01-08T21:00'),
+  ];
+  const plan = planOf(entries, '2027-01-08T14:29', 'Europe/Brussels');
+  expect(plan.map(({ entry, from, now }) => [entry.name, clock(from), now])).toEqual([
+    ['lunch', '11:30', true],
+    ['avond', '17:00', false],
+  ]);
+  expect(planOf(entries, '2027-01-08T14:30', 'Europe/Brussels').some(({ now }) => now)).toBe(false);
 });

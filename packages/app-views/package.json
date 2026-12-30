@@ -13,12 +13,14 @@
       "default": "./dist/index.js"
     },
     "./style.css": "./src/style.css",
-    "./fonts.css": "./src/fonts.css"
+    "./fonts.css": "./src/fonts.css",
+    "./dashboard-fonts.css": "./src/dashboard-fonts.css"
   },
   "files": [
     "dist",
     "src/style.css",
-    "src/fonts.css"
+    "src/fonts.css",
+    "src/dashboard-fonts.css"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

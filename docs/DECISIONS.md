@@ -334,3 +334,8 @@ Emergency messages, members, advertisements, invoices and making or deleting con
 ## ADR-087 — Keys instead of OAuth
 Decision: an owner or admin makes a key for each assistant, to look only or also to operate, for at most a year. This is the only part of sprint 16 that sprint 18 needs. The database holds a hash. A key never does more than the member who made it may do now: another role counts at once, and the key ends with the membership. It opens only the address for assistants and not the rest of the API. The audit log names the key next to the member. Support staff cannot make keys.
 An assistant must be able to send a fixed header. Some only know OAuth 2.1; they cannot connect yet. An assistant on the internet needs a public https address of the server.
+
+## ADR-088 — A fixed menu, and an overview as the first page
+Decision: the product owner chose design A, "Helder", out of four on 2026-12-30: a fixed menu on the left with every section in groups, a bar with search, and a page that starts with the state of the screens. The address of a customer opens this overview, and the details of the organisation moved to `/gegevens`.
+The frame belongs to the session and is drawn once. A page of a customer puts its menu and search in it through a portal, because only that part knows the customer and the role. There is one style sheet as before, and no library for components or icons.
+The overview and the search use the existing endpoints, and combine them in the browser. That is enough for the number of screens and products that a customer can have now. The picture next to a screen comes from the content as it is in the editor, because the API has no picture of what was published. It is there to recognise something, not as proof of what was shown.

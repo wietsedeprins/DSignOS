@@ -1,7 +1,6 @@
 'use client';
 
 import { pageSchema, type ScreenGroup, screenGroupSchema } from '@dsignos/contracts';
-import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { ApiForm, field } from '../../../../../components/api-form';
 import { ConfirmButton } from '../../../../../components/confirm-button';
@@ -24,9 +23,6 @@ export default function ScreenGroupsPage() {
   );
   return (
     <>
-      <p>
-        <Link href={`/klanten/${tenant.id}/players`}>Terug naar players</Link>
-      </p>
       <h1>Schermgroepen</h1>
       <Loaded resource={groups}>
         {(all) =>

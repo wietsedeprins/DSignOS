@@ -15,7 +15,7 @@ test('an owner pairs a player, gives it a command and revokes its access', async
   await page.getByLabel('Naam', { exact: true }).fill(`Groep ${id}`);
   await page.getByRole('button', { name: 'Schermgroep toevoegen' }).click();
   await expect(page.getByLabel(`Naam van Groep ${id}`)).toBeVisible();
-  await page.getByRole('link', { name: 'Terug naar players' }).click();
+  await page.getByRole('link', { name: 'Players', exact: true }).click();
 
   await page.getByRole('link', { name: 'Player toevoegen' }).click();
   await page.getByLabel('Naam van het scherm').fill(`Toog ${id}`);
@@ -56,7 +56,7 @@ test('an owner pairs a player, gives it a command and revokes its access', async
     await expect(command).toContainText('bevestigd door de player', { timeout: 25_000 });
 
     // The same for the whole group, of which this is the only screen.
-    await page.getByRole('link', { name: 'Terug naar players' }).click();
+    await page.getByRole('link', { name: 'Players', exact: true }).click();
     await page.getByRole('link', { name: 'Schermgroepen' }).click();
     const group = page.getByRole('combobox', { name: 'Schermgroep' });
     await group.selectOption({ label: `Groep ${id} (1)` });
@@ -64,7 +64,7 @@ test('an owner pairs a player, gives it a command and revokes its access', async
     await page.getByLabel(/^Volume in procent/).fill('20');
     await page.getByRole('button', { name: 'Versturen naar de groep' }).click();
     await expect(page.getByText('Klaargezet voor 1 player.')).toBeVisible();
-    await page.getByRole('link', { name: 'Terug naar players' }).click();
+    await page.getByRole('link', { name: 'Players', exact: true }).click();
     await page.getByRole('link', { name: `Toog ${id}` }).click();
     await expect(page.getByRole('row', { name: /volume 20%/ })).toContainText(
       'bevestigd door de player',

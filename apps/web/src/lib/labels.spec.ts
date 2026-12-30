@@ -27,6 +27,7 @@ import {
   toSlug,
   updateText,
   warningText,
+  shortDateTime,
 } from './labels';
 
 describe('toSlug', () => {
@@ -236,5 +237,17 @@ describe('invoices', () => {
     expect(storageText({ usedBytes: 1.5 * 1024 ** 3, limitBytes: 50 * 1024 ** 3 })).toBe(
       '1,5 van 50 GB',
     );
+  });
+});
+
+describe('shortDateTime', () => {
+  const now = new Date(2026, 11, 30, 9, 0);
+
+  it('leaves out the day when it was today', () => {
+    expect(shortDateTime(new Date(2026, 11, 30, 1, 5).toISOString(), now)).toBe('01:05');
+  });
+
+  it('gives the day when it was not', () => {
+    expect(shortDateTime(new Date(2026, 11, 29, 23, 55).toISOString(), now)).toBe('29/12, 23:55');
   });
 });

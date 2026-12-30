@@ -580,6 +580,14 @@ export function campaignWarningText(warning: CampaignWarning): string {
 export const dateTime = (iso: string): string =>
   new Date(iso).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' });
 
+/** For a narrow column: only the time when it was today, and else without the year. */
+export function shortDateTime(iso: string, now = new Date()): string {
+  const date = new Date(iso);
+  const time = date.toLocaleTimeString('nl-BE', { timeStyle: 'short' });
+  if (date.toDateString() === now.toDateString()) return time;
+  return `${date.toLocaleDateString('nl-BE', { day: '2-digit', month: '2-digit' })}, ${time}`;
+}
+
 /** "3 d 4 u", "4 u 12 min" or "12 min". */
 export function duration(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
