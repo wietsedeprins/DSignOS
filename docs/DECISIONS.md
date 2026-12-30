@@ -339,3 +339,28 @@ An assistant must be able to send a fixed header. Some only know OAuth 2.1; they
 Decision: the product owner chose design A, "Helder", out of four on 2026-12-30: a fixed menu on the left with every section in groups, a bar with search, and a page that starts with the state of the screens. The address of a customer opens this overview, and the details of the organisation moved to `/gegevens`.
 The frame belongs to the session and is drawn once. A page of a customer puts its menu and search in it through a portal, because only that part knows the customer and the role. There is one style sheet as before, and no library for components or icons.
 The overview and the search use the existing endpoints, and combine them in the browser. That is enough for the number of screens and products that a customer can have now. The picture next to a screen comes from the content as it is in the editor, because the API has no picture of what was published. It is there to recognise something, not as proof of what was shown.
+
+## ADR-093 — Opening hours belong to the place, and the player follows them by itself
+Decision: a location has opening hours, and a screen follows them, has its own, or is always on. Without hours nothing changes for anybody. The hours are weekdays with periods, one choice for all public holidays, and exceptions with dates. The ten legal holidays of Belgium are calculated (`packages/scheduling/src/hours.ts`), so no list has to be kept up to date. Another country needs another list.
+They travel in the optional part `device` of the signed manifest. The player follows the newest manifest for this at once, also while its files are still on their way, because closing time must not wait for a video. Going back to an earlier version of the content does not bring back old hours.
+While the television is off, the page is black and nothing plays, so no playback event or advertisement counts. The share of an advertisement is spread over the hours in which both the booking and the screen are on. An emergency always turns the television on. A takeover does not, because it can last for days.
+"Tv on" and "Tv off" by hand last until the place opens or closes, or until another device gets its turn. So nobody has to remember to undo it.
+This choice and the next four are made by Claude and await confirmation by the product owner.
+
+## ADR-094 — The television over HDMI-CEC, from the program that starts the browser
+Decision: `cec-ctl` (v4l-utils, GPL-2.0, a separate program of the operating system) turns the television on and off and asks its state. For monitors without CEC there are two other ways: no signal (`wlr-randr`, MIT), after which most monitors go to sleep, or only a black picture.
+The kiosk program does this and not the agent: its user already belongs to the group that may use the HDMI cable, so the agent, which holds the credential, gets no new rights. It asks the agent every two seconds what the television must do (`GET /api/tv`).
+It asks a television at most three times. After that, somebody with the remote control has the last word, until the next opening, closing or command.
+Alternatives: `libcec` needs its own library and daemon. A network interface per brand would work for some televisions only, and needs its own code for each.
+
+## ADR-095 — Moments for the volume and another HDMI input
+Decision: a moment has days, hours, dates, screens, and one of two things: a volume, or an HDMI input. Of two at the same time the newest counts. During an input, the television stays on after closing time, because a match can take longer, and the player plays nothing. The volume that somebody sets by hand during a moment goes before it until it ends.
+The switch announces the address of the other input as the active source. The standard means this for the device itself, so whether a television listens has to be tried.
+
+## ADR-096 — Large files at night, and a daily restart
+Decision: a location can have hours for downloading. Only a manifest with files that are not here yet waits. It does not wait when nothing else plays, for an emergency or takeover, to repair a damaged file, or after "Inhoud vernieuwen". A restart happens within a quarter of an hour after its time, and not when the device started less than an hour ago.
+
+## ADR-097 — Wifi with a phone, over a network of the player
+Decision: a player without a network offers one of its own, with a new password each time that only the screen shows. A phone joins it with a QR code, and chooses the wifi on one page. NetworkManager, which Raspberry Pi OS already uses, does the work through `nmcli`. A polkit rule gives the agent four of its rights and no more.
+This happens a minute after the network is gone for a new player. A paired one waits three minutes and only does it in the first half hour after a start, so that a fault never puts codes in front of guests in the middle of the evening. Turning the power off and on brings the codes back. It offers its network for ten minutes, and then gives the known ones a minute.
+The page has no encryption of its own, because no certificate fits such an address. The wifi password is protected by the encryption of the player's own network. Alternatives: Bluetooth needs an app; a file on the card needs a computer.
