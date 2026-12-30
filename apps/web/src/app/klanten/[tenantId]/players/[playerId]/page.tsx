@@ -15,6 +15,7 @@ import {
   PlayerScreenshot,
 } from '../../../../../components/player-monitoring';
 import { PlayerProgram } from '../../../../../components/player-program';
+import { PlayerTelevision } from '../../../../../components/player-television';
 import { PLAYER_POLL_MS, PlayerStatus } from '../../../../../components/player-status';
 import { HeldVersion, PlayerVersions } from '../../../../../components/player-versions';
 import { Loaded, useResource } from '../../../../../components/resource';
@@ -26,6 +27,7 @@ import {
   gigabytes,
   NETWORK_LABELS,
   PLAYER_STATE_LABELS,
+  playingText,
   problemText,
   updateText,
 } from '../../../../../lib/labels';
@@ -67,6 +69,7 @@ function PlayerScreen({ playerId }: { playerId: string }) {
             <HeldVersion player={player} path={path} onChange={resource.reload} />
             <Facts player={player} />
             <PlayerScreenshot player={player} path={path} onChange={resource.reload} />
+            <PlayerTelevision player={player} path={path} onChange={resource.reload} />
             {can('schedules:read') && <PlayerProgram player={player} />}
             <PlayerPlayback player={player} />
             <PlayerOutages player={player} />
@@ -129,7 +132,7 @@ function Facts({ player }: { player: PlayerDetail }) {
             </>
           )}
           <dt>{player.status === 'online' ? 'Speelt nu' : 'Speelde het laatst'}</dt>
-          <dd>{player.playing ? (player.playing.name ?? 'Verwijderde inhoud') : 'Niets'}</dd>
+          <dd>{playingText(player)}</dd>
           <dt>Inhoud</dt>
           <dd>{updateText(player) ?? 'nog niet opgehaald'}</dd>
         </>
