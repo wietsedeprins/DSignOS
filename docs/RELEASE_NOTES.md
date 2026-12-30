@@ -1,5 +1,26 @@
 # Release notes
 
+## 0.16: nieuwe indeling van het dashboard
+
+### Nieuw
+
+- **Vast menu links**, met alle onderdelen in groepen: Schermen, Inhoud en Beheer. Schermgroepen en Meldingen staan er nu ook in. Op een gsm open je het met de knop Menu.
+- **Overzicht** is de eerste pagina van een klant: hoeveel schermen online zijn, wat elk scherm toont, wat aandacht vraagt en wat vandaag gepland is.
+- **Zoeken** bovenaan: vind een scherm, bestand of product op naam.
+- **Planning** toont de dag van 7 tot 23 uur, en meer als er vroeger of later iets speelt. Kleuren houden de planningen uit elkaar, en een lijn toont hoe laat het is.
+- Heb je meerdere organisaties, dan wissel je bovenaan in het menu.
+- Alle pagina's hebben dezelfde nieuwe stijl, licht en donker.
+
+### Bijwerken van 0.15
+
+1. Werk bij zoals altijd. Er is geen migratie en er zijn geen nieuwe instellingen. De players hoeven niet mee.
+2. De gegevens van je organisatie staan nu onder **Gegevens**, onderaan in het menu. Medewerkers starten daar ook supportmodus.
+
+### Bekende beperkingen
+
+- Het beeld naast een scherm toont de inhoud zoals ze nu in het dashboard staat, ook als je die nog niet gepubliceerd hebt. Het is geen foto van het scherm. Die vraag je op de pagina van de player.
+- Zoeken toont hoogstens 50 bestanden.
+
 ## 0.15: hulp van AI (sprint 18)
 
 ### Nieuw

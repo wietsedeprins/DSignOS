@@ -29,15 +29,6 @@ export default function PlayersPage() {
           </Link>
         )}
       </div>
-      <p>
-        <Link href={`${base}/groepen`}>Schermgroepen</Link>
-        {can('players:manage') && (
-          <>
-            {' · '}
-            <Link href={`${base}/meldingen`}>Meldingen</Link>
-          </>
-        )}
-      </p>
       <Loaded resource={players}>
         {(all) =>
           all.length === 0 ? (

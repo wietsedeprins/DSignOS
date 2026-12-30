@@ -48,3 +48,23 @@ export function blocksOf(entries: CalendarEntry[], date: string, timezone: strin
   finish();
   return blocks;
 }
+
+/** "17:30" for 1050 minutes since midnight. */
+export const clock = (minutes: number): string =>
+  [Math.floor(minutes / 60), minutes % 60].map((part) => `${part}`.padStart(2, '0')).join(':');
+
+/** Which hours to draw: those of an ordinary day, and more when something is earlier or later. */
+export function hoursFor(blocks: Pick<Block, 'from' | 'to'>[]): { first: number; last: number } {
+  const first = Math.min(7, ...blocks.map(({ from }) => Math.floor(from / 60)));
+  const last = Math.max(23, ...blocks.map(({ to }) => Math.ceil(to / 60)));
+  return { first, last };
+}
+
+/** What is planned on the day of `now`, which is a local time, and whether it is on at that moment. */
+export function planOf(entries: CalendarEntry[], now: string, timezone: string) {
+  const minutes = minutesOf(now);
+  return blocksOf(entries, now.slice(0, 10), timezone).map(({ entry, from, to }) => ({
+    ...{ entry, from, to },
+    now: from <= minutes && minutes < to,
+  }));
+}

@@ -1,8 +1,6 @@
 'use client';
 
 import type { Permission } from '@dsignos/contracts';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { createContext, type ReactNode, useCallback, useContext, useEffect } from 'react';
 import { callApi } from '../lib/api';
 import { openTenant, type TenantAccess } from '../lib/tenant-access';
@@ -11,6 +9,7 @@ import { ConfirmButton } from './confirm-button';
 import { Loaded, useResource } from './resource';
 import { useSession } from './session';
 import { SupportForm } from './support-form';
+import { TenantFrame } from './tenant-frame';
 
 interface TenantValue extends TenantAccess {
   can: (permission: Permission) => boolean;
@@ -49,8 +48,7 @@ export function TenantShell({ tenantId, children }: { tenantId: string; children
             value={{ ...access, reload, can: (needed) => access.permissions.includes(needed) }}
           >
             {access.support && <SupportBanner support={access.support} onEnd={reload} />}
-            <p className="eyebrow">{access.tenant.name}</p>
-            <TenantNav />
+            <TenantFrame />
             <AiAccess tenantId={tenantId} allowed={access.permissions.includes('content:manage')}>
               {children}
             </AiAccess>
@@ -87,51 +85,5 @@ function SupportBanner({
         }}
       />
     </aside>
-  );
-}
-
-function TenantNav() {
-  const { tenant, can } = useTenant();
-  const pathname = usePathname();
-  const base = `/klanten/${tenant.id}`;
-  const tab = (href: string, label: string, active: boolean) => (
-    <Link href={href} aria-current={active ? 'page' : undefined}>
-      {label}
-    </Link>
-  );
-  return (
-    <nav aria-label="Organisatie" className="tabs">
-      {tab(base, 'Gegevens', pathname === base)}
-      {can('locations:read') &&
-        tab(`${base}/locaties`, 'Locaties', pathname.startsWith(`${base}/locaties`))}
-      {can('players:read') &&
-        tab(`${base}/players`, 'Players', pathname.startsWith(`${base}/players`))}
-      {can('media:read') && tab(`${base}/media`, 'Media', pathname.startsWith(`${base}/media`))}
-      {can('content:read') &&
-        tab(`${base}/producten`, 'Producten', pathname.startsWith(`${base}/producten`))}
-      {can('content:read') && tab(`${base}/apps`, 'Apps', pathname.startsWith(`${base}/apps`))}
-      {can('content:read') &&
-        tab(
-          `${base}/afspeellijsten`,
-          'Afspeellijsten',
-          pathname.startsWith(`${base}/afspeellijsten`),
-        )}
-      {can('content:read') &&
-        tab(
-          `${base}/schermindelingen`,
-          'Schermindelingen',
-          pathname.startsWith(`${base}/schermindelingen`),
-        )}
-      {can('content:read') &&
-        tab(`${base}/huisstijl`, 'Huisstijl', pathname.startsWith(`${base}/huisstijl`))}
-      {can('schedules:read') &&
-        tab(`${base}/planning`, 'Planning', pathname.startsWith(`${base}/planning`))}
-      {can('ads:read') && tab(`${base}/reclame`, 'Reclame', pathname.startsWith(`${base}/reclame`))}
-      {can('members:read') && tab(`${base}/leden`, 'Leden', pathname.startsWith(`${base}/leden`))}
-      {can('api-keys:manage') &&
-        tab(`${base}/koppelingen`, 'Koppelingen', pathname.startsWith(`${base}/koppelingen`))}
-      {can('billing:read') &&
-        tab(`${base}/facturatie`, 'Facturatie', pathname.startsWith(`${base}/facturatie`))}
-    </nav>
   );
 }

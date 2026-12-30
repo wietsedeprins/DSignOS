@@ -1,7 +1,6 @@
 'use client';
 
 import { type OutageSettings, outageSettingsSchema } from '@dsignos/contracts';
-import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { ApiForm, field } from '../../../../../components/api-form';
 import { Loaded, useResource } from '../../../../../components/resource';
@@ -21,9 +20,6 @@ export default function OutageSettingsPage() {
   );
   return (
     <div className="narrow">
-      <p>
-        <Link href={`/klanten/${tenant.id}/players`}>Terug naar players</Link>
-      </p>
       <h1>Meldingen</h1>
       <p>
         Blijft een scherm te lang stil, dan sturen we een mail. Er gaat hoogstens één mail per
