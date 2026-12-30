@@ -67,6 +67,14 @@ Heeft de server een certificaat dat hij zelf ondertekent, zet dan `NODE_EXTRA_CA
 
 Zie [docs/PLAYER_INSTALLATIE.md](docs/PLAYER_INSTALLATIE.md). De techniek en de tests op hardware staan in [docs/PLAYER.md](docs/PLAYER.md).
 
+### Een nieuwe klant
+
+1. Een platformbeheerder voegt de klant toe onder **Klanten**. De eigenaar krijgt een mail met een link.
+2. De eigenaar kiest een wachtwoord, logt in en ziet op het overzicht **Stap voor stap instellen**.
+3. De vier stappen: de zaak, een ontwerp met eigen tekst en foto, het scherm koppelen met de code, en wachten tot het speelt.
+
+DSignOS leidt af hoe ver een klant is uit wat er al bestaat. Stoppen en later verdergaan kan dus altijd, ook op een ander toestel. De start verdwijnt van het overzicht zodra er een scherm gekoppeld is. Alleen eigenaars en beheerders zien hem, en een platformbeheerder in supportmodus.
+
 ### Media
 
 De browser stuurt een bestand rechtstreeks naar de mediaopslag. Daarna bekijkt de worker de inhoud, berekent de SHA-256, meet afmetingen en duur, en maakt een miniatuur. Pas dan is het klaar voor gebruik.
@@ -221,6 +229,7 @@ CI voert deze controles uit op elke pull request, bouwt de Docker-images en test
 | `/klanten`                        | Alle klanten, voor medewerkers van het platform                     |
 | `/klanten/nieuw`                  | Klant toevoegen, voor platformbeheerders                            |
 | `/klanten/<id>`                   | Overzicht: schermen, wat aandacht vraagt en wat vandaag gepland is  |
+| `/klanten/<id>/start`             | Begeleide start: in vier stappen naar het eerste werkende scherm    |
 | `/klanten/<id>/zoeken`            | Players, bestanden en producten zoeken op naam                      |
 | `/klanten/<id>/locaties`          | Locaties bekijken, toevoegen, wijzigen en verwijderen               |
 | `/klanten/<id>/players`           | Players toevoegen, koppelen, opvolgen, bedienen en terugzetten      |

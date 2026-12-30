@@ -78,7 +78,7 @@ export async function mailedPath(email: string): Promise<string> {
     link = new URL(/https?:\/\/\S+#\S+/.exec(await response.text())?.[0] ?? '');
   }).toPass({ timeout: 15_000 });
   if (!link) throw new Error('No link was mailed');
-  return link.pathname + link.hash;
+  return link.pathname + link.search + link.hash;
 }
 
 /** A PDF with a page for each of these words, in letters of plain ASCII. */

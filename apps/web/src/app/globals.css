@@ -1838,3 +1838,127 @@ li .app-browse {
 .results a {
   color: var(--text);
 }
+
+/* ---- The start of a new customer ---- */
+
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin: 1.5rem 0;
+  padding: 1.25rem 1.5rem;
+  border-radius: 0.625rem;
+  background: var(--chosen);
+}
+
+.start > div {
+  flex: 1 1 20rem;
+}
+
+.start h2,
+.start p {
+  margin: 0;
+}
+
+.start p {
+  max-width: 44rem;
+  margin-top: 0.25rem;
+}
+
+.steps {
+  margin: 1.5rem 0;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+}
+
+.steps > li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 1rem;
+  position: relative;
+  padding-bottom: 1.75rem;
+  counter-increment: step;
+}
+
+.steps > li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: var(--page);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* From one number to the next. */
+.steps > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 2rem;
+  bottom: 0;
+  left: calc(1rem - 1px);
+  width: 2px;
+  background: var(--line);
+}
+
+.steps > li[data-state='now']::before {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.steps > li[data-state='done']::before {
+  content: '✓' / 'klaar';
+  border-color: var(--online);
+  color: var(--online);
+}
+
+.steps h2 {
+  margin: 0.2rem 0 0;
+}
+
+.steps .editor {
+  margin-top: 1rem;
+}
+
+.steps [data-state='later'] h2 {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.steps [data-state='done'] p {
+  margin: 0.25rem 0 0;
+}
+
+.photo-field {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.photo-field .thumbnail {
+  max-width: 14rem;
+}
+
+.works {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.works > span {
+  flex: none;
+  width: min(20rem, 100%);
+}
+
+.works p {
+  flex: 1 1 16rem;
+  max-width: 32rem;
+  font-size: 1.0625rem;
+}

@@ -4,8 +4,8 @@ import { type PlayerDetail, playerDetailSchema, type Telemetry } from '@dsignos/
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useState } from 'react';
-import { ApiForm, field } from '../../../../../components/api-form';
 import { ConfirmButton } from '../../../../../components/confirm-button';
+import { PairForm } from '../../../../../components/pair-form';
 import { isPaired, PlayerCommands } from '../../../../../components/player-commands';
 import { PlayerForm } from '../../../../../components/player-form';
 import { PlayerHistory } from '../../../../../components/player-history';
@@ -216,32 +216,14 @@ function Pairing({ player, path, onChange }: PartProps) {
       ) : (
         <>
           {hasDevice && <p>Het huidige toestel verliest meteen zijn toegang.</p>}
-          <ApiForm
-            submitLabel="Koppelen"
-            errors={{
-              400: 'Deze code klopt niet of is verlopen. Kijk of het scherm een nieuwe code toont.',
-            }}
-            onSubmit={async (data) => {
-              await callApi(`${path}/pair`, 'POST', { code: field(data, 'code') }, tenant.id);
+          <PairForm
+            playerId={player.id}
+            onPaired={() => {
               setPaired(true);
               setReplacing(false);
               onChange();
             }}
-          >
-            <label>
-              Code op het scherm
-              <input
-                name="code"
-                className="code"
-                placeholder="ABCD-1234"
-                maxLength={20}
-                autoComplete="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-                required
-              />
-            </label>
-          </ApiForm>
+          />
           {hasDevice && (
             <p>
               <button type="button" className="secondary" onClick={() => setReplacing(false)}>
