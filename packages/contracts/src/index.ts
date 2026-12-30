@@ -14,6 +14,7 @@ export * from './content.js';
 export * from './error.js';
 export * from './folders.js';
 export * from './health.js';
+export * from './hours.js';
 export * from './layouts.js';
 export * from './locations.js';
 export * from './media.js';

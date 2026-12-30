@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { idSchema, nameSchema } from './common.js';
 import { contentRefSchema, contentTypeSchema } from './content.js';
+import { screenHoursSchema, tvOffSchema } from './hours.js';
 import { saveTagsSchema } from './media.js';
 
 // ---- Dashboard: managing players and groups -------------------------------------------------
@@ -81,6 +82,17 @@ export type UpdateScreenGroup = z.infer<typeof updateScreenGroupSchema>;
 export const playerStatusSchema = z.enum(['unpaired', 'online', 'offline', 'revoked']);
 export type PlayerStatus = z.infer<typeof playerStatusSchema>;
 
+/** What a player wants from its television, and what that answers. */
+export const tvStateSchema = z.object({
+  /** input: the television shows another device. */
+  wanted: z.enum(['on', 'off', 'input']),
+  /** Somebody asked for it, and it lasts until the place opens or closes. */
+  byHand: z.boolean(),
+  /** Over the HDMI cable. Null without an answer: many monitors never give one. */
+  answer: z.enum(['on', 'off']).nullable(),
+});
+export type TvState = z.infer<typeof tvStateSchema>;
+
 const referenceSchema = z.object({ id: idSchema, name: z.string() });
 
 export const playerSchema = z.object({
@@ -108,6 +120,12 @@ export const playerSchema = z.object({
   outageAlerts: z.boolean(),
   /** Parts of a playlist can be meant for screens with a certain tag. */
   tags: z.array(z.string()),
+  screenHours: screenHoursSchema,
+  tvOff: tvOffSchema,
+  /** From the last heartbeat. Null for a player from before 0.19. */
+  tv: tvStateSchema.nullable(),
+  /** New content is ready to be fetched, but waits for the night. */
+  waitsForNight: z.boolean(),
   createdAt: z.iso.datetime(),
 });
 export type Player = z.infer<typeof playerSchema>;
@@ -127,18 +145,31 @@ export const updatePlayerSchema = z
     screenGroupId: idSchema.nullable(),
     outageAlerts: z.boolean(),
     tags: saveTagsSchema,
+    screenHours: screenHoursSchema,
+    tvOff: tvOffSchema,
   })
   .partial();
 export type UpdatePlayer = z.infer<typeof updatePlayerSchema>;
 
-export const commandTypeSchema = z.enum(['refresh', 'reboot', 'screenshot', 'set_volume']);
+export const commandTypeSchema = z.enum([
+  'refresh',
+  'reboot',
+  'screenshot',
+  'set_volume',
+  /** Until the place opens or closes next. tv_auto follows the hours again. */
+  'tv_on',
+  'tv_off',
+  'tv_auto',
+]);
 export type CommandType = z.infer<typeof commandTypeSchema>;
 
 /** In percent. It does not change the volume of the television itself. */
 export const volumeSchema = z.number().int().min(0).max(100);
 
 export const requestCommandSchema = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.enum(['refresh', 'reboot', 'screenshot']) }),
+  z.strictObject({
+    type: commandTypeSchema.exclude(['set_volume']),
+  }),
   z.strictObject({ type: z.literal('set_volume'), volume: volumeSchema }),
 ]);
 export type RequestCommand = z.infer<typeof requestCommandSchema>;
@@ -277,6 +308,9 @@ export const telemetrySchema = z.object({
   playing: contentRefSchema.nullable().optional(),
   volume: volumeSchema.optional(),
   problem: codeSchema.nullable().optional(),
+  /** Left out by players from before 0.19. */
+  tv: tvStateSchema.optional(),
+  waitsForNight: z.boolean().optional(),
 });
 export type Telemetry = z.infer<typeof telemetrySchema>;
 

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { idSchema, nameSchema, timezoneSchema } from './common.js';
+import { nightHoursSchema, openingHoursSchema } from './hours.js';
+import { clockSchema } from './when.js';
 
 export const addressSchema = z.strictObject({
   street: z.string().trim().max(200).optional(),
@@ -19,6 +21,12 @@ export const locationSchema = z.object({
   address: addressSchema,
   timezone: z.string(),
   locationType: locationTypeSchema,
+  /** Null: the screens never go off. */
+  openingHours: openingHoursSchema.nullable(),
+  /** When players may download large files. Null for always. */
+  downloadHours: nightHoursSchema.nullable(),
+  /** When players restart every day. Null for never. */
+  restartAt: clockSchema.nullable(),
   createdAt: z.iso.datetime(),
 });
 export type Location = z.infer<typeof locationSchema>;
@@ -38,6 +46,9 @@ export const updateLocationSchema = z
     address: addressSchema,
     timezone: timezoneSchema,
     locationType: locationTypeSchema,
+    openingHours: openingHoursSchema.nullable(),
+    downloadHours: nightHoursSchema.nullable(),
+    restartAt: clockSchema.nullable(),
   })
   .partial();
 export type UpdateLocation = z.infer<typeof updateLocationSchema>;

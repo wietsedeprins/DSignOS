@@ -128,10 +128,11 @@ export function toHold(earlier: ManifestContent): ManifestContent {
     earlier,
     earlier.program.filter((entry) => !isUrgent(entry)),
   );
-  // Advertisements always come from what is booked and approved now, and how the screens of a group
-  // hang does not go back in time either.
+  // Advertisements always come from what is booked and approved now. How the screens of a group hang
+  // and when the television is on do not go back in time either.
   delete held.ads;
   delete held.sync;
+  delete held.device;
   return held;
 }
 

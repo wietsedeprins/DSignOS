@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import {
   type AudioSnapshot,
   type ContentRef,
@@ -9,18 +10,29 @@ import {
   listsOf,
   MAX_TAG_MEDIA,
   type MediaSnapshot,
+  momentActionSchema,
+  nightHoursSchema,
+  openingHoursSchema,
   type PlaylistEntry,
   type PlaylistSnapshot,
   playlistSnapshotSchema,
   type ScreenApp,
   screenAppSchema,
+  screenHoursSchema,
   triggerInputSchema,
+  tvOffSchema,
   type When,
+  whenSchema,
   zoneListsOf,
   zonesOf,
 } from '@dsignos/contracts';
 import { type Database, Prisma } from '@dsignos/database';
-import { type ManifestContent, TAKEOVER_PRIORITY } from '@dsignos/player-protocol';
+import {
+  type DeviceSettings,
+  type ManifestContent,
+  PLAIN_DEVICE,
+  TAKEOVER_PRIORITY,
+} from '@dsignos/player-protocol';
 import {
   addDays,
   type Candidate,
@@ -56,7 +68,7 @@ export async function contentFor(
     select: {
       ...{ id: true, screenGroupId: true, tags: true },
       ...{ wallColumn: true, wallRow: true, screenGroup: true },
-      location: { select: { timezone: true } },
+      ...{ screenHours: true, tvOff: true, location: true },
       tenant: { select: { defaultTimezone: true } },
     },
   });
@@ -72,6 +84,7 @@ export async function contentFor(
   const sync = syncOf(player);
   // In a wall nobody can see where to press, and one screen cannot leave the picture.
   const triggers = sync?.wall ? [] : await triggersFor(tx, tenantId, player);
+  const device = await deviceFor(tx, tenantId, player);
   const shown = await loader.load(
     choices.map(({ content }) => content),
     triggers.map(({ content }) => content),
@@ -93,6 +106,7 @@ export async function contentFor(
     ...appsPart(byId, await musicOf(tx, tenantId, byId), await picturesOf(tx, tenantId, byId)),
     ...(triggers.length > 0 && { triggers }),
     ...(sync && { sync }),
+    ...(device && { device }),
   };
 }
 
@@ -166,6 +180,51 @@ async function triggersFor(
     byKey.set(code, { id: row.id, code, content: { type, id }, seconds: row.seconds });
   }
   return [...byKey.values()];
+}
+
+/** The television and the device itself. Undefined when nothing was chosen, as before this existed. */
+async function deviceFor(
+  tx: Database,
+  tenantId: string,
+  screen: {
+    id: string;
+    screenGroupId: string | null;
+    screenHours: Prisma.JsonValue;
+    tvOff: string;
+    location: Prisma.LocationGetPayload<object> | null;
+  },
+): Promise<DeviceSettings | undefined> {
+  const { location, tvOff } = screen;
+  const rows = await tx.moment.findMany({
+    where: { tenantId, enabled: true, targets: { some: targeting(screen) } },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  });
+  const device: DeviceSettings = {
+    hours: hoursOf(screen.screenHours, location?.openingHours ?? null),
+    tvOff: tvOffSchema.parse(tvOff),
+    moments: rows.map(({ id, action, when }) => ({
+      ...{ id, action: momentActionSchema.parse(action), when: whenSchema.parse(when) },
+    })),
+    downloadHours: nightHoursSchema.nullable().parse(location?.downloadHours ?? null),
+    restartAt: location?.restartAt ?? null,
+  };
+  return isDeepStrictEqual(device, PLAIN_DEVICE) ? undefined : device;
+}
+
+function hoursOf(chosen: Prisma.JsonValue, ofLocation: Prisma.JsonValue): DeviceSettings['hours'] {
+  const choice = screenHoursSchema.parse(chosen);
+  if (choice.mode === 'always') return null;
+  const hours =
+    choice.mode === 'own' ? choice.hours : openingHoursSchema.nullable().parse(ofLocation);
+  // The names of the exceptions are for people.
+  return (
+    hours && {
+      ...hours,
+      exceptions: hours.exceptions.map(({ firstDate, lastDate, periods }) => ({
+        ...{ firstDate, lastDate, periods },
+      })),
+    }
+  );
 }
 
 /** How this screen plays together with the others in its group. */

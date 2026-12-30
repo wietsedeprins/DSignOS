@@ -43,6 +43,7 @@ model Tenant {
   layoutZones     LayoutZone[]
   schedules       Schedule[]
   triggers        Trigger[]
+  moments         Moment[]
   defaultContents DefaultContent[]
   playbackEvents  PlaybackEvent[]
   adPlacements    AdPlacement[]
@@ -104,14 +105,20 @@ model TenantMembership {
 }
 
 model Location {
-  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId     String   @map("tenant_id") @db.Uuid
-  name         String
-  address      Json     @default("{}")
-  timezone     String   @default("Europe/Brussels")
-  locationType String   @default("permanent") @map("location_type")
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  name          String
+  address       Json     @default("{}")
+  timezone      String   @default("Europe/Brussels")
+  locationType  String   @default("permanent") @map("location_type")
+  /// When its screens are on, as `openingHoursSchema`. Null for always.
+  openingHours  Json?    @map("opening_hours")
+  /// When its players may download large files, as `nightHoursSchema`. Null for always.
+  downloadHours Json?    @map("download_hours")
+  /// The clock time at which its players restart, such as 04:30.
+  restartAt     String?  @map("restart_at")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   players Player[]
@@ -224,6 +231,7 @@ model ScreenGroup {
   defaultContents DefaultContent[]
   adTargets       AdBookingTarget[]
   triggerTargets  TriggerTarget[]
+  momentTargets   MomentTarget[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, name])
@@ -253,6 +261,10 @@ model Player {
   outageAlerts    Boolean   @default(true) @map("outage_alerts")
   /// Items of a playlist can be for screens with a certain tag only.
   tags            String[]  @default([])
+  /// Which hours it follows, as `screenHoursSchema`.
+  screenHours     Json      @default("{\"mode\": \"location\"}") @map("screen_hours")
+  /// How its television goes off: cec, signal or black.
+  tvOff           String    @default("cec") @map("tv_off")
   /// Only the last one is kept. Where it is in storage, and when it was taken.
   screenshotKey   String?   @map("screenshot_key")
   screenshotAt    DateTime? @map("screenshot_at") @db.Timestamptz(3)
@@ -274,6 +286,7 @@ model Player {
   adTargets       AdBookingTarget[]
   adBookings      AdBookingScreen[]
   triggerTargets  TriggerTarget[]
+  momentTargets   MomentTarget[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, screenGroupId, wallColumn, wallRow])
@@ -1332,6 +1345,44 @@ model TriggerTarget {
   @@index([tenantId, playerId])
   @@index([tenantId, screenGroupId])
   @@map("trigger_targets")
+}
+
+/// Hours in which televisions sound different or show another device, such as during a match.
+model Moment {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  name      String
+  /// The volume or the HDMI input, as `momentActionSchema`.
+  action    Json
+  /// The days and hours, as `whenSchema`.
+  when      Json     @map("active_when")
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant  Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  targets MomentTarget[]
+
+  @@unique([tenantId, id])
+  @@map("moments")
+}
+
+model MomentTarget {
+  id            String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String  @map("tenant_id") @db.Uuid
+  momentId      String  @map("moment_id") @db.Uuid
+  playerId      String? @map("player_id") @db.Uuid
+  screenGroupId String? @map("screen_group_id") @db.Uuid
+
+  moment      Moment       @relation(fields: [tenantId, momentId], references: [tenantId, id], onDelete: Cascade)
+  player      Player?      @relation(fields: [tenantId, playerId], references: [tenantId, id], onDelete: Cascade)
+  screenGroup ScreenGroup? @relation(fields: [tenantId, screenGroupId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([tenantId, momentId, playerId])
+  @@unique([tenantId, momentId, screenGroupId])
+  @@index([tenantId, playerId])
+  @@index([tenantId, screenGroupId])
+  @@map("moment_targets")
 }
 
 /// Lets an assistant or other software in, with at most the rights of the member who made it. The key
