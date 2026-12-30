@@ -14,6 +14,7 @@ import type {
   CreativeStatus,
   GroupCommand,
   GroupSync,
+  Invoice,
   InvoiceStatus,
   Orientation,
   PeppolStatus,
@@ -24,6 +25,7 @@ import type {
   ScheduleWarning,
   Usage,
   Location,
+  Mandate,
   Lock,
   MediaStatus,
   Player,
@@ -72,6 +74,16 @@ export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
   cancelled: 'geannuleerd',
   failed: 'mislukt',
 };
+
+/** An invoice that is collected by itself is not paid yet while the money is on its way. */
+export const invoiceState = ({ status, automatic }: Pick<Invoice, 'status' | 'automatic'>) =>
+  automatic && status === 'pending' ? 'wordt automatisch geïnd' : INVOICE_STATUS_LABELS[status];
+
+/** "bankrekening die eindigt op 7034". */
+export function mandateText({ method, accountHint }: Mandate): string {
+  const what = method === 'creditcard' ? 'kaart' : 'bankrekening';
+  return accountHint ? `${what} die eindigt op ${accountHint}` : what;
+}
 
 export const PEPPOL_LABELS: Record<PeppolStatus, string> = {
   pending: 'Peppol: onderweg',

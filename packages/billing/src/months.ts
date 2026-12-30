@@ -28,3 +28,21 @@ export const during = (month: string) => ({
   firstMonth: { lte: toDate(month) },
   OR: [{ lastMonth: null }, { lastMonth: { gte: toDate(month) } }],
 });
+
+/** Monday to Friday from 9 to 17 in Belgium, when somebody can answer to what is sent. */
+export function isOfficeHour(moment: Date): boolean {
+  const { weekday, hour } = inBelgium(moment);
+  return !['Sat', 'Sun'].includes(weekday) && hour >= 9 && hour < 17;
+}
+
+/** 1 to 31. */
+export const dayOfMonth = (moment: Date): number => inBelgium(moment).day;
+
+function inBelgium(moment: Date) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Brussels',
+    ...{ weekday: 'short', day: 'numeric', hour: 'numeric', hourCycle: 'h23' },
+  }).formatToParts(moment);
+  const part = (type: string) => parts.find((one) => one.type === type)?.value ?? '';
+  return { weekday: part('weekday'), day: Number(part('day')), hour: Number(part('hour')) };
+}

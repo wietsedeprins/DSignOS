@@ -9,7 +9,9 @@ import {
 } from '@dsignos/contracts';
 import { useCallback, useState } from 'react';
 import { BillingProfileForm } from '../../../../components/billing-profile-form';
+import { CollectionPart } from '../../../../components/collection-part';
 import { InvoiceLines } from '../../../../components/invoice-lines';
+import { PaymentHistory } from '../../../../components/platform-invoice-card';
 import { Loaded, useResource } from '../../../../components/resource';
 import { useTenant } from '../../../../components/tenant';
 import { callApi, fetchAll } from '../../../../lib/api';
@@ -17,7 +19,7 @@ import { describeError } from '../../../../lib/errors';
 import {
   count,
   euros,
-  INVOICE_STATUS_LABELS,
+  invoiceState,
   localDate,
   monthLabel,
   periodText,
@@ -41,7 +43,7 @@ export default function CustomerBillingPage() {
     <>
       <h1>Facturatie</h1>
       <Loaded resource={resource}>
-        {({ subscription, rentals, screens, storage, profile, invoices }) => (
+        {({ subscription, rentals, screens, storage, profile, invoices, collection }) => (
           <>
             <div className="narrow">
               <dl>
@@ -77,6 +79,11 @@ export default function CustomerBillingPage() {
                 zijn zonder btw.
               </p>
             </div>
+            <CollectionPart
+              collection={collection}
+              hasProfile={profile !== null}
+              onChanged={resource.reload}
+            />
             <h2>Facturen</h2>
             {invoices.length === 0 ? (
               <p>Er zijn nog geen facturen.</p>
@@ -96,6 +103,8 @@ export default function CustomerBillingPage() {
                   profile={profile}
                   onSave={async (body) => {
                     await callApi('/billing/profile', 'PUT', body, tenant.id);
+                    // Automatic payment needs these details.
+                    if (!profile) resource.reload();
                   }}
                 />
               </div>
@@ -137,13 +146,14 @@ function InvoiceCard({ invoice, tenantId }: { invoice: Invoice; tenantId: string
       </div>
       <p>
         {[
-          INVOICE_STATUS_LABELS[status],
+          invoiceState(invoice),
           number && `factuur ${number}`,
           payable && dueAt && `vervalt op ${localDate(dueAt)}`,
         ]
           .filter(Boolean)
           .join(', ')}
       </p>
+      <PaymentHistory invoice={invoice} />
       <InvoiceLines {...invoice} />
       {error && <p role="alert">{error}</p>}
       <div className="actions">

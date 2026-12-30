@@ -26,6 +26,8 @@ import { ApiKeysService } from './api-keys/api-keys.service.js';
 import { AuditController } from './audit/audit.controller.js';
 import { BillingController } from './billing/billing.controller.js';
 import { BillingService } from './billing/billing.service.js';
+import { BillingSettingsService } from './billing/billing-settings.service.js';
+import { MandatesService } from './billing/mandates.service.js';
 import { InvoicesService } from './billing/invoices.service.js';
 import { PlatformBillingController } from './billing/platform-billing.controller.js';
 import { BrandController } from './brand/brand.controller.js';
@@ -170,6 +172,8 @@ export class AppModule {
         ReportsService,
         PlatformService,
         BillingService,
+        BillingSettingsService,
+        MandatesService,
         InvoicesService,
         { provide: INVOICE_PROVIDER, useFactory: () => createInvoiceProvider(env) },
         AiService,

@@ -54,6 +54,7 @@ model Tenant {
   subscriptions   Subscription[]
   rentalContracts RentalContract[]
   invoices        Invoice[]
+  paymentMandates PaymentMandate[]
   apiKeys         ApiKey[]
   aiRequests      AiRequest[]
 
@@ -78,6 +79,7 @@ model User {
   memberships         TenantMembership[]
   sessions            Session[]
   passwordResetTokens PasswordResetToken[]
+  acceptedMandates    PaymentMandate[]
   supportSessions     SupportSession[]
   mediaAssets         MediaAsset[]
   mfaRecoveryCodes    MfaRecoveryCode[]
@@ -1170,6 +1172,8 @@ model BillingProfile {
   postalCode       String   @map("postal_code")
   city             String
   country          String   @default("BE")
+  /// Set by staff, for example while a customer pays in parts.
+  remindersPaused  Boolean  @default(false) @map("reminders_paused")
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -1219,34 +1223,39 @@ model RentalContract {
 /// What a tenant owes for one month. A draft can still change. After that, the payment provider has
 /// made the real invoice, with its own number, and this row follows it.
 model Invoice {
-  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId      String    @map("tenant_id") @db.Uuid
-  month         DateTime  @db.Date
-  status        String    @default("draft")
-  number        String?
-  subtotalCents Int       @map("subtotal_cents")
-  vatCents      Int       @map("vat_cents")
-  totalCents    Int       @map("total_cents")
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  month           DateTime  @db.Date
+  status          String    @default("draft")
+  number          String?
+  subtotalCents   Int       @map("subtotal_cents")
+  vatCents        Int       @map("vat_cents")
+  totalCents      Int       @map("total_cents")
   /// The billing profile at the moment of sending.
-  recipient     Json?
+  recipient       Json?
   /// How delivery through Peppol went. Null when it does not go that way.
-  peppolStatus  String?   @map("peppol_status")
-  provider      String?
-  providerId    String?   @map("provider_id")
+  peppolStatus    String?   @map("peppol_status")
+  provider        String?
+  providerId      String?   @map("provider_id")
+  /// Collected through the mandate of the tenant, so nobody has to pay it by hand.
+  automatic       Boolean   @default(false)
+  /// When a payment that was on its way, or that had arrived, turned out not to be there.
+  paymentFailedAt DateTime? @map("payment_failed_at") @db.Timestamptz(3)
   /// Why sending failed the last time.
-  error         String?
-  sendingAt     DateTime? @map("sending_at") @db.Timestamptz(3)
-  issuedAt      DateTime? @map("issued_at") @db.Timestamptz(3)
-  dueAt         DateTime? @map("due_at") @db.Timestamptz(3)
-  paidAt        DateTime? @map("paid_at") @db.Timestamptz(3)
+  error           String?
+  sendingAt       DateTime? @map("sending_at") @db.Timestamptz(3)
+  issuedAt        DateTime? @map("issued_at") @db.Timestamptz(3)
+  dueAt           DateTime? @map("due_at") @db.Timestamptz(3)
+  paidAt          DateTime? @map("paid_at") @db.Timestamptz(3)
   /// When the provider was last asked about it.
-  checkedAt     DateTime? @map("checked_at") @db.Timestamptz(3)
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  checkedAt       DateTime? @map("checked_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   /// Restrict: the law wants invoices to be kept for years.
-  tenant Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  lines  InvoiceLine[]
+  tenant    Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  lines     InvoiceLine[]
+  reminders InvoiceReminder[]
 
   /// In the migration also: one invoice per month that is not cancelled or failed.
   @@unique([tenantId, id])
@@ -1270,6 +1279,71 @@ model InvoiceLine {
 
   @@id([tenantId, invoiceId, position])
   @@map("invoice_lines")
+}
+
+/// A mail about an invoice that is late. The row is there before the mail goes out, so that several
+/// workers send it once.
+model InvoiceReminder {
+  tenantId  String    @map("tenant_id") @db.Uuid
+  invoiceId String    @map("invoice_id") @db.Uuid
+  /// 1 for the first.
+  stage     Int
+  triedAt   DateTime  @map("tried_at") @db.Timestamptz(3)
+  /// Null while no mail server has taken it.
+  sentAt    DateTime? @map("sent_at") @db.Timestamptz(3)
+
+  invoice Invoice @relation(fields: [tenantId, invoiceId], references: [tenantId, id], onDelete: Cascade)
+
+  @@id([tenantId, invoiceId, stage])
+  @@map("invoice_reminders")
+}
+
+/// Permission of a tenant to collect its invoices. The payment provider has the bank account; here
+/// is only enough to recognise it.
+model PaymentMandate {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  /// Test and live are apart, like for invoices.
+  provider     String
+  /// Ids at the provider.
+  customerId   String    @map("customer_id")
+  paymentId    String    @map("payment_id")
+  mandateId    String?   @map("mandate_id")
+  /// pending until the first payment has succeeded, then active, and at last ended.
+  status       String    @default("pending")
+  method       String?
+  /// The last four characters of the account or the card.
+  accountHint  String?   @map("account_hint")
+  /// Who agreed, when, and with which version of the text.
+  acceptedById String?   @map("accepted_by_id") @db.Uuid
+  acceptedAt   DateTime  @default(now()) @map("accepted_at") @db.Timestamptz(3)
+  termsVersion Int       @map("terms_version")
+  checkedAt    DateTime? @map("checked_at") @db.Timestamptz(3)
+  endedAt      DateTime? @map("ended_at") @db.Timestamptz(3)
+
+  tenant     Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  acceptedBy User?  @relation(fields: [acceptedById], references: [id], onDelete: SetNull)
+
+  /// In the migration also: one per tenant and provider that has not ended.
+  @@index([tenantId])
+  @@index([acceptedById])
+  @@map("payment_mandates")
+}
+
+/// How DSignOS itself invoices. There is one row.
+model BillingSettings {
+  id           Int     @id @default(1)
+  /// Off: a person sends every invoice.
+  autoSend     Boolean @default(false) @map("auto_send")
+  /// Drafts go out from this day of the month on.
+  autoSendDay  Int     @default(3) @map("auto_send_day")
+  reminders    Boolean @default(false)
+  /// Days after the due date, for each reminder.
+  reminderDays Int[]   @default([3, 10, 20]) @map("reminder_days")
+  /// Names the costs that the law allows, in the last reminder.
+  mentionCosts Boolean @default(false) @map("mention_costs")
+
+  @@map("billing_settings")
 }
 
 model AuditLog {

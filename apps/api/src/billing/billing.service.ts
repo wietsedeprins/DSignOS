@@ -1,9 +1,13 @@
 import {
   countScreens,
   during,
+  INVOICE_PROVIDER,
+  type InvoiceProvider,
   lockTenant,
   monthAt,
   monthBefore,
+  refreshDraft,
+  runningMandate,
   storageLimit,
   usedStorage,
   toBillingProfile,
@@ -28,6 +32,7 @@ import { ConflictException, Inject, Injectable, NotFoundException } from '@nestj
 import { type Actor, AuditService } from '../audit/audit.service.js';
 import { DATABASE, isUniqueViolation } from '../database.js';
 import { toTenant } from '../tenants/tenants.service.js';
+import { toMandate } from './mandates.service.js';
 
 type TenantActor = Actor & { tenantId: string };
 
@@ -36,6 +41,7 @@ type TenantActor = Actor & { tenantId: string };
 export class BillingService {
   constructor(
     @Inject(DATABASE) private readonly db: PrismaClient,
+    @Inject(INVOICE_PROVIDER) private readonly provider: InvoiceProvider | null,
     private readonly audit: AuditService,
   ) {}
 
@@ -70,35 +76,46 @@ export class BillingService {
   async overview(tenantId: string): Promise<BillingOverview> {
     const month = monthAt(new Date());
     const running = { OR: [{ lastMonth: null }, { lastMonth: { gte: toDate(month) } }] };
-    const [profile, subscription, rentals, screens, usedBytes, limitBytes] = await Promise.all([
-      this.db.billingProfile.findUnique({ where: { tenantId } }),
-      this.db.subscription.findFirst({
-        where: { tenantId, ...running },
-        include: { plan: true },
-        orderBy: { firstMonth: 'asc' },
-      }),
-      this.db.rentalContract.findMany({
-        where: { tenantId, ...running },
-        orderBy: [{ firstMonth: 'asc' }, { id: 'asc' }],
-      }),
-      countScreens(this.db, tenantId),
-      usedStorage(this.db, tenantId),
-      storageLimit(this.db, tenantId, month),
-    ]);
+    const { provider } = this;
+    const [profile, subscription, rentals, screens, usedBytes, limitBytes, mandate] =
+      await Promise.all([
+        this.db.billingProfile.findUnique({ where: { tenantId } }),
+        this.db.subscription.findFirst({
+          where: { tenantId, ...running },
+          include: { plan: true },
+          orderBy: { firstMonth: 'asc' },
+        }),
+        this.db.rentalContract.findMany({
+          where: { tenantId, ...running },
+          orderBy: [{ firstMonth: 'asc' }, { id: 'asc' }],
+        }),
+        countScreens(this.db, tenantId),
+        usedStorage(this.db, tenantId),
+        storageLimit(this.db, tenantId, month),
+        provider && runningMandate(this.db, provider, tenantId),
+      ]);
     return {
       profile: profile && toBillingProfile(profile),
       subscription: subscription && toSubscription(subscription),
       rentals: rentals.map(toRental),
       screens,
       storage: { usedBytes, limitBytes },
+      collection: { available: provider !== null, mandate: mandate && toMandate(mandate) },
     };
   }
 
   /** The agreement belongs to DSignOS itself, so staff see it without support mode (ADR-049). */
   async customer(tenantId: string): Promise<CustomerBilling> {
-    const tenant = await this.db.tenant.findUnique({ where: { id: tenantId } });
+    const tenant = await this.db.tenant.findUnique({
+      where: { id: tenantId },
+      include: { billingProfile: { select: { remindersPaused: true } } },
+    });
     if (!tenant) throw noTenant();
-    return { tenant: toTenant(tenant), ...(await this.overview(tenantId)) };
+    return {
+      tenant: toTenant(tenant),
+      remindersPaused: tenant.billingProfile?.remindersPaused ?? false,
+      ...(await this.overview(tenantId)),
+    };
   }
 
   async saveProfile(actor: TenantActor, input: BillingProfileInput): Promise<BillingProfile> {
@@ -116,6 +133,22 @@ export class BillingService {
         resourceId: tenantId,
       });
       return toBillingProfile(row);
+    });
+  }
+
+  async pauseReminders(actor: TenantActor, paused: boolean): Promise<void> {
+    const { tenantId } = actor;
+    await this.db.$transaction(async (tx) => {
+      const { count } = await tx.billingProfile.updateMany({
+        where: { tenantId },
+        data: { remindersPaused: paused },
+      });
+      if (count === 0) throw new NotFoundException('This organisation has no billing details.');
+      await this.audit.record(tx, actor, {
+        action: paused ? 'reminders.paused' : 'reminders.resumed',
+        resourceType: 'tenant',
+        resourceId: tenantId,
+      });
     });
   }
 
@@ -140,6 +173,7 @@ export class BillingService {
         data: { tenantId, planId, screenPriceCents, firstMonth },
         include: { plan: true },
       });
+      await refreshDraft(tx, tenantId, new Date());
       await this.audit.record(tx, actor, {
         action: 'subscription.set',
         resourceType: 'subscription',
@@ -165,6 +199,7 @@ export class BillingService {
       if (later.count + running.count === 0) {
         throw new NotFoundException('There is no subscription to end.');
       }
+      await refreshDraft(tx, tenantId, new Date());
       await this.audit.record(tx, actor, {
         action: 'subscription.ended',
         resourceType: 'tenant',
@@ -189,6 +224,7 @@ export class BillingService {
           lastMonth: input.lastMonth === null ? null : toDate(input.lastMonth),
         },
       });
+      await refreshDraft(tx, tenantId, new Date());
       await this.audit.record(tx, actor, {
         action: 'rental.created',
         resourceType: 'rental_contract',
@@ -203,11 +239,13 @@ export class BillingService {
     const { tenantId } = actor;
     this.refusePast(lastMonth);
     return this.db.$transaction(async (tx) => {
+      if (!(await lockTenant(tx, tenantId))) throw noTenant();
       const [row] = await tx.rentalContract.updateManyAndReturn({
         where: { id, tenantId, firstMonth: { lte: toDate(lastMonth) } },
         data: { lastMonth: toDate(lastMonth) },
       });
       if (!row) throw new NotFoundException('There is no such rental contract in that month.');
+      await refreshDraft(tx, tenantId, new Date());
       await this.audit.record(tx, actor, {
         action: 'rental.ended',
         resourceType: 'rental_contract',

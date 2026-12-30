@@ -1,8 +1,14 @@
 import { type BillingProfile, billingProfileSchema, type InvoiceLine } from '@dsignos/contracts';
 import type { Prisma, PrismaClient } from '@dsignos/database';
 import { lockTenant } from './drafts.js';
+import { mandateFor } from './mandates.js';
 import { monthName, toMonth } from './months.js';
-import { type InvoiceProvider, type ProviderInvoice, ProviderRefusal } from './provider.js';
+import {
+  type InvoiceProvider,
+  type ProviderInvoice,
+  providerKey,
+  ProviderRefusal,
+} from './provider.js';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -23,10 +29,6 @@ export type SendResult =
 
 export type SendProblem = 'not_a_draft' | 'no_profile' | 'nothing_to_pay';
 
-/** Test and live are apart, because Mollie keeps them apart too. */
-export const providerKey = (provider: InvoiceProvider): string =>
-  provider.mode === 'live' ? provider.name : `${provider.name}-test`;
-
 export function toBillingProfile(row: Prisma.BillingProfileGetPayload<object>): BillingProfile {
   // Leaves out the columns that the schema does not name.
   return billingProfileSchema.parse(row);
@@ -41,6 +43,8 @@ export async function sendInvoice(
   provider: InvoiceProvider,
   { tenantId, id }: { tenantId: string; id: string },
 ): Promise<SendResult | SendProblem> {
+  // Before the claim: when this fails, nothing has happened yet.
+  const mandate = await mandateFor(db, provider, tenantId);
   const claimed = await db.$transaction(async (tx) => {
     await lockTenant(tx, tenantId);
     const invoice = await tx.invoice.findUnique({
@@ -56,7 +60,7 @@ export async function sendInvoice(
       where: { tenantId_id: { tenantId, id } },
       data: {
         ...{ status: 'sending', sendingAt: new Date(), error: null },
-        ...{ recipient, provider: providerKey(provider) },
+        ...{ recipient, provider: providerKey(provider), automatic: mandate !== null },
       },
     });
     return { invoice, recipient };
@@ -67,9 +71,13 @@ export async function sendInvoice(
   const month = monthName(toMonth(invoice.month));
   try {
     const answer = await provider.create({
-      ...{ invoiceId: id, tenantId, recipient, lines: invoice.lines as InvoiceLine[] },
+      ...{ invoiceId: id, tenantId, recipient, lines: invoice.lines as InvoiceLine[], mandate },
       subject: `Je factuur van DSignOS voor ${month}`,
-      text: `Beste,\n\nHierbij je factuur voor ${month}. Je betaalt ze eenvoudig online.\n\nMet vriendelijke groeten,\nDSignOS`,
+      text: `Beste,\n\nHierbij je factuur voor ${month}. ${
+        mandate
+          ? 'Je hoeft niets te doen: we innen het bedrag vanaf vandaag automatisch, zoals afgesproken.'
+          : 'Je betaalt ze eenvoudig online.'
+      }\n\nMet vriendelijke groeten,\nDSignOS`,
     });
     await store(db, { tenantId, id }, answer);
     return 'sent';
@@ -91,8 +99,10 @@ export async function syncInvoice(
   db: PrismaClient,
   provider: InvoiceProvider,
   { tenantId, id, providerId }: { tenantId: string; id: string; providerId: string },
-): Promise<void> {
-  await store(db, { tenantId, id }, await provider.get(providerId));
+): Promise<ProviderInvoice> {
+  const answer = await provider.get(providerId);
+  await store(db, { tenantId, id }, answer);
+  return answer;
 }
 
 /**
@@ -164,6 +174,9 @@ async function store(
     const known = await tx.invoice.findUnique({ where: { tenantId_id: { tenantId, id } } });
     // Another process may have been first, or gave up on this one: then the provider is still right.
     if (!known) return;
+    const failed =
+      ['pending', 'paid'].includes(known.status) &&
+      ['open', 'overdue', 'reversed'].includes(answer.status);
     await tx.invoice.update({
       where: { tenantId_id: { tenantId, id } },
       data: {
@@ -177,6 +190,7 @@ async function store(
         dueAt: answer.dueAt,
         paidAt: answer.paidAt,
         checkedAt: new Date(),
+        ...(failed && { paymentFailedAt: new Date() }),
         error: null,
       },
     });
@@ -198,7 +212,10 @@ async function backToDraft(
 ): Promise<void> {
   await db.invoice.updateMany({
     where: { tenantId, id, status: 'sending', providerId: null },
-    data: { status: 'draft', error, provider: null, recipient: undefined, sendingAt: null },
+    data: {
+      ...{ status: 'draft', error, provider: null, recipient: undefined, sendingAt: null },
+      automatic: false,
+    },
   });
 }
 
