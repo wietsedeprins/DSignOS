@@ -11,11 +11,12 @@ import {
   isDrawn,
   isMusic,
   MAX_AGENDA_DAYS,
+  type Publication,
   type ScreenApp,
 } from '@dsignos/contracts';
 import { type ReactNode, useState } from 'react';
 import { type AppDraft, previewOf, type SettingsOf, toSaveApp } from '../lib/app-forms';
-import { FEED_PROBLEM_TEXTS } from '../lib/labels';
+import { FEED_PROBLEM_TEXTS, onScreens } from '../lib/labels';
 import { TextHelp } from './ai';
 import { ApiForm } from './api-form';
 import { AppView } from './app-view';
@@ -42,18 +43,22 @@ const LANGUAGES: Record<AppLanguage, string> = {
 interface Props {
   initial: AppDraft;
   feed: AppDetail['feed'];
-  submitLabel: string;
-  onSave: (body: object) => Promise<void>;
+  /** Null for an app that does not exist yet. */
+  publication: Publication | null;
+  /** Always saves, and then also publishes when asked. */
+  onSave: (body: object, publish: boolean) => Promise<void>;
 }
 
 /** The settings of one app, with beside it how it looks on a screen. */
-export function AppForm({ initial, feed, submitLabel, onSave }: Props) {
+export function AppForm({ initial, feed, publication, onSave }: Props) {
   const [draft, setDraft] = useState(initial);
   const [problem, setProblem] = useState<string>();
-  const [saved, setSaved] = useState(false);
+  const [dirty, setDirty] = useState(publication === null);
+  const [published, setPublished] = useState(false);
   const change = (changes: Partial<AppDraft>) => {
     setDraft({ ...draft, ...changes });
-    setSaved(false);
+    setDirty(true);
+    setPublished(false);
     setProblem(undefined);
   };
   const set = (changes: object) =>
@@ -65,16 +70,47 @@ export function AppForm({ initial, feed, submitLabel, onSave }: Props) {
   return (
     <div className="editor">
       <ApiForm
-        submitLabel={submitLabel}
-        errors={{ 409: 'Er zijn al zoveel apps als mogelijk is. Verwijder er eerst een.' }}
-        onSubmit={async () => {
+        errors={{
+          PRODUCTS_NOT_PUBLISHED:
+            'Je wijzigingen zijn opgeslagen, maar nog niet gepubliceerd. Publiceer eerst je producten: een van deze categorieën staat nog niet op de schermen.',
+          409: 'Er zijn al zoveel apps als mogelijk is. Verwijder er eerst een.',
+        }}
+        bar={(busy) => (
+          <div className="publish">
+            <p role="status">
+              {!publication
+                ? 'Sla op om later verder te werken, of publiceer meteen.'
+                : published
+                  ? 'Gepubliceerd. Schermen die deze app tonen, volgen binnen een minuut.'
+                  : onScreens({ ...publication, hasChanges: publication.hasChanges && !dirty })}
+              {publication && dirty && ' Je wijzigingen zijn nog niet opgeslagen.'}
+            </p>
+            {problem && <p role="alert">{problem}</p>}
+            <div className="actions">
+              <button type="submit" className="secondary" disabled={busy || !dirty}>
+                Opslaan
+              </button>
+              <button
+                type="submit"
+                name="publish"
+                value="yes"
+                disabled={busy || !(dirty || publication?.hasChanges)}
+              >
+                Publiceren
+              </button>
+            </div>
+          </div>
+        )}
+        onSubmit={async (data) => {
           const body = toSaveApp(draft);
           if (typeof body === 'string') {
             setProblem(body);
             return;
           }
-          await onSave(body);
-          setSaved(true);
+          const publish = data.has('publish');
+          await onSave(body, publish);
+          setDirty(false);
+          setPublished(publish);
         }}
       >
         <label>
@@ -89,10 +125,6 @@ export function AppForm({ initial, feed, submitLabel, onSave }: Props) {
         </label>
         <Settings app={app} set={set} draft={draft} change={change} />
         {(isDrawn(app) || isBrowsable(app)) && <Look look={app.settings} set={set} />}
-        {problem && <p role="alert">{problem}</p>}
-        {saved && (
-          <p role="status">Opgeslagen. Schermen die deze app tonen, passen zich vanzelf aan.</p>
-        )}
       </ApiForm>
       {isMusic(app) || app.type === 'camera' ? (
         <Notes feed={feed} isMusic={isMusic(app)} />

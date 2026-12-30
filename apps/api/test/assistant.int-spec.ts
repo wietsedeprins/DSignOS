@@ -85,7 +85,15 @@ const LOOKING = [
   ...['list_schedules', 'list_screen_groups', 'list_screens'],
 ];
 const CHANGING = [
-  ...['plan_content', 'send_command', 'set_price', 'set_sold_out', 'show_now', 'switch_schedule'],
+  ...[
+    'plan_content',
+    'send_command',
+    'publish_products',
+    'set_price',
+    'set_sold_out',
+    'show_now',
+    'switch_schedule',
+  ],
 ];
 
 describe('keys', () => {
@@ -273,6 +281,14 @@ describe('an assistant', () => {
         { label: '50 cl', cents: 580 },
       ],
     });
+    const waits = async () =>
+      (await ok<{ unpublishedChanges: boolean }>(assistant, 'list_products', {}))
+        .unpublishedChanges;
+    expect(await waits()).toBe(true);
+    expect(await ok(assistant, 'publish_products', {})).toMatchObject({
+      published: { version: 1 },
+    });
+    expect(await waits()).toBe(false);
   });
 
   it('sends a command to a screen', async () => {

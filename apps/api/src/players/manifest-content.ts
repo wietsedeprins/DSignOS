@@ -30,6 +30,7 @@ import {
   toInstant,
   toLocal,
 } from '@dsignos/scheduling';
+import { loadPublishedCatalog } from '../catalog/catalog-rows.js';
 import {
   SNAPSHOT_MEDIA,
   taggedMedia,
@@ -77,12 +78,15 @@ export async function contentFor(
     triggers.map(({ content }) => content),
   );
   const apps = await tx.app.findMany({
-    where: { tenantId, id: { in: appIdsIn(shown) } },
-    select: { id: true, type: true, settings: true },
+    where: { tenantId, id: { in: appIdsIn(shown) }, publishedAt: { not: null } },
+    select: { id: true, type: true, publishedSettings: true },
   });
-  // Not `source`: where the data comes from can be a secret of the customer.
+  // Not the source: where the data comes from can be a secret of the customer.
   const byId: Record<string, ScreenApp> = Object.fromEntries(
-    apps.map(({ id, type, settings }) => [id, screenAppSchema.parse({ type, settings })]),
+    apps.map(({ id, type, publishedSettings: settings }) => [
+      id,
+      screenAppSchema.parse({ type, settings }),
+    ]),
   );
   return {
     schemaVersion: 1,
@@ -134,10 +138,7 @@ async function picturesOf(
       pictures[id] = mediaIds.flatMap((it) => byId.get(it) ?? []);
     } else if (app.type === 'catalog') {
       const rows = await tx.mediaAsset.findMany({
-        where: {
-          ...{ tenantId, status: 'ready' },
-          photoOf: { some: { categoryId: { in: app.settings.categoryIds } } },
-        },
+        where: { tenantId, status: 'ready', id: { in: await photosIn(tx, tenantId, app) } },
         select: SNAPSHOT_MEDIA,
         orderBy: { id: 'asc' },
       });
@@ -145,6 +146,17 @@ async function picturesOf(
     }
   }
   return pictures;
+}
+
+async function photosIn(
+  tx: Database,
+  tenantId: string,
+  { settings }: Extract<ScreenApp, { type: 'catalog' }>,
+): Promise<string[]> {
+  const { categories } = await loadPublishedCatalog(tx, tenantId);
+  return categories
+    .filter(({ id }) => settings.categoryIds.includes(id))
+    .flatMap(({ products }) => products.flatMap(({ photo }) => photo?.id ?? []));
 }
 
 /** The buttons and sensors of this screen. When two use the same key, the oldest one has it. */

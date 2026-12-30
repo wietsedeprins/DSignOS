@@ -25,37 +25,38 @@ model Tenant {
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  memberships     TenantMembership[]
-  locations       Location[]
-  supportSessions SupportSession[]
-  screenGroups    ScreenGroup[]
-  players         Player[]
-  mediaAssets     MediaAsset[]
-  mediaFolders    MediaFolder[]
-  brand           Brand?
-  apps            App[]
-  categories      ProductCategory[]
-  products        Product[]
-  promotions      Promotion[]
-  playlists       Playlist[]
-  playlistItems   PlaylistItem[]
-  layouts         Layout[]
-  layoutZones     LayoutZone[]
-  schedules       Schedule[]
-  triggers        Trigger[]
-  defaultContents DefaultContent[]
-  playbackEvents  PlaybackEvent[]
-  adPlacements    AdPlacement[]
-  advertisers     Advertiser[]
-  adCampaigns     AdCampaign[]
-  adCreatives     AdCreative[]
-  adBookings      AdBooking[]
-  billingProfile  BillingProfile?
-  subscriptions   Subscription[]
-  rentalContracts RentalContract[]
-  invoices        Invoice[]
-  apiKeys         ApiKey[]
-  aiRequests      AiRequest[]
+  memberships      TenantMembership[]
+  locations        Location[]
+  supportSessions  SupportSession[]
+  screenGroups     ScreenGroup[]
+  players          Player[]
+  mediaAssets      MediaAsset[]
+  mediaFolders     MediaFolder[]
+  brand            Brand?
+  apps             App[]
+  categories       ProductCategory[]
+  products         Product[]
+  publishedCatalog PublishedCatalog?
+  promotions       Promotion[]
+  playlists        Playlist[]
+  playlistItems    PlaylistItem[]
+  layouts          Layout[]
+  layoutZones      LayoutZone[]
+  schedules        Schedule[]
+  triggers         Trigger[]
+  defaultContents  DefaultContent[]
+  playbackEvents   PlaybackEvent[]
+  adPlacements     AdPlacement[]
+  advertisers      Advertiser[]
+  adCampaigns      AdCampaign[]
+  adCreatives      AdCreative[]
+  adBookings       AdBooking[]
+  billingProfile   BillingProfile?
+  subscriptions    Subscription[]
+  rentalContracts  RentalContract[]
+  invoices         Invoice[]
+  apiKeys          ApiKey[]
+  aiRequests       AiRequest[]
 
   @@map("tenants")
 }
@@ -557,22 +558,30 @@ model Brand {
   @@map("brands")
 }
 
-/// A clock, a ticker, the weather and so on, with the settings that a customer chose. There is no
-/// draft: a change is on every screen that shows it as soon as it is saved.
+/// A clock, a ticker, the weather and so on. The settings and the source are the draft. Screens only
+/// show `published...`, which publishing copies from the draft.
 model App {
-  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId  String   @map("tenant_id") @db.Uuid
-  name      String
-  type      String
-  /// Goes to players.
-  settings  Json
+  id       String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  name     String
+  type     String
+  settings Json
   /// Where the server gets the data. Never goes to players.
-  source    Json?
+  source   Json?
+
+  /// Goes to players. Null while it was never published. Earlier versions are not kept, because these
+  /// can hold a wifi password or the address of a private calendar.
+  publishedSettings Json?     @map("published_settings")
+  publishedSource   Json?     @map("published_source")
+  publishedVersion  Int?      @map("published_version")
+  publishedAt       DateTime? @map("published_at") @db.Timestamptz(3)
+  hasChanges        Boolean   @default(true) @map("has_changes")
+
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  feed          AppFeed?
+  feeds         AppFeed[]
   playlistItems PlaylistItem[]
   layoutZones   LayoutZone[]
   playlists     Playlist[]
@@ -582,10 +591,13 @@ model App {
   @@map("apps")
 }
 
-/// What the worker last fetched for an app, and when it looks again.
+/// What the worker last fetched for an app, and when it looks again. Screens get the data of the
+/// published source. The draft has a row of its own only while it has another source.
 model AppFeed {
   tenantId    String    @map("tenant_id") @db.Uuid
   appId       String    @map("app_id") @db.Uuid
+  /// `draft` or `published`.
+  stage       String
   /// Goes up when the source changes, so that an answer for the old one is thrown away.
   revision    Int       @default(1)
   data        Json?
@@ -597,7 +609,7 @@ model AppFeed {
 
   app App @relation(fields: [tenantId, appId], references: [tenantId, id], onDelete: Cascade)
 
-  @@id([tenantId, appId])
+  @@id([tenantId, appId, stage])
   @@index([nextFetchAt])
   @@map("app_feeds")
 }
@@ -622,7 +634,8 @@ model ProductCategory {
   @@map("product_categories")
 }
 
-/// A dish or an article. There is no draft: a change is on every screen as soon as it is saved.
+/// A dish or an article. This is the draft: screens show PublishedCatalog. Only `soldOut` is on every
+/// screen at once.
 model Product {
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenantId       String   @map("tenant_id") @db.Uuid
@@ -653,6 +666,21 @@ model Product {
   @@unique([tenantId, categoryId, nameKey])
   @@index([tenantId, photoId])
   @@map("products")
+}
+
+/// All categories, products and promotions of a customer as screens show them. Replaced as a whole when
+/// somebody publishes.
+model PublishedCatalog {
+  tenantId    String   @id @map("tenant_id") @db.Uuid
+  version     Int
+  content     Json
+  /// The photos in it, which therefore cannot be deleted.
+  mediaIds    String[] @map("media_ids") @db.Uuid
+  publishedAt DateTime @default(now()) @map("published_at") @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("published_catalogs")
 }
 
 /// A discount or a text beside a price, at fixed hours by the clock of the screen.

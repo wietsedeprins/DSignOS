@@ -4,6 +4,7 @@ import { type Catalog, type Category, nameKey, type Product } from '@dsignos/con
 import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { ApiForm, field } from '../../../../components/api-form';
+import { CatalogPublish } from '../../../../components/catalog-publish';
 import { ConfirmButton } from '../../../../components/confirm-button';
 import { fetchCatalog } from '../../../../components/menu-data';
 import { MoveButtons } from '../../../../components/move-buttons';
@@ -26,10 +27,15 @@ export default function ProductsPage() {
       <p>
         Vul gerechten, dranken of artikelen hier één keer in. Toon ze met de app{' '}
         <Link href={`/klanten/${tenant.id}/apps`}>Menukaart of prijslijst</Link>. Wat je hier
-        aanpast, staat binnen een minuut op elk scherm dat internet heeft.
+        opslaat, komt pas op je schermen als je publiceert. Alleen Uitverkocht werkt meteen.
       </p>
       <Loaded resource={catalog}>
-        {(loaded) => <Products catalog={loaded} onChange={catalog.reload} />}
+        {(loaded) => (
+          <>
+            <CatalogPublish publication={loaded} onDone={catalog.reload} />
+            <Products catalog={loaded} onChange={catalog.reload} />
+          </>
+        )}
       </Loaded>
       {!can('content:manage') && <p>Je rol laat niet toe om iets te wijzigen.</p>}
     </>

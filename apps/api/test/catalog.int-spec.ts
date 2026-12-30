@@ -107,6 +107,9 @@ describe('products', () => {
     await owner.delete(`/catalog/products/${product}`).expect(204);
     await remove().expect(409);
     await owner.put(`/apps/${app}`, menuApp(other)).expect(200);
+    // Screens still show it.
+    await remove().expect(409);
+    await owner.post(`/apps/${app}/publish`).expect(200);
     await remove().expect(204);
     await owner.put(`/apps/${app}`, menuApp(id)).expect(400);
     await owner.post('/apps', menuApp()).expect(400);
@@ -234,6 +237,68 @@ describe('promotions', () => {
   });
 });
 
+describe('publishing the products', () => {
+  const state = async (client: Client) => {
+    const { published, hasChanges } = await read(client);
+    return [published?.version ?? null, hasChanges];
+  };
+  const publish = (client: Client) => client.post('/catalog/publish').expect(204);
+
+  it('is needed for every change, except for what is sold out', async () => {
+    const { owner } = await createOwner(harness);
+    expect(await state(owner)).toEqual([null, false]);
+    await publish(owner);
+    expect(await state(owner)).toEqual([null, false]);
+
+    const beer = await category(owner, 'Bier');
+    const id = await add(owner, 'products', { ...PILS, categoryId: beer });
+    const other = await add(owner, 'products', { ...PILS, name: 'Kriek', categoryId: beer });
+    const offer = { ...HAPPY, productIds: [other, id] };
+    const promotion = await add(owner, 'promotions', offer);
+    expect(await state(owner)).toEqual([null, true]);
+    await publish(owner);
+    await publish(owner);
+    expect(await state(owner)).toEqual([1, false]);
+
+    await owner.put(`/catalog/products/${id}/sold-out`, { soldOut: true }).expect(204);
+    // Saved again without a change.
+    await owner.put(`/catalog/promotions/${promotion}`, offer).expect(204);
+    await owner.put(`/catalog/products/${id}`, { ...PILS, categoryId: beer }).expect(204);
+    expect(await state(owner)).toEqual([1, false]);
+
+    await owner.delete(`/catalog/products/${id}`).expect(204);
+    expect(await state(owner)).toEqual([1, true]);
+    const stored = await harness.db.publishedCatalog.findFirstOrThrow({
+      where: { content: { path: ['categories', '0', 'id'], equals: beer } },
+    });
+    // It is still on the screens, and still sold out.
+    expect(stored.content).toMatchObject({
+      categories: [{ products: [{ name: 'Pils', soldOut: true }, { name: 'Kriek' }] }],
+    });
+    await publish(owner);
+    expect(await state(owner)).toEqual([2, false]);
+  });
+
+  it('comes before publishing a menu with a new category', async () => {
+    const { owner } = await createOwner(harness);
+    const beer = await category(owner, 'Bier');
+    const { id } = await bodyOf<{ id: string }>(owner.post('/apps', menuApp(beer)).expect(201));
+    const refused = await owner.post(`/apps/${id}/publish`).expect(409);
+    expect(refused.body).toMatchObject({ error: { code: 'PRODUCTS_NOT_PUBLISHED' } });
+    await publish(owner);
+    await owner.post(`/apps/${id}/publish`).expect(200);
+  });
+
+  it.each([
+    ['editor', 204],
+    ['viewer', 403],
+  ] as const)('is for an %s as the role says', async (role, status) => {
+    const { tenantId } = await createOwner(harness);
+    const client = await harness.member(tenantId, role);
+    await client.post('/catalog/publish').expect(status);
+  });
+});
+
 describe('a screen with a menu', () => {
   it('gets the products apart from the manifest, also on an earlier version', async () => {
     const { owner } = await createOwner(harness);
@@ -277,9 +342,16 @@ describe('a screen with a menu', () => {
     });
     expect((await ask(opened.digest)).feeds).toBeNull();
 
+    // A new price waits for publishing. What is sold out does not, and takes nothing along.
+    const prices = [{ label: '', cents: 999 }];
+    await owner.put(`/catalog/products/${id}`, { ...PILS, prices, categoryId: beer }).expect(204);
+    expect((await ask(opened.digest)).feeds).toBeNull();
     await owner.put(`/catalog/products/${id}/sold-out`, { soldOut: true }).expect(204);
     const next = await ask(opened.digest);
     expect(next.feeds?.payload).toContain('"soldOut":true');
+    expect(next.feeds?.payload).not.toContain('999');
+    await owner.post('/catalog/publish').expect(204);
+    expect((await ask()).feeds?.payload).toContain('999');
     expect(await version()).toBe(first);
 
     // Going back to an earlier version must not bring back old prices.

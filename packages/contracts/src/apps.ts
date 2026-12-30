@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { catalogDataSchema, MAX_CATEGORIES, menuDataSchema } from './catalog.js';
 import { colorSchema, idSchema, nameSchema, timezoneSchema } from './common.js';
-import { usageSchema } from './content.js';
+import { publicationSchema, usageSchema } from './content.js';
 import { localTimeSchema } from './schedules.js';
 import { webAddressSchema } from './web-address.js';
 
@@ -410,6 +410,8 @@ export const appSchema = z.object({
   app: screenAppSchema,
   /** Null for an app that needs nothing from outside. */
   feed: appFeedSchema.nullable(),
+  /** The rest is the draft. Screens show what was last published. */
+  ...publicationSchema.shape,
   updatedAt: z.iso.datetime(),
 });
 export type App = z.infer<typeof appSchema>;

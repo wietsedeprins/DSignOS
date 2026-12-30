@@ -124,5 +124,17 @@ export function callsOf(page: Page, tenantId: string) {
     await send('PATCH', `/playlists/${id}`, { items });
     await send('POST', `/playlists/${id}/publish`);
   };
-  return { send, upload, publish };
+  /** An app that screens can show. A menu can only be published after its products. */
+  const newApp = async (body: {
+    name: string;
+    type: string;
+    settings: object;
+    source?: object;
+  }): Promise<string> => {
+    const { id } = await send<{ id: string }>('POST', '/apps', body);
+    if (['menu', 'catalog'].includes(body.type)) await send('POST', '/catalog/publish');
+    await send('POST', `/apps/${id}/publish`);
+    return id;
+  };
+  return { send, upload, publish, newApp };
 }

@@ -431,6 +431,13 @@ export function publicationText({ published, hasChanges }: Publication): string 
     : `versie ${published.version}`;
 }
 
+/** What screens show now, and whether something newer waits for publishing. */
+export function onScreens({ published, hasChanges }: Publication): string {
+  if (!published) return 'Nog niet gepubliceerd: schermen kunnen dit nog niet tonen.';
+  const shown = `Schermen tonen versie ${published.version} van ${dateTime(published.publishedAt)}.`;
+  return hasChanges ? `${shown} Er zijn opgeslagen wijzigingen die nog niet te zien zijn.` : shown;
+}
+
 /** "31/12/2026" for a local date such as 2026-12-31. */
 export const localDate = (date: string): string => date.slice(0, 10).split('-').reverse().join('/');
 

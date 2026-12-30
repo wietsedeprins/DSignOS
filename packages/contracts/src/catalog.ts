@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { idSchema, nameSchema } from './common.js';
+import { publicationSchema } from './content.js';
 import { hoursFields, whenSchema } from './when.js';
 
 /** What a customer sells, entered once and shown by every menu app that has its category. */
@@ -144,8 +145,25 @@ export type Promotion = z.infer<typeof promotionSchema>;
 export const catalogSchema = z.object({
   categories: z.array(categorySchema),
   promotions: z.array(promotionSchema),
+  /** The rest is the draft, except for what is sold out: screens show that at once. */
+  ...publicationSchema.shape,
 });
 export type Catalog = z.infer<typeof catalogSchema>;
+
+/** What screens show, as it is stored when somebody publishes. */
+export const publishedCatalogSchema = z.object({
+  categories: z.array(
+    categorySchema.extend({
+      products: z.array(
+        productSchema.extend({
+          photo: productSchema.shape.photo.unwrap().pick({ id: true }).nullable(),
+        }),
+      ),
+    }),
+  ),
+  promotions: z.array(promotionSchema),
+});
+export type PublishedCatalog = z.infer<typeof publishedCatalogSchema>;
 
 // ---- Import -----------------------------------------------------------------------------------
 

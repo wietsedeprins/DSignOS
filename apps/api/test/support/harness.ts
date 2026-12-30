@@ -194,11 +194,17 @@ export class Harness {
   }
 
   /** The token from the newest mail to this address. Mail is sent in the background. */
-  /** A clock, or another app with these settings. */
+  /** A clock, or another app with these settings, that screens can show. */
   async newApp(client: Client, changes: object = {}): Promise<string> {
-    return (
-      await bodyOf<{ id: string }>(client.post('/apps', { ...CLOCK, ...changes }).expect(201))
-    ).id;
+    const { id } = await bodyOf<{ id: string }>(
+      client.post('/apps', { ...CLOCK, ...changes }).expect(201),
+    );
+    // A menu can only be published after its products.
+    if ('type' in changes && ['menu', 'catalog'].includes(String(changes.type))) {
+      await client.post('/catalog/publish').expect(204);
+    }
+    await client.post(`/apps/${id}/publish`).expect(200);
+    return id;
   }
 
   async tokenFor(email: string): Promise<string> {

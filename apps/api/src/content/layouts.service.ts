@@ -37,7 +37,7 @@ import { DATABASE } from '../database.js';
 import type { TenantContext } from '../identity/access.js';
 import { MEDIA_FILES, MediaService } from '../media/media.service.js';
 import { toPage } from '../validation.js';
-import { requireApps, toApp, WITH_FEED } from './apps.service.js';
+import { requireApps, requirePublishedApps, toApp, WITH_FEED } from './apps.service.js';
 import { respectsLocks } from './locks.js';
 import { lockNesting, requireSoundNesting } from './nesting.js';
 import {
@@ -232,6 +232,11 @@ export class LayoutsService {
         throw new ConflictException('Publish the playlists in this layout first.');
       }
       const contents = snapshot.zones.map(({ content }) => content);
+      const appIds = unique([
+        ...(snapshot.appZones ?? []).map(({ appId }) => appId),
+        snapshot.musicAppId ?? null,
+      ]);
+      await requirePublishedApps(tx, tenantId, appIds);
       const version = (published?.version ?? 0) + 1;
       const { id: publishedId } = await tx.layoutVersion.create({
         data: {
@@ -243,10 +248,7 @@ export class LayoutsService {
           playlistIds: unique(
             contents.map((it) => (it.type === 'playlist' ? it.playlistId : null)),
           ),
-          appIds: unique([
-            ...(snapshot.appZones ?? []).map(({ appId }) => appId),
-            snapshot.musicAppId ?? null,
-          ]),
+          appIds,
           linkedIds: unique(linksIn(snapshot).map((it) => it.id)),
         },
       });

@@ -3,6 +3,7 @@
 import type { Catalog, Promotion } from '@dsignos/contracts';
 import { isRunning, toLocal } from '@dsignos/scheduling';
 import { useCallback, useState } from 'react';
+import { CatalogPublish } from '../../../../../components/catalog-publish';
 import { ConfirmButton } from '../../../../../components/confirm-button';
 import { fetchCatalog } from '../../../../../components/menu-data';
 import { ProductsNav } from '../../../../../components/products-nav';
@@ -22,11 +23,13 @@ export default function PromotionsPage() {
       <ProductsNav />
       <p>
         Tijdens een actie wisselen de prijzen vanzelf op elke menukaart. Lopen er meer acties
-        tegelijk, dan telt de laagste prijs. Kortingen worden nooit opgeteld.
+        tegelijk, dan telt de laagste prijs. Kortingen worden nooit opgeteld. Wat je hier opslaat,
+        komt pas op je schermen als je publiceert, samen met je producten.
       </p>
       <Loaded resource={catalog}>
         {(loaded) => (
           <>
+            <CatalogPublish publication={loaded} onDone={catalog.reload} />
             {loaded.promotions.length === 0 ? (
               <p>Er zijn nog geen acties.</p>
             ) : (

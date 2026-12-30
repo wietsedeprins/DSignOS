@@ -10628,6 +10628,30 @@
                             ],
                             "additionalProperties": false
                           },
+                          "published": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "version": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "publishedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "publishedAt"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "hasChanges": {
+                            "type": "boolean"
+                          },
                           "updatedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -10639,6 +10663,8 @@
                           "name",
                           "app",
                           "feed",
+                          "published",
+                          "hasChanges",
                           "updatedAt"
                         ],
                         "additionalProperties": false
@@ -13534,6 +13560,30 @@
                       ],
                       "additionalProperties": false
                     },
+                    "published": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "publishedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "publishedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "hasChanges": {
+                      "type": "boolean"
+                    },
                     "updatedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -13620,6 +13670,8 @@
                     "name",
                     "app",
                     "feed",
+                    "published",
+                    "hasChanges",
                     "updatedAt",
                     "source",
                     "usedIn"
@@ -15376,6 +15428,30 @@
                       ],
                       "additionalProperties": false
                     },
+                    "published": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "publishedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "publishedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "hasChanges": {
+                      "type": "boolean"
+                    },
                     "updatedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -15462,6 +15538,8 @@
                     "name",
                     "app",
                     "feed",
+                    "published",
+                    "hasChanges",
                     "updatedAt",
                     "source",
                     "usedIn"
@@ -16646,7 +16724,7 @@
         },
         "responses": {
           "200": {
-            "description": "Saved, and on its way to every screen that shows this app.",
+            "description": "The draft was changed. Screens show it after publishing.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18355,6 +18433,30 @@
                       ],
                       "additionalProperties": false
                     },
+                    "published": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "publishedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "publishedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "hasChanges": {
+                      "type": "boolean"
+                    },
                     "updatedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -18441,6 +18543,8 @@
                     "name",
                     "app",
                     "feed",
+                    "published",
+                    "hasChanges",
                     "updatedAt",
                     "source",
                     "usedIn"
@@ -18487,6 +18591,1874 @@
           },
           "409": {
             "description": "A playlist, a layout or a held screen still shows it."
+          }
+        },
+        "security": [
+          {
+            "dsignos_access": []
+          }
+        ],
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/api/v1/apps/{id}/publish": {
+      "post": {
+        "operationId": "AppsController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Tenant-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The draft is now on its way to every screen that shows this app. Safe to repeat.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "app": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "clock"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "language": {
+                                  "type": "string",
+                                  "enum": [
+                                    "nl",
+                                    "fr",
+                                    "de",
+                                    "en"
+                                  ]
+                                },
+                                "color": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "accent": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "background": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "face": {
+                                  "type": "string",
+                                  "enum": [
+                                    "digital",
+                                    "analog"
+                                  ]
+                                },
+                                "show": {
+                                  "type": "string",
+                                  "enum": [
+                                    "time",
+                                    "date",
+                                    "both"
+                                  ]
+                                },
+                                "seconds": {
+                                  "type": "boolean"
+                                },
+                                "timezone": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "maxLength": 64
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "maxLength": 80
+                                }
+                              },
+                              "required": [
+                                "language",
+                                "color",
+                                "accent",
+                                "background",
+                                "face",
+                                "show",
+                                "seconds",
+                                "timezone",
+                                "title"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "countdown"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "language": {
+                                  "type": "string",
+                                  "enum": [
+                                    "nl",
+                                    "fr",
+                                    "de",
+                                    "en"
+                                  ]
+                                },
+                                "color": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "accent": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "background": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "maxLength": 80
+                                },
+                                "direction": {
+                                  "type": "string",
+                                  "enum": [
+                                    "down",
+                                    "up"
+                                  ]
+                                },
+                                "at": {
+                                  "type": "string",
+                                  "pattern": "^20\\d\\d-\\d\\d-\\d\\dT([01]\\d|2[0-3]):[0-5]\\d$"
+                                },
+                                "timezone": {
+                                  "type": "string",
+                                  "maxLength": 64
+                                },
+                                "seconds": {
+                                  "type": "boolean"
+                                },
+                                "message": {
+                                  "type": "string",
+                                  "maxLength": 200
+                                }
+                              },
+                              "required": [
+                                "language",
+                                "color",
+                                "accent",
+                                "background",
+                                "title",
+                                "direction",
+                                "at",
+                                "timezone",
+                                "seconds",
+                                "message"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "text"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "language": {
+                                  "type": "string",
+                                  "enum": [
+                                    "nl",
+                                    "fr",
+                                    "de",
+                                    "en"
+                                  ]
+                                },
+                                "color": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "accent": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "background": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "maxLength": 80
+                                },
+                                "body": {
+                                  "type": "string",
+                                  "maxLength": 2000
+                                },
+                                "align": {
+                                  "type": "string",
+                                  "enum": [
+                                    "left",
+                                    "center",
+                                    "right"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "language",
+                                "color",
+                                "accent",
+                                "background",
+                                "title",
+                                "body",
+                                "align"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "ticker"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "language": {
+                                  "type": "string",
+                                  "enum": [
+                                    "nl",
+                                    "fr",
+                                    "de",
+                                    "en"
+                                  ]
+                                },
+                                "color": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "accent": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "background": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "lines": {
+                                  "minItems": 1,
+                                  "maxItems": 20,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  }
+                                },
+                                "speed": {
+                                  "type": "string",
+                                  "enum": [
+                                    "slow",
+                                    "normal",
+                                    "fast"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "language",
+                                "color",
+                                "accent",
+                                "background",
+                                "lines",
+                                "speed"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "qr"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "language": {
+                                  "type": "string",
+                                  "enum": [
+                                    "nl",
+                                    "fr",
+                                    "de",
+                                    "en"
+                                  ]
+                                },
+                                "color": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "accent": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "background": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "content": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "maxLength": 80
+                                }
+                              },
+                              "required": [
+                                "language",
+                                "color",
+                                "accent",
+                                "background",
+                                "content",
+                                "title"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "wifi"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "language": {
+                                  "type": "string",
+                                  "enum": [
+                                    "nl",
+                                    "fr",
+                                    "de",
+                                    "en"
+                                  ]
+                                },
+                                "color": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "accent": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "background": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "maxLength": 80
+                                },
+                                "ssid": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 32
+                                },
+                                "security": {
+                                  "type": "string",
+                                  "enum": [
+                                    "wpa",
+                                    "open"
+                                  ]
+                                },
+                                "password": {
+                                  "type": "string",
+                                  "maxLength": 63
+                                },
+                                "hidden": {
+                                  "type": "boolean"
+                                },
+                                "showPassword": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "language",
+                                "color",
+                                "accent",
+                                "background",
+                                "title",
+                                "ssid",
+                                "security",
+                                "password",
+                                "hidden",
+                                "showPassword"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "weather"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "language": {
+                                  "type": "string",
+                                  "enum": [
+                                    "nl",
+                                    "fr",
+                                    "de",
+                                    "en"
+                                  ]
+                                },
+                                "color": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "accent": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "background": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "show": {
+                                  "type": "string",
+                                  "enum": [
+                                    "now",
+                                    "hours",
+                                    "days"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "language",
+                                "color",
+                                "accent",
+                                "background",
+                                "show"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "agenda"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "language": {
+                                  "type": "string",
+                                  "enum": [
+                                    "nl",
+                                    "fr",
+                                    "de",
+                                    "en"
+                                  ]
+                                },
+                                "color": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "accent": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "background": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "maxLength": 80
+                                },
+                                "days": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 31
+                                },
+                                "maxEvents": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 20
+                                },
+                                "showLocation": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "language",
+                                "color",
+                                "accent",
+                                "background",
+                                "title",
+                                "days",
+                                "maxEvents",
+                                "showLocation"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "menu"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "language": {
+                                  "type": "string",
+                                  "enum": [
+                                    "nl",
+                                    "fr",
+                                    "de",
+                                    "en"
+                                  ]
+                                },
+                                "color": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "accent": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "background": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "maxLength": 80
+                                },
+                                "categoryIds": {
+                                  "minItems": 1,
+                                  "maxItems": 50,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "columns": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 4
+                                },
+                                "showDescriptions": {
+                                  "type": "boolean"
+                                },
+                                "showAllergens": {
+                                  "type": "boolean"
+                                },
+                                "soldOut": {
+                                  "type": "string",
+                                  "enum": [
+                                    "strike",
+                                    "hide"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "language",
+                                "color",
+                                "accent",
+                                "background",
+                                "title",
+                                "categoryIds",
+                                "columns",
+                                "showDescriptions",
+                                "showAllergens",
+                                "soldOut"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "catalog"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "language": {
+                                  "type": "string",
+                                  "enum": [
+                                    "nl",
+                                    "fr",
+                                    "de",
+                                    "en"
+                                  ]
+                                },
+                                "color": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "accent": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "background": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "maxLength": 80
+                                },
+                                "categoryIds": {
+                                  "minItems": 1,
+                                  "maxItems": 50,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "showPrices": {
+                                  "type": "boolean"
+                                },
+                                "showAllergens": {
+                                  "type": "boolean"
+                                },
+                                "soldOut": {
+                                  "type": "string",
+                                  "enum": [
+                                    "strike",
+                                    "hide"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "language",
+                                "color",
+                                "accent",
+                                "background",
+                                "title",
+                                "categoryIds",
+                                "showPrices",
+                                "showAllergens",
+                                "soldOut"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "album"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "language": {
+                                  "type": "string",
+                                  "enum": [
+                                    "nl",
+                                    "fr",
+                                    "de",
+                                    "en"
+                                  ]
+                                },
+                                "color": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "accent": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "background": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "mediaIds": {
+                                  "minItems": 1,
+                                  "maxItems": 100,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "autoSeconds": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 3600
+                                }
+                              },
+                              "required": [
+                                "language",
+                                "color",
+                                "accent",
+                                "background",
+                                "mediaIds",
+                                "autoSeconds"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "webpage"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "url": {
+                                  "type": "string",
+                                  "format": "uri"
+                                },
+                                "zoom": {
+                                  "type": "integer",
+                                  "minimum": 25,
+                                  "maximum": 400
+                                },
+                                "top": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000
+                                },
+                                "refreshMinutes": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 1440
+                                }
+                              },
+                              "required": [
+                                "url",
+                                "zoom",
+                                "top",
+                                "refreshMinutes"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "stream"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "url": {
+                                  "type": "string",
+                                  "format": "uri"
+                                },
+                                "fit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "contain",
+                                    "cover"
+                                  ]
+                                },
+                                "sound": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "url",
+                                "fit",
+                                "sound"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "camera"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "device": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                },
+                                "fit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "contain",
+                                    "cover"
+                                  ]
+                                },
+                                "sound": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "device",
+                                "fit",
+                                "sound"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "radio"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "url": {
+                                  "type": "string",
+                                  "format": "uri"
+                                }
+                              },
+                              "required": [
+                                "url"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "music"
+                              ]
+                            },
+                            "settings": {
+                              "type": "object",
+                              "properties": {
+                                "mediaIds": {
+                                  "minItems": 1,
+                                  "maxItems": 200,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "shuffle": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "mediaIds",
+                                "shuffle"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "settings"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "feed": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "nullable": true,
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "weather"
+                                  ]
+                                },
+                                "place": {
+                                  "type": "string"
+                                },
+                                "attribution": {
+                                  "type": "string"
+                                },
+                                "hours": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "at": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      },
+                                      "temperature": {
+                                        "type": "number"
+                                      },
+                                      "icon": {
+                                        "type": "string",
+                                        "enum": [
+                                          "clear",
+                                          "clear_night",
+                                          "partly",
+                                          "partly_night",
+                                          "cloudy",
+                                          "fog",
+                                          "rain",
+                                          "heavy_rain",
+                                          "sleet",
+                                          "snow",
+                                          "thunder"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "at",
+                                      "temperature",
+                                      "icon"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "days": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                      },
+                                      "min": {
+                                        "type": "number"
+                                      },
+                                      "max": {
+                                        "type": "number"
+                                      },
+                                      "icon": {
+                                        "type": "string",
+                                        "enum": [
+                                          "clear",
+                                          "clear_night",
+                                          "partly",
+                                          "partly_night",
+                                          "cloudy",
+                                          "fog",
+                                          "rain",
+                                          "heavy_rain",
+                                          "sleet",
+                                          "snow",
+                                          "thunder"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "date",
+                                      "min",
+                                      "max",
+                                      "icon"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "place",
+                                "attribution",
+                                "hours",
+                                "days"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "agenda"
+                                  ]
+                                },
+                                "until": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "events": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": {
+                                        "type": "string"
+                                      },
+                                      "start": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      },
+                                      "end": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      },
+                                      "allDay": {
+                                        "type": "boolean"
+                                      },
+                                      "location": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "title",
+                                      "start",
+                                      "end",
+                                      "allDay",
+                                      "location"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "until",
+                                "events"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "menu"
+                                  ]
+                                },
+                                "categories": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "products": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "name": {
+                                              "type": "string"
+                                            },
+                                            "description": {
+                                              "type": "string"
+                                            },
+                                            "prices": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "label": {
+                                                    "type": "string"
+                                                  },
+                                                  "cents": {
+                                                    "type": "integer",
+                                                    "minimum": -9007199254740991,
+                                                    "maximum": 9007199254740991
+                                                  }
+                                                },
+                                                "required": [
+                                                  "label",
+                                                  "cents"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "allergens": {
+                                              "nullable": true,
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "gluten",
+                                                  "crustaceans",
+                                                  "eggs",
+                                                  "fish",
+                                                  "peanuts",
+                                                  "soy",
+                                                  "milk",
+                                                  "nuts",
+                                                  "celery",
+                                                  "mustard",
+                                                  "sesame",
+                                                  "sulphites",
+                                                  "lupin",
+                                                  "molluscs"
+                                                ]
+                                              }
+                                            },
+                                            "soldOut": {
+                                              "type": "boolean"
+                                            },
+                                            "promotions": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "name",
+                                            "description",
+                                            "prices",
+                                            "allergens",
+                                            "soldOut",
+                                            "promotions"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "products"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "promotions": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "weekdays": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "startTime": {
+                                        "type": "string"
+                                      },
+                                      "endTime": {
+                                        "type": "string"
+                                      },
+                                      "firstDate": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "lastDate": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "discount": {
+                                        "oneOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "percent"
+                                                ]
+                                              },
+                                              "percent": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 100
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "percent"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "amount"
+                                                ]
+                                              },
+                                              "cents": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 9999999
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "cents"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "price"
+                                                ]
+                                              },
+                                              "cents": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9999999
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "cents"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "none"
+                                                ]
+                                              }
+                                            },
+                                            "required": [
+                                              "type"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "weekdays",
+                                      "startTime",
+                                      "endTime",
+                                      "firstDate",
+                                      "lastDate",
+                                      "name",
+                                      "discount"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "categories",
+                                "promotions"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "catalog"
+                                  ]
+                                },
+                                "categories": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "products": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "name": {
+                                              "type": "string"
+                                            },
+                                            "description": {
+                                              "type": "string"
+                                            },
+                                            "prices": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "label": {
+                                                    "type": "string"
+                                                  },
+                                                  "cents": {
+                                                    "type": "integer",
+                                                    "minimum": -9007199254740991,
+                                                    "maximum": 9007199254740991
+                                                  }
+                                                },
+                                                "required": [
+                                                  "label",
+                                                  "cents"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "allergens": {
+                                              "nullable": true,
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "gluten",
+                                                  "crustaceans",
+                                                  "eggs",
+                                                  "fish",
+                                                  "peanuts",
+                                                  "soy",
+                                                  "milk",
+                                                  "nuts",
+                                                  "celery",
+                                                  "mustard",
+                                                  "sesame",
+                                                  "sulphites",
+                                                  "lupin",
+                                                  "molluscs"
+                                                ]
+                                              }
+                                            },
+                                            "soldOut": {
+                                              "type": "boolean"
+                                            },
+                                            "promotions": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "photoId": {
+                                              "nullable": true,
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            }
+                                          },
+                                          "required": [
+                                            "name",
+                                            "description",
+                                            "prices",
+                                            "allergens",
+                                            "soldOut",
+                                            "promotions",
+                                            "photoId"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "products"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "promotions": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "weekdays": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "startTime": {
+                                        "type": "string"
+                                      },
+                                      "endTime": {
+                                        "type": "string"
+                                      },
+                                      "firstDate": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "lastDate": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "discount": {
+                                        "oneOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "percent"
+                                                ]
+                                              },
+                                              "percent": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 100
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "percent"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "amount"
+                                                ]
+                                              },
+                                              "cents": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 9999999
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "cents"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "price"
+                                                ]
+                                              },
+                                              "cents": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9999999
+                                              }
+                                            },
+                                            "required": [
+                                              "type",
+                                              "cents"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "type": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "none"
+                                                ]
+                                              }
+                                            },
+                                            "required": [
+                                              "type"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "weekdays",
+                                      "startTime",
+                                      "endTime",
+                                      "firstDate",
+                                      "lastDate",
+                                      "name",
+                                      "discount"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "categories",
+                                "promotions"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        "fetchedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "problem": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "unreachable",
+                            "refused",
+                            "not_allowed",
+                            "not_a_calendar",
+                            "too_large",
+                            "not_configured",
+                            "no_embedding",
+                            "no_sharing",
+                            "not_a_stream",
+                            "not_audio"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "data",
+                        "fetchedAt",
+                        "problem"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "published": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "publishedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "publishedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "hasChanges": {
+                      "type": "boolean"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "source": {
+                      "nullable": true,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "latitude": {
+                              "type": "number"
+                            },
+                            "longitude": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "latitude",
+                            "longitude"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "url"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "usedIn": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "playlist",
+                              "layout",
+                              "schedule",
+                              "default",
+                              "player",
+                              "campaign",
+                              "brand",
+                              "app",
+                              "product",
+                              "trigger"
+                            ]
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "app",
+                    "feed",
+                    "published",
+                    "hasChanges",
+                    "updatedAt",
+                    "source",
+                    "usedIn"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A category in it is not in the published products."
           }
         },
         "security": [
@@ -18795,16 +20767,71 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "published": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "publishedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "publishedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "hasChanges": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "categories",
-                    "promotions"
+                    "promotions",
+                    "published",
+                    "hasChanges"
                   ],
                   "additionalProperties": false
                 }
               }
             }
+          }
+        },
+        "security": [
+          {
+            "dsignos_access": []
+          }
+        ],
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/catalog/publish": {
+      "post": {
+        "operationId": "CatalogController_publish",
+        "parameters": [
+          {
+            "name": "X-Tenant-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Screens now show all categories, products and promotions as saved. Safe to repeat."
           }
         },
         "security": [
@@ -19608,7 +21635,7 @@
         },
         "responses": {
           "204": {
-            "description": ""
+            "description": "Saved, and on its way to the screens without publishing."
           }
         },
         "security": [
@@ -22303,6 +24330,30 @@
                                 ],
                                 "additionalProperties": false
                               },
+                              "published": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "version": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "publishedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": [
+                                  "version",
+                                  "publishedAt"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "hasChanges": {
+                                "type": "boolean"
+                              },
                               "updatedAt": {
                                 "type": "string",
                                 "format": "date-time",
@@ -22314,6 +24365,8 @@
                               "name",
                               "app",
                               "feed",
+                              "published",
+                              "hasChanges",
                               "updatedAt"
                             ],
                             "additionalProperties": false
@@ -24970,6 +27023,30 @@
                                 ],
                                 "additionalProperties": false
                               },
+                              "published": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "version": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "publishedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": [
+                                  "version",
+                                  "publishedAt"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "hasChanges": {
+                                "type": "boolean"
+                              },
                               "updatedAt": {
                                 "type": "string",
                                 "format": "date-time",
@@ -24981,6 +27058,8 @@
                               "name",
                               "app",
                               "feed",
+                              "published",
+                              "hasChanges",
                               "updatedAt"
                             ],
                             "additionalProperties": false
@@ -27260,6 +29339,30 @@
                                 ],
                                 "additionalProperties": false
                               },
+                              "published": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "version": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "publishedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": [
+                                  "version",
+                                  "publishedAt"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "hasChanges": {
+                                "type": "boolean"
+                              },
                               "updatedAt": {
                                 "type": "string",
                                 "format": "date-time",
@@ -27271,6 +29374,8 @@
                               "name",
                               "app",
                               "feed",
+                              "published",
+                              "hasChanges",
                               "updatedAt"
                             ],
                             "additionalProperties": false
@@ -27502,7 +29607,7 @@
             }
           },
           "409": {
-            "description": "The playlist holds nothing, or a playlist or layout in it was never published."
+            "description": "The playlist holds nothing, or a playlist, layout or app in it was never published."
           }
         },
         "security": [
@@ -30517,6 +32622,30 @@
                                         ],
                                         "additionalProperties": false
                                       },
+                                      "published": {
+                                        "nullable": true,
+                                        "type": "object",
+                                        "properties": {
+                                          "version": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "publishedAt": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                          }
+                                        },
+                                        "required": [
+                                          "version",
+                                          "publishedAt"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "hasChanges": {
+                                        "type": "boolean"
+                                      },
                                       "updatedAt": {
                                         "type": "string",
                                         "format": "date-time",
@@ -30528,6 +32657,8 @@
                                       "name",
                                       "app",
                                       "feed",
+                                      "published",
+                                      "hasChanges",
                                       "updatedAt"
                                     ],
                                     "additionalProperties": false
@@ -33516,6 +35647,30 @@
                                         ],
                                         "additionalProperties": false
                                       },
+                                      "published": {
+                                        "nullable": true,
+                                        "type": "object",
+                                        "properties": {
+                                          "version": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "publishedAt": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                          }
+                                        },
+                                        "required": [
+                                          "version",
+                                          "publishedAt"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "hasChanges": {
+                                        "type": "boolean"
+                                      },
                                       "updatedAt": {
                                         "type": "string",
                                         "format": "date-time",
@@ -33527,6 +35682,8 @@
                                       "name",
                                       "app",
                                       "feed",
+                                      "published",
+                                      "hasChanges",
                                       "updatedAt"
                                     ],
                                     "additionalProperties": false
@@ -36339,6 +38496,30 @@
                                         ],
                                         "additionalProperties": false
                                       },
+                                      "published": {
+                                        "nullable": true,
+                                        "type": "object",
+                                        "properties": {
+                                          "version": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "publishedAt": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                          }
+                                        },
+                                        "required": [
+                                          "version",
+                                          "publishedAt"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "hasChanges": {
+                                        "type": "boolean"
+                                      },
                                       "updatedAt": {
                                         "type": "string",
                                         "format": "date-time",
@@ -36350,6 +38531,8 @@
                                       "name",
                                       "app",
                                       "feed",
+                                      "published",
+                                      "hasChanges",
                                       "updatedAt"
                                     ],
                                     "additionalProperties": false
@@ -49441,6 +51624,30 @@
                                         ],
                                         "additionalProperties": false
                                       },
+                                      "published": {
+                                        "nullable": true,
+                                        "type": "object",
+                                        "properties": {
+                                          "version": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "publishedAt": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                          }
+                                        },
+                                        "required": [
+                                          "version",
+                                          "publishedAt"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "hasChanges": {
+                                        "type": "boolean"
+                                      },
                                       "updatedAt": {
                                         "type": "string",
                                         "format": "date-time",
@@ -49452,6 +51659,8 @@
                                       "name",
                                       "app",
                                       "feed",
+                                      "published",
+                                      "hasChanges",
                                       "updatedAt"
                                     ],
                                     "additionalProperties": false

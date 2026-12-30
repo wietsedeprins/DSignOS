@@ -119,7 +119,7 @@ test('a screen plays lists in lists, tags, layouts and limits, and is taken over
     await page.getByRole('link', { name: `Binnenlijst ${id}` }).click();
     await choose.selectOption(`Hoofdlijst ${id}`);
     await page.getByRole('button', { name: 'Aan de lijst toevoegen' }).click();
-    await page.getByRole('button', { name: 'Concept opslaan' }).click();
+    await page.getByRole('button', { name: 'Opslaan', exact: true }).click();
     await expect(page.getByText(/Zo zou ze nooit eindigen/)).toBeVisible();
 
     await api.send('PUT', '/default-content', {

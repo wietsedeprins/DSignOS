@@ -47,6 +47,7 @@ export interface AddressChecks {
 interface Claimed {
   tenant_id: string;
   app_id: string;
+  stage: string;
   revision: number;
   failures: number;
 }
@@ -89,23 +90,23 @@ export class AppFeeds implements OnApplicationBootstrap, OnModuleDestroy {
     for (;;) {
       const claimed = await this.db.$queryRaw<Claimed[]>`
         UPDATE app_feeds SET next_fetch_at = ${new Date(now.getTime() + LEASE)}
-        WHERE (tenant_id, app_id) IN (
-          SELECT f.tenant_id, f.app_id FROM app_feeds f JOIN tenants t ON t.id = f.tenant_id
+        WHERE (tenant_id, app_id, stage) IN (
+          SELECT f.tenant_id, f.app_id, f.stage FROM app_feeds f JOIN tenants t ON t.id = f.tenant_id
           WHERE f.next_fetch_at <= ${now} AND t.status IN ('active', 'trial')
           ORDER BY f.next_fetch_at LIMIT ${AT_ONCE} FOR UPDATE OF f SKIP LOCKED)
-        RETURNING tenant_id, app_id, revision, failures`;
+        RETURNING tenant_id, app_id, stage, revision, failures`;
       await Promise.all(claimed.map((feed) => this.refresh(feed, now)));
       if (claimed.length < AT_ONCE) return;
     }
   }
 
   private async refresh(feed: Claimed, now: Date): Promise<void> {
-    const { tenant_id: tenantId, app_id: appId, revision, failures } = feed;
-    // Only when nobody chose another place or calendar in the meantime.
+    const { tenant_id: tenantId, app_id: appId, stage, revision, failures } = feed;
+    // Only when nobody chose or published another place or calendar in the meantime.
     const save = (data: object) =>
-      this.db.appFeed.updateMany({ where: { tenantId, appId, revision }, data });
+      this.db.appFeed.updateMany({ where: { tenantId, appId, stage, revision }, data });
     try {
-      const { data, next } = await this.fetch(tenantId, appId, now);
+      const { data, next } = await this.fetch(feed, now);
       await save({
         ...{ data: data ?? Prisma.DbNull, fetchedAt: now, problem: null, failures: 0 },
         // Spread out, so that not everything happens in the same second.
@@ -128,17 +129,21 @@ export class AppFeeds implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   private async fetch(
-    tenantId: string,
-    appId: string,
+    { tenant_id: tenantId, app_id: appId, stage }: Claimed,
     now: Date,
   ): Promise<{ data: AppData | null; next: Date }> {
-    const { type, source, settings, tenant, feed } = await this.db.app.findUniqueOrThrow({
+    const { type, tenant, feeds, ...app } = await this.db.app.findUniqueOrThrow({
       where: { tenantId_id: { tenantId, id: appId } },
       select: {
-        ...{ type: true, source: true, settings: true, feed: { select: { data: true } } },
+        ...{ type: true, source: true, settings: true },
+        ...{ publishedSource: true, publishedSettings: true },
+        feeds: { where: { stage }, select: { data: true } },
         tenant: { select: { defaultTimezone: true } },
       },
     });
+    const isDraft = stage === 'draft';
+    const source = isDraft ? app.source : app.publishedSource;
+    const settings = isDraft ? app.settings : app.publishedSettings;
     if (type === 'webpage' || type === 'stream' || type === 'radio') {
       await this.checks[type]((settings as { url: string }).url);
       return { data: null, next: new Date(now.getTime() + CHECK_EVERY) };
@@ -153,7 +158,7 @@ export class AppFeeds implements OnApplicationBootstrap, OnModuleDestroy {
       };
     }
     const { data, expires } = await this.weather.forecast(source as WeatherSource, timezone);
-    const previous = appDataSchema.safeParse(feed?.data).data;
+    const previous = appDataSchema.safeParse(feeds[0]?.data).data;
     return {
       data: previous?.type === 'weather' ? withEarlierToday(data, previous) : data,
       next: expires,

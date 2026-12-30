@@ -30,8 +30,7 @@ const PROBLEMS: Record<SpreadsheetProblem, string> = {
 };
 
 const id = '00000000-0000-4000-8000-000000000000';
-const EXAMPLE: Catalog = {
-  promotions: [],
+const EXAMPLE: Pick<Catalog, 'categories'> = {
   categories: [
     {
       ...{ id, name: 'Soepen' },
@@ -60,7 +59,7 @@ const EXAMPLE: Catalog = {
   ],
 };
 
-function download(name: string, catalog: Catalog) {
+function download(name: string, catalog: Pick<Catalog, 'categories'>) {
   const url = URL.createObjectURL(new Blob([catalogCsv(catalog)], { type: 'text/csv' }));
   const link = document.createElement('a');
   Object.assign(link, { href: url, download: name });
@@ -165,7 +164,8 @@ export default function ImportPage() {
       {result && (
         <p role="status">
           Klaar: {result.created} toegevoegd, {result.updated} aangepast, {result.unchanged}{' '}
-          ongewijzigd. <Link href={`/klanten/${tenant.id}/producten`}>Bekijk je producten</Link>
+          ongewijzigd. <Link href={`/klanten/${tenant.id}/producten`}>Bekijk je producten</Link> en
+          publiceer ze om ze op je schermen te zetten.
         </p>
       )}
       {plan && <Plan plan={plan} busy={busy} onSave={() => void save(plan)} />}

@@ -122,8 +122,8 @@ Tie-break by explicit priority, then the newest, then the id. Schedules store UT
 - POST `/api/v1/media/move`, CRUD `/api/v1/media-folders`
 - GET `/api/v1/photos`, POST `/api/v1/photos/import`
 - GET/PUT `/api/v1/brand`
-- CRUD `/api/v1/apps`
-- GET `/api/v1/catalog`, CRUD `/api/v1/catalog/categories`, `/products` and `/promotions`, PUT `/api/v1/catalog/products/:id/sold-out`, POST `/api/v1/catalog/import`
+- CRUD `/api/v1/apps`, with POST `/api/v1/apps/:id/publish`
+- GET `/api/v1/catalog`, CRUD `/api/v1/catalog/categories`, `/products` and `/promotions`, PUT `/api/v1/catalog/products/:id/sold-out`, POST `/api/v1/catalog/import` and `/api/v1/catalog/publish`
 - CRUD `/api/v1/playlists`, with POST `/api/v1/playlists/:id/publish`
 - CRUD `/api/v1/layouts`, with POST `/api/v1/layouts/:id/publish` and `/copy`
 - CRUD `/api/v1/schedules`

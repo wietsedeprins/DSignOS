@@ -45,7 +45,7 @@ import { PromotionsService } from './promotions.service.js';
 const createdSchema = z.object({ id: idSchema });
 type Created = z.infer<typeof createdSchema>;
 
-/** What a customer sells, for menus and price lists. Every change is on the screens at once. */
+/** What a customer sells, for menus and price lists. */
 @ApiTags('catalog')
 @Controller('catalog')
 export class CatalogController {
@@ -59,6 +59,17 @@ export class CatalogController {
   @ApiOkResponse({ schema: toOpenApiSchema(catalogSchema) })
   get(@CurrentTenant() { tenantId }: TenantContext): Promise<Catalog> {
     return this.catalog.get(tenantId);
+  }
+
+  @Post('publish')
+  @RequirePermission('content:manage')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse({
+    description:
+      'Screens now show all categories, products and promotions as saved. Safe to repeat.',
+  })
+  async publish(@CurrentTenant() tenant: TenantContext): Promise<void> {
+    await this.catalog.publish(tenant);
   }
 
   @Post('import')
@@ -174,7 +185,7 @@ export class CatalogController {
   @RequirePermission('content:manage')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiZodBody(soldOutSchema)
-  @ApiNoContentResponse()
+  @ApiNoContentResponse({ description: 'Saved, and on its way to the screens without publishing.' })
   async setSoldOut(
     @CurrentTenant() tenant: TenantContext,
     @Param('id', idPipe) id: string,

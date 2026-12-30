@@ -93,7 +93,7 @@ test('a design in the house style, partly locked, on a screen', async ({ page, b
     await lock.selectOption('Alleen de inhoud');
     await page.getByLabel('Kies een onderdeel').selectOption('Rand');
     await lock.selectOption('Niets');
-    await page.getByRole('button', { name: 'Concept opslaan' }).click();
+    await page.getByRole('button', { name: 'Opslaan', exact: true }).click();
     await expect(page.getByText('Je wijzigingen zijn nog niet opgeslagen.')).toBeHidden();
     await page.getByLabel('Naam van de kopie').fill(`Sjabloon ${id}`);
     await page.getByLabel(/Bewaren als sjabloon/).check();
