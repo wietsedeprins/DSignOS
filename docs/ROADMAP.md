@@ -9,7 +9,7 @@
 - Dashboard and audit log.
 
 ## V1 commercial
-- Self-service tenant onboarding. *A guided start from the invitation to the first working screen since 0.17. Customers cannot sign up by themselves yet.*
+- Self-service tenant onboarding. *A guided start from the invitation to the first working screen since 0.18. Customers cannot sign up by themselves yet.*
 - Plans/subscriptions, invoice integration.
 - Advertiser portal and campaign reporting.
 - Bulk deployment, player updates, support mode.

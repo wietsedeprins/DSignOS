@@ -1,6 +1,6 @@
 # Release notes
 
-## 0.17: begeleide start voor nieuwe klanten
+## 0.18: begeleide start voor nieuwe klanten
 
 ### Nieuw
 
@@ -9,7 +9,7 @@
 - Hulp bij het aansluiten van de player, en bij een scherm dat zwart blijft of geen code toont.
 - De mail voor een nieuwe klant leidt na het inloggen meteen naar de eigen organisatie.
 
-### Bijwerken van 0.16
+### Bijwerken van 0.17
 
 Werk bij zoals altijd. Er is geen migratie en er zijn geen nieuwe instellingen. De players hoeven niet mee.
 
