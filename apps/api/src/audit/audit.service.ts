@@ -113,6 +113,7 @@ export type AuditAction =
   | 'billing_profile.saved'
   | 'subscription.set'
   | 'subscription.ended'
+  | 'extra_features.set'
   | 'rental.created'
   | 'rental.ended'
   | 'invoice.renewed'

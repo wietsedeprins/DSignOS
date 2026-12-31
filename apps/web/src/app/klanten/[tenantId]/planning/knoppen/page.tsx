@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { ConfirmButton } from '../../../../../components/confirm-button';
 import { loadChoices } from '../../../../../components/content-select';
+import { NotInPlan } from '../../../../../components/not-in-plan';
 import { Loaded, useResource } from '../../../../../components/resource';
 import { useTenant } from '../../../../../components/tenant';
 import { TriggerForm, type TriggerOptions } from '../../../../../components/trigger-form';
@@ -22,7 +23,7 @@ const playerPages = pageSchema(playerSchema);
 const groupPages = pageSchema(screenGroupSchema);
 
 export default function TriggersPage() {
-  const { tenant, can } = useTenant();
+  const { tenant, can, has } = useTenant();
   const [added, setAdded] = useState(0);
   const resource = useResource(
     useCallback(async () => {
@@ -45,6 +46,7 @@ export default function TriggersPage() {
         Laat een scherm iets tonen als iemand op een knop drukt of een sensor iets merkt. Daarna
         volgt het scherm vanzelf weer de planning. Een noodmelding gaat altijd voor.
       </p>
+      <NotInPlan feature="interactive" />
       <Loaded resource={resource}>
         {({ triggers, options }) => (
           <>
@@ -60,7 +62,7 @@ export default function TriggersPage() {
                 ))}
               </ul>
             )}
-            {can('schedules:manage') && (
+            {can('schedules:manage') && has('interactive') && (
               <section className="narrow" aria-label="Knop of sensor toevoegen">
                 <h2>Knop of sensor toevoegen</h2>
                 <TriggerForm
@@ -108,7 +110,7 @@ const doublesOf = (
 };
 
 function Card({ trigger, triggers, options, onChange }: CardProps) {
-  const { tenant, can } = useTenant();
+  const { tenant, can, has } = useTenant();
   const { id, name, input, content, targets, enabled } = trigger;
   const path = `/triggers/${id}`;
   const doubles = enabled ? doublesOf(trigger, { triggers, options }) : [];
@@ -140,16 +142,18 @@ function Card({ trigger, triggers, options, onChange }: CardProps) {
               onChange();
             }}
           />
-          <details>
-            <summary>Wijzigen</summary>
-            <TriggerForm
-              {...{ trigger, options }}
-              onSave={async (body) => {
-                await callApi(path, 'PUT', body, tenant.id);
-                onChange();
-              }}
-            />
-          </details>
+          {has('interactive') && (
+            <details>
+              <summary>Wijzigen</summary>
+              <TriggerForm
+                {...{ trigger, options }}
+                onSave={async (body) => {
+                  await callApi(path, 'PUT', body, tenant.id);
+                  onChange();
+                }}
+              />
+            </details>
+          )}
         </>
       )}
     </li>

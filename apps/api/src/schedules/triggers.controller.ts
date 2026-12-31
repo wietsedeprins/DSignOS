@@ -24,7 +24,12 @@ import {
   ApiOkResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { CurrentTenant, RequirePermission, type TenantContext } from '../identity/access.js';
+import {
+  CurrentTenant,
+  RequirePermission,
+  type TenantContext,
+  RequireFeature,
+} from '../identity/access.js';
 import { ApiZodBody, idPipe, ZodPipe } from '../validation.js';
 import { TriggersService } from './triggers.service.js';
 
@@ -45,6 +50,7 @@ export class TriggersController {
   }
 
   @Post()
+  @RequireFeature('interactive')
   @RequirePermission('schedules:manage')
   @ApiZodBody(saveTriggerSchema)
   @ApiCreatedResponse({ schema: toOpenApiSchema(triggerSchema) })
@@ -57,6 +63,7 @@ export class TriggersController {
   }
 
   @Put(':id')
+  @RequireFeature('interactive')
   @RequirePermission('schedules:manage')
   @ApiZodBody(saveTriggerSchema)
   @ApiOkResponse({ schema: toOpenApiSchema(triggerSchema) })

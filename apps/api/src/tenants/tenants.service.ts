@@ -1,9 +1,16 @@
-import type { CreateTenant, SetTenantStatus, Tenant, UpdateTenant } from '@dsignos/contracts';
+import type {
+  CreateTenant,
+  CurrentTenant,
+  SetTenantStatus,
+  Tenant,
+  UpdateTenant,
+} from '@dsignos/contracts';
 import type { Prisma, PrismaClient } from '@dsignos/database';
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { type Actor, AuditService } from '../audit/audit.service.js';
 import { DATABASE, isUniqueViolation } from '../database.js';
 import type { TenantContext } from '../identity/access.js';
+import { featuresOf } from '../plan/features.js';
 import { MembersService } from './members.service.js';
 
 @Injectable()
@@ -39,8 +46,9 @@ export class TenantsService {
     }
   }
 
-  async get(tenantId: string): Promise<Tenant> {
-    return toTenant(await this.db.tenant.findUniqueOrThrow({ where: { id: tenantId } }));
+  async get(tenantId: string): Promise<CurrentTenant> {
+    const tenant = await this.db.tenant.findUniqueOrThrow({ where: { id: tenantId } });
+    return { ...toTenant(tenant), features: await featuresOf(this.db, tenantId) };
   }
 
   /** Lets a customer in, or keeps it out. Nothing is deleted. */

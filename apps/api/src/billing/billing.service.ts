@@ -20,6 +20,8 @@ import type {
   BillingProfileInput,
   CreateRental,
   CustomerBilling,
+  ExtraFeatures,
+  Feature,
   Plan,
   PlanInput,
   Rental,
@@ -114,6 +116,7 @@ export class BillingService {
     return {
       tenant: toTenant(tenant),
       remindersPaused: tenant.billingProfile?.remindersPaused ?? false,
+      extraFeatures: tenant.extraFeatures as Feature[],
       ...(await this.overview(tenantId)),
     };
   }
@@ -133,6 +136,23 @@ export class BillingService {
         resourceId: tenantId,
       });
       return toBillingProfile(row);
+    });
+  }
+
+  async setExtraFeatures(actor: TenantActor, { features }: ExtraFeatures): Promise<void> {
+    const { tenantId } = actor;
+    await this.db.$transaction(async (tx) => {
+      const { count } = await tx.tenant.updateMany({
+        where: { id: tenantId },
+        data: { extraFeatures: features },
+      });
+      if (count === 0) throw noTenant();
+      await this.audit.record(tx, actor, {
+        action: 'extra_features.set',
+        resourceType: 'tenant',
+        resourceId: tenantId,
+        metadata: { features },
+      });
     });
   }
 
@@ -287,8 +307,9 @@ export class BillingService {
 const noTenant = () => new NotFoundException('This organisation does not exist.');
 
 function toPlan(row: Prisma.PlanGetPayload<object>): Plan {
-  const { id, name, screenPriceCents, storageGb, active } = row;
-  return { id, name, screenPriceCents, storageGb, active };
+  const { id, name, screenPriceCents, storageGb, aiRequests, active } = row;
+  const features = row.features as Feature[];
+  return { id, name, screenPriceCents, storageGb, features, aiRequests, active };
 }
 
 function toSubscription(

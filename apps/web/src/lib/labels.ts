@@ -46,6 +46,7 @@ import type {
   MomentAction,
   TvOff,
   TvState,
+  Feature,
 } from '@dsignos/contracts';
 import { extensionOf } from '@dsignos/contracts';
 import { weekdayOf } from '@dsignos/scheduling';
@@ -57,6 +58,17 @@ export const ROLE_LABELS: Record<TenantRole, string> = {
   editor: 'redacteur',
   viewer: 'kijker',
   advertiser: 'adverteerder',
+};
+
+export const FEATURE_LABELS: Record<Feature, string> = {
+  promotions: 'Acties en happy hour',
+  product_import: 'Producten uit Excel',
+  smart_playlists: 'Voorwaarden en tags bij het afspelen',
+  takeovers: 'Schermen overnemen',
+  live: 'Webpagina’s, livebeeld en radio',
+  ads: 'Reclame met rapport',
+  assistants: 'Koppelen met een AI-assistent',
+  interactive: 'Interactieve schermen: aanraken, knoppen, gelijklopend en videomuur',
 };
 
 export const STATUS_LABELS: Record<Tenant['status'], string> = {

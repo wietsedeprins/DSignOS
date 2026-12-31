@@ -14,7 +14,9 @@ interface Props {
 
 /** What happens when somebody touches this part. */
 export function TouchFields({ zone, disabled, onChange }: Props) {
-  const { tenant } = useTenant();
+  const { tenant, has } = useTenant();
+  // Taking an action away stays possible.
+  const locked = !has('interactive');
   const { action, content } = zone;
   const choices = useResource(useCallback(() => loadChoices(tenant.id), [tenant.id]));
   return (
@@ -42,11 +44,15 @@ export function TouchFields({ zone, disabled, onChange }: Props) {
                 }}
               >
                 <option value="">Niets</option>
-                <option value="show" disabled={!first}>
+                <option value="show" disabled={!first || locked}>
                   Iets anders openen
                 </option>
-                <option value="back">Een stap terug</option>
-                <option value="home">Terug naar het begin</option>
+                <option value="back" disabled={locked}>
+                  Een stap terug
+                </option>
+                <option value="home" disabled={locked}>
+                  Terug naar het begin
+                </option>
               </select>
               <small>Alleen voor een aanraakscherm.</small>
             </label>

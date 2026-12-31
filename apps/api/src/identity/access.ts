@@ -1,4 +1,4 @@
-import type { Permission, PlatformRole, TenantRole } from '@dsignos/contracts';
+import type { Feature, Permission, PlatformRole, TenantRole } from '@dsignos/contracts';
 import { TENANT_HEADER } from '@dsignos/contracts';
 import {
   applyDecorators,
@@ -49,6 +49,11 @@ export const RequireApiKey = () =>
     SetMetadata(ACCESS_POLICY, { kind: 'api-key' } satisfies AccessPolicy),
     ApiBearerAuth('api-key'),
   );
+
+export const NEEDED_FEATURE = 'dsignos:feature';
+
+/** On top of the access: only when the subscription of the customer includes this. */
+export const RequireFeature = (feature: Feature) => SetMetadata(NEEDED_FEATURE, feature);
 
 /** The tenant that AccessGuard has verified. Queries on tenant data must use this tenantId. */
 export interface TenantContext {

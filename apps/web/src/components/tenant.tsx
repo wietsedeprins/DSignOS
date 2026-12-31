@@ -1,6 +1,6 @@
 'use client';
 
-import type { Permission } from '@dsignos/contracts';
+import type { Feature, Permission } from '@dsignos/contracts';
 import { createContext, type ReactNode, useCallback, useContext, useEffect } from 'react';
 import { callApi } from '../lib/api';
 import { openTenant, type TenantAccess } from '../lib/tenant-access';
@@ -13,6 +13,8 @@ import { TenantFrame } from './tenant-frame';
 
 interface TenantValue extends TenantAccess {
   can: (permission: Permission) => boolean;
+  /** Whether the subscription includes this. The API checks it too. */
+  has: (feature: Feature) => boolean;
   reload: () => void;
 }
 
@@ -45,7 +47,12 @@ export function TenantShell({ tenantId, children }: { tenantId: string; children
       {(access) =>
         access ? (
           <TenantContext
-            value={{ ...access, reload, can: (needed) => access.permissions.includes(needed) }}
+            value={{
+              ...access,
+              reload,
+              can: (needed) => access.permissions.includes(needed),
+              has: (needed) => access.tenant.features.includes(needed),
+            }}
           >
             {access.support && <SupportBanner support={access.support} onEnd={reload} />}
             <TenantFrame />

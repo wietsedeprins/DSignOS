@@ -15,7 +15,7 @@ const placementPages = pageSchema(adPlacementSchema);
 const TAKEN = { 409: 'Er is al een reclameplaats met deze naam.' };
 
 export default function PlacementsPage() {
-  const { tenant, can } = useTenant();
+  const { tenant, can, has } = useTenant();
   const [added, setAdded] = useState(0);
   const placements = useResource(
     useCallback(() => fetchAll('/ad-placements', placementPages, tenant.id), [tenant.id]),
@@ -45,7 +45,7 @@ export default function PlacementsPage() {
           )
         }
       </Loaded>
-      {can('ads:manage') && (
+      {can('ads:manage') && has('ads') && (
         <section className="narrow">
           <h2>Reclameplaats toevoegen</h2>
           <ApiForm

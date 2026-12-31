@@ -451,6 +451,7 @@ interface FieldsProps {
 function ZoneFields(props: FieldsProps) {
   const { zone, brand, index, count, lock, mayLock } = props;
   const { onChange, onReorder, onCopy, onRemove } = props;
+  const { has } = useTenant();
   const { content } = zone;
   const isFixed = lock !== 'none';
   return (
@@ -501,7 +502,9 @@ function ZoneFields(props: FieldsProps) {
           </label>
         ))}
       </div>
-      <TouchFields zone={zone} disabled={isFixed} onChange={(action) => onChange({ action })} />
+      {(has('interactive') || zone.action) && (
+        <TouchFields zone={zone} disabled={isFixed} onChange={(action) => onChange({ action })} />
+      )}
       {mayLock && (
         <label>
           Wat mogen redacteurs hieraan wijzigen

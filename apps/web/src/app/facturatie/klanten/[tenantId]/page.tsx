@@ -17,6 +17,7 @@ import { ApiForm, field } from '../../../../components/api-form';
 import { BillingNav } from '../../../../components/billing-nav';
 import { BillingProfileForm } from '../../../../components/billing-profile-form';
 import { ConfirmButton } from '../../../../components/confirm-button';
+import { FeatureChecks, featuresFrom } from '../../../../components/feature-checks';
 import { MonthSelect } from '../../../../components/month-select';
 import { centsFrom, PriceInput } from '../../../../components/price-input';
 import { Loaded, useResource } from '../../../../components/resource';
@@ -79,6 +80,7 @@ export default function AgreementPage() {
                 komt niet meer op die factuur.
               </p>
               <SubscriptionPart {...part} />
+              <ExtraFeatures {...part} />
               <Rentals {...part} />
               <Payment {...part} />
               <h2>Factuurgegevens</h2>
@@ -159,6 +161,37 @@ function SubscriptionPart({ customer, plans, status, base, reload }: PartProps) 
           }}
         />
       )}
+    </section>
+  );
+}
+
+/** Without a subscription a customer has everything, so there is nothing to add. */
+function ExtraFeatures({ customer: { subscription, extraFeatures }, base, reload }: PartProps) {
+  const [saved, setSaved] = useState(false);
+  if (!subscription) return <p>Zonder abonnement kan deze klant alle functies gebruiken.</p>;
+  const included = subscription.plan.features;
+  return (
+    <section>
+      <h2>Extra functies</h2>
+      <p>
+        Dit krijgt de klant bovenop zijn abonnement, meteen na het opslaan. Reken je er iets voor
+        aan, voeg dat dan hieronder toe als verhuur.
+      </p>
+      <ApiForm
+        submitLabel="Extra functies opslaan"
+        onSubmit={async (data) => {
+          setSaved(false);
+          // What is in the plan has no box, and stays as it was for when the plan changes.
+          const hidden = extraFeatures.filter((feature) => included.includes(feature));
+          const features = [...hidden, ...featuresFrom(data)];
+          await callApi(`${base}/extra-features`, 'PUT', { features });
+          setSaved(true);
+          reload();
+        }}
+      >
+        <FeatureChecks legend="Niet in het abonnement" chosen={extraFeatures} included={included} />
+        {saved && <p role="status">Opgeslagen.</p>}
+      </ApiForm>
     </section>
   );
 }

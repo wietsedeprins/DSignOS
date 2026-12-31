@@ -35,6 +35,7 @@ import { contentColumns, requirePublished } from '../content/usage.js';
 import { DATABASE } from '../database.js';
 import type { TenantContext } from '../identity/access.js';
 import { DAY } from '../identity/tokens.js';
+import { requireFeatures } from '../plan/features.js';
 import { toPage, ZodPipe } from '../validation.js';
 import {
   recurrenceColumns,
@@ -106,6 +107,7 @@ export class SchedulesService {
     const { tenantId } = context;
     requireLevel(context, input.level);
     const id = await this.db.$transaction(async (tx) => {
+      if (input.level === 'takeover') await requireFeatures(tx, tenantId, ['takeovers']);
       const data = await prepare(tx, tenantId, input);
       const { id } = await tx.schedule.create({
         data: { ...data, tenantId },
@@ -137,6 +139,9 @@ export class SchedulesService {
       requireLevel(context, row.level as ScheduleLevel);
       const input = complete.transform({ ...toInput(row), ...changes });
       requireLevel(context, input.level);
+      // Whoever has it already can still end it.
+      const goesOn = input.level === 'takeover' && input.enabled;
+      if (goesOn) await requireFeatures(tx, tenantId, ['takeovers']);
       const data = await prepare(tx, tenantId, input);
       await tx.schedule.update({ where: { tenantId_id: { tenantId, id } }, data });
       if (changes.targets) {
