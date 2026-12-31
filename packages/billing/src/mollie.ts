@@ -3,12 +3,17 @@ import { z } from 'zod';
 import {
   type InvoiceProvider,
   type InvoiceRequest,
+  type MandateRequest,
   type ProviderInvoice,
+  type ProviderMandate,
+  type ProviderMandateIds,
   ProviderRefusal,
 } from './provider.js';
 
 const TIMEOUT_MS = 20_000;
 const PAGE = 250;
+/** The smallest amount that Bancontact takes. */
+const FIRST_PAYMENT = '0.02';
 
 const amountSchema = z.object({
   currency: z.literal('EUR'),
@@ -30,6 +35,7 @@ const salesInvoiceSchema = z.object({
   issuedAt: z.string().nullish(),
   paidAt: z.string().nullish(),
   dueAt: z.string().nullish(),
+  mandateId: z.string().nullish(),
   _links: z.object({ invoicePayment: linkSchema, pdfLink: linkSchema }).partial().nullish(),
 });
 type SalesInvoice = z.infer<typeof salesInvoiceSchema>;
@@ -40,6 +46,28 @@ const listSchema = z.object({
   _links: z.object({ next: linkSchema }).partial(),
 });
 const emptyListSchema = z.object({ count: z.literal(0) });
+
+const idSchema = z.object({ id: z.string() });
+const paymentSchema = z.object({
+  id: z.string(),
+  status: z.string(),
+  mandateId: z.string().nullish(),
+  _links: z.object({ checkout: linkSchema }).partial().nullish(),
+});
+const mandateSchema = z.object({
+  id: z.string(),
+  status: z.string(),
+  method: z.string(),
+  details: z
+    .object({ consumerAccount: z.string().nullish(), cardNumber: z.string().nullish() })
+    .nullish(),
+});
+
+/** The methods with which Mollie collects an invoice. */
+const COLLECTS = ['directdebit', 'creditcard'];
+const ENDED: ProviderMandate = {
+  ...{ status: 'ended', mandateId: null, method: null, accountHint: null, checkoutUrl: null },
+};
 
 const errorSchema = z.object({ detail: z.string(), field: z.string().optional() });
 
@@ -78,9 +106,11 @@ export class MollieProvider implements InvoiceProvider {
   }
 
   async create(request: InvoiceRequest): Promise<ProviderInvoice> {
-    const { recipient } = request;
+    const { recipient, mandate } = request;
     const body = {
-      status: 'issued',
+      // With a mandate, "paid" means: issue it, and collect the money right away. It is only paid once
+      // that has succeeded. If not, the customer can still pay by hand.
+      ...(mandate ? { status: 'paid', ...mandate } : { status: 'issued' }),
       vatMode: 'exclusive',
       paymentTerm: '14 days',
       metadata: { invoiceId: request.invoiceId },
@@ -141,6 +171,76 @@ export class MollieProvider implements InvoiceProvider {
     }
   }
 
+  async startMandate(request: MandateRequest) {
+    const { tenantId, name, email, returnUrl } = request;
+    const post = (path: string, body: object) =>
+      this.call(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    const customerId =
+      request.customerId ??
+      idSchema.parse(
+        await post('/v2/customers', { name, email, locale: 'nl_BE', metadata: { tenantId } }),
+      ).id;
+    const payment = paymentSchema.parse(
+      await post('/v2/payments', {
+        amount: { currency: 'EUR', value: FIRST_PAYMENT },
+        description: 'DSignOS: automatisch betalen',
+        sequenceType: 'first',
+        customerId,
+        redirectUrl: returnUrl,
+        locale: 'nl_BE',
+      }),
+    );
+    const checkoutUrl = payment._links?.checkout?.href;
+    if (!checkoutUrl) throw new Error('Mollie gave no address for the first payment');
+    return { customerId, paymentId: payment.id, checkoutUrl };
+  }
+
+  async getMandate(ids: {
+    customerId: string;
+    paymentId: string;
+    mandateId: string | null;
+  }): Promise<ProviderMandate> {
+    let { mandateId } = ids;
+    if (!mandateId) {
+      const payment = paymentSchema.parse(
+        await this.call(`/v2/payments/${encodeURIComponent(ids.paymentId)}`),
+      );
+      if (['failed', 'canceled', 'expired'].includes(payment.status)) return ENDED;
+      mandateId = payment.status === 'paid' ? (payment.mandateId ?? null) : null;
+      if (!mandateId) {
+        return { ...ENDED, status: 'pending', checkoutUrl: payment._links?.checkout?.href ?? null };
+      }
+    }
+    try {
+      const answer = await this.call(mandatePath({ customerId: ids.customerId, mandateId }));
+      const { id, status, method, details } = mandateSchema.parse(answer);
+      if (status === 'invalid' || !COLLECTS.includes(method))
+        return { ...ENDED, mandateId, method };
+      return {
+        status: status === 'valid' ? 'active' : 'pending',
+        mandateId: id,
+        method,
+        accountHint: (details?.consumerAccount ?? details?.cardNumber)?.slice(-4) ?? null,
+        checkoutUrl: null,
+      };
+    } catch (error) {
+      if (error instanceof ProviderRefusal && error.gone) return { ...ENDED, mandateId };
+      throw error;
+    }
+  }
+
+  async revokeMandate(ids: ProviderMandateIds): Promise<void> {
+    try {
+      await this.call(mandatePath(ids), { method: 'DELETE' });
+    } catch (error) {
+      if (!(error instanceof ProviderRefusal && error.gone)) throw error;
+    }
+  }
+
   private async call(path: string, init: RequestInit = {}): Promise<unknown> {
     const response = await fetch(new URL(path, this.baseUrl), {
       ...init,
@@ -148,18 +248,23 @@ export class MollieProvider implements InvoiceProvider {
       redirect: 'error',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
+    if (response.status === 204) return null;
     if (response.ok) return response.json();
     const problem = errorSchema.safeParse(await response.json().catch(() => null));
     const where = problem.data?.field ? ` (${problem.data.field})` : '';
     const text = `Mollie ${response.status}: ${problem.data?.detail ?? 'no explanation'}${where}`;
     const refused = response.status < 500 && response.status !== 408;
-    throw refused ? new ProviderRefusal(text) : new Error(text);
+    const gone = response.status === 404 || response.status === 410;
+    throw refused ? new ProviderRefusal(text, gone) : new Error(text);
   }
 
   private get bearer(): string {
     return `Bearer ${this.apiKey}`;
   }
 }
+
+const mandatePath = ({ customerId, mandateId }: ProviderMandateIds): string =>
+  `/v2/customers/${encodeURIComponent(customerId)}/mandates/${encodeURIComponent(mandateId)}`;
 
 function toInvoice(answer: SalesInvoice): ProviderInvoice {
   const status = STATUSES[answer.status];
@@ -168,7 +273,8 @@ function toInvoice(answer: SalesInvoice): ProviderInvoice {
   const date = (value: string | null | undefined) => (value ? new Date(value) : null);
   return {
     providerId: answer.id,
-    status,
+    // Nobody has to pay an invoice by hand while its collection is about to start.
+    status: answer.status === 'issuing' && answer.mandateId ? 'pending' : status,
     number: answer.invoiceNumber ?? null,
     totals:
       subtotalAmount && totalVatAmount && totalAmount

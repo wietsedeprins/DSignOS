@@ -11,16 +11,17 @@ import {
   toDate,
   toMonth,
 } from '@dsignos/billing';
-import type {
-  BillingStatus,
-  Invoice,
-  InvoiceLine,
-  InvoiceLinks,
-  InvoiceStatus,
-  Page,
-  PageQuery,
-  PeppolStatus,
-  PlatformInvoice,
+import {
+  type BillingStatus,
+  type Invoice,
+  type InvoiceLine,
+  type InvoiceLinks,
+  type InvoiceStatus,
+  type Page,
+  type PageQuery,
+  type PeppolStatus,
+  type PlatformInvoice,
+  UNPAID_STATUSES,
 } from '@dsignos/contracts';
 import type { Prisma, PrismaClient } from '@dsignos/database';
 import {
@@ -34,7 +35,10 @@ import {
 import { AuditService } from '../audit/audit.service.js';
 import { DATABASE } from '../database.js';
 
-const WITH_LINES = { lines: { orderBy: { position: 'asc' } } } satisfies Prisma.InvoiceInclude;
+const WITH_LINES = {
+  lines: { orderBy: { position: 'asc' } },
+  reminders: { orderBy: { stage: 'asc' }, where: { sentAt: { not: null } } },
+} satisfies Prisma.InvoiceInclude;
 const FOR_STAFF = {
   ...WITH_LINES,
   tenant: { select: { id: true, name: true, billingProfile: { select: { tenantId: true } } } },
@@ -105,6 +109,17 @@ export class InvoicesService {
     return rows.map(toPlatformInvoice);
   }
 
+  /** Of every month, and the oldest first. */
+  async unpaid(): Promise<PlatformInvoice[]> {
+    const rows = await this.db.invoice.findMany({
+      where: { status: { in: [...UNPAID_STATUSES] } },
+      include: FOR_STAFF,
+      orderBy: [{ dueAt: 'asc' }, { id: 'asc' }],
+      take: 500,
+    });
+    return rows.map(toPlatformInvoice);
+  }
+
   /** Every customer with a contract that has no invoice yet gets a draft. */
   async prepare(month: string): Promise<PlatformInvoice[]> {
     if (month > monthAt(new Date())) {
@@ -132,7 +147,8 @@ export class InvoicesService {
   async send(userId: string, id: string): Promise<PlatformInvoice> {
     const { tenantId } = await this.find(id);
     if (!this.provider) throw new ConflictException('No payment provider is set up.');
-    const result = await sendInvoice(this.db, this.provider, { tenantId, id });
+    const { provider } = this;
+    const result = await this.ask(() => sendInvoice(this.db, provider, { tenantId, id }));
     if (result in PROBLEMS) throw new ConflictException(PROBLEMS[result as SendProblem]);
     await this.audit.record(
       this.db,
@@ -225,6 +241,9 @@ function toInvoice(row: InvoiceRow): Invoice {
     issuedAt: row.issuedAt?.toISOString() ?? null,
     dueAt: row.dueAt?.toISOString() ?? null,
     paidAt: row.paidAt?.toISOString() ?? null,
+    automatic: row.automatic,
+    paymentFailedAt: row.paymentFailedAt?.toISOString() ?? null,
+    remindedAt: row.reminders.flatMap(({ sentAt }) => sentAt?.toISOString() ?? []),
   };
 }
 

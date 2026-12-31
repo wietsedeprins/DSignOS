@@ -1,6 +1,6 @@
 import { DEFAULT_STORAGE_GB, GB, type InvoiceLine, VAT_RATE } from '@dsignos/contracts';
 import type { Database, PrismaClient } from '@dsignos/database';
-import { during, monthName, toDate } from './months.js';
+import { during, monthAt, monthName, toDate } from './months.js';
 import { totalsOf } from './totals.js';
 
 /** Screens that belong to a device now, whether or not that is switched on. */
@@ -47,24 +47,46 @@ export async function prepareDraft(
 ): Promise<boolean> {
   return db.$transaction(async (tx) => {
     if (!(await lockTenant(tx, tenantId))) return false;
-    const known = await tx.invoice.findFirst({
-      where: { tenantId, month: toDate(month), status: { notIn: ['cancelled', 'failed'] } },
-      select: { id: true, status: true },
-    });
-    if (known && (known.status !== 'draft' || !options.renew)) return false;
-
-    const lines = await linesFor(tx, tenantId, month);
-    if (known) await tx.invoice.delete({ where: { tenantId_id: { tenantId, id: known.id } } });
-    if (!lines) return known !== null;
-    await tx.invoice.create({
-      data: {
-        ...(known && { id: known.id }),
-        ...{ tenantId, month: toDate(month), ...totalsOf(lines) },
-        lines: { create: lines.map((line, position) => ({ position, ...line })) },
-      },
-    });
-    return true;
+    return writeDraft(tx, tenantId, month, options);
   });
+}
+
+/**
+ * After a change to a contract: the draft of this month must not go out with the old agreement. The
+ * caller has locked the tenant.
+ */
+export async function refreshDraft(tx: Database, tenantId: string, now: Date): Promise<void> {
+  const month = monthAt(now);
+  const draft = await tx.invoice.findFirst({
+    where: { tenantId, month: toDate(month), status: 'draft' },
+    select: { id: true },
+  });
+  if (draft) await writeDraft(tx, tenantId, month, { renew: true });
+}
+
+async function writeDraft(
+  tx: Database,
+  tenantId: string,
+  month: string,
+  options: { renew: boolean },
+): Promise<boolean> {
+  const known = await tx.invoice.findFirst({
+    where: { tenantId, month: toDate(month), status: { notIn: ['cancelled', 'failed'] } },
+    select: { id: true, status: true },
+  });
+  if (known && (known.status !== 'draft' || !options.renew)) return false;
+
+  const lines = await linesFor(tx, tenantId, month);
+  if (known) await tx.invoice.delete({ where: { tenantId_id: { tenantId, id: known.id } } });
+  if (!lines) return known !== null;
+  await tx.invoice.create({
+    data: {
+      ...(known && { id: known.id }),
+      ...{ tenantId, month: toDate(month), ...totalsOf(lines) },
+      lines: { create: lines.map((line, position) => ({ position, ...line })) },
+    },
+  });
+  return true;
 }
 
 /** The draft of every customer with a contract in this month. One problem does not stop the rest. */

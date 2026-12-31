@@ -2,15 +2,18 @@ import { randomUUID } from 'node:crypto';
 import {
   type InvoiceProvider,
   type InvoiceRequest,
+  type MandateRequest,
   monthAt,
   monthBefore,
   type ProviderInvoice,
+  type ProviderMandate,
   ProviderRefusal,
   syncInvoices,
   toDate,
 } from '@dsignos/billing';
 import type {
   BillingOverview,
+  BillingSettings,
   CustomerBilling,
   Invoice,
   Page,
@@ -19,7 +22,8 @@ import type {
   Rental,
   MediaUpload,
 } from '@dsignos/contracts';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { Mailer } from '@dsignos/server-kit';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { newPlayer, pairDevice } from './support/device.js';
 import { type Account, bodyOf, type Client, Harness } from './support/harness.js';
 
@@ -61,6 +65,32 @@ class FakeProvider implements InvoiceProvider {
 
   find(invoiceId: string): Promise<ProviderInvoice | null> {
     return Promise.resolve(this.made.get(`invoice_${invoiceId}`) ?? null);
+  }
+
+  asked: MandateRequest[] = [];
+  revoked: string[] = [];
+  /** By payment. */
+  mandates = new Map<string, ProviderMandate>();
+
+  startMandate(request: MandateRequest) {
+    this.asked.push(request);
+    const paymentId = `tr_${randomUUID()}`;
+    const checkoutUrl = `https://pay.example.test/${paymentId}`;
+    this.mandates.set(paymentId, {
+      ...{ status: 'pending', mandateId: null, method: null, accountHint: null, checkoutUrl },
+    });
+    const customerId = request.customerId ?? `cst_${request.tenantId}`;
+    return Promise.resolve({ customerId, paymentId, checkoutUrl });
+  }
+
+  getMandate({ paymentId }: { paymentId: string }): Promise<ProviderMandate> {
+    const mandate = this.mandates.get(paymentId);
+    return mandate ? Promise.resolve(mandate) : Promise.reject(new Error('Mollie 503'));
+  }
+
+  revokeMandate({ mandateId }: { mandateId: string }): Promise<void> {
+    this.revoked.push(mandateId);
+    return Promise.resolve();
   }
 }
 
@@ -314,6 +344,20 @@ describe('a draft', () => {
     expect(await draftOf(tenantId)).toMatchObject({ id: draft.id, subtotalCents: 4400 });
   });
 
+  it('follows a change of the contract', async () => {
+    const { tenantId } = await customer();
+    const draft = await draftOf(tenantId);
+    const key = randomUUID();
+    await rent(tenantId, { quantity: 1, unitPriceCents: 500 }, key).expect(201);
+    expect(await draftOf(tenantId)).toMatchObject({ id: draft.id, subtotalCents: 3700 });
+    await admin
+      .put(`/platform/tenants/${tenantId}/rentals/${key}/end`, { lastMonth: month })
+      .expect(200);
+    expect(await draftOf(tenantId)).toMatchObject({ subtotalCents: 3700 });
+    await subscribe(tenantId, (await newPlan()).id, { screenPriceCents: 1000 }).expect(200);
+    expect(await draftOf(tenantId)).toMatchObject({ subtotalCents: 3500 });
+  });
+
   it('is made once when several requests arrive together', async () => {
     const { tenantId } = await customer();
     await Promise.all([1, 2, 3].map(() => invoicesOf(tenantId)));
@@ -520,5 +564,187 @@ describe('storage', () => {
     await owner.post('/media', video).expect(201);
     const { storage } = await bodyOf<BillingOverview>(owner.get('/billing').expect(200));
     expect(storage).toEqual({ usedBytes: 600 * 1024 ** 2, limitBytes: 1024 ** 3 });
+  });
+});
+
+describe('automatic collection', () => {
+  const agree = { accept: true, termsVersion: 1 };
+  const collection = async (client: Client) =>
+    (await bodyOf<BillingOverview>(client.get('/billing').expect(200))).collection;
+
+  /** The customer has made the first payment. */
+  async function collecting() {
+    const made = await customer();
+    await made.owner.post('/billing/mandate', agree).expect(200);
+    const row = await harness.db.paymentMandate.findFirstOrThrow({
+      where: { tenantId: made.tenantId, status: 'pending' },
+    });
+    const atProvider = provider.mandates.get(row.paymentId);
+    Object.assign(atProvider ?? {}, {
+      ...{ status: 'active', mandateId: `mdt_${made.tenantId}`, method: 'directdebit' },
+      ...{ accountHint: '7034', checkoutUrl: null },
+    });
+    await made.owner.post('/billing/mandate/check').expect(204);
+    return { ...made, atProvider };
+  }
+
+  it('needs permission of the customer, and billing details', async () => {
+    const tenantId = await harness.createTenant();
+    const owner = await harness.member(tenantId, 'owner');
+    expect(await collection(owner)).toEqual({ available: true, mandate: null });
+    await owner.post('/billing/mandate', agree).expect(409);
+    await owner.put('/billing/profile', profile).expect(200);
+    for (const body of [{}, { ...agree, accept: false }, { ...agree, termsVersion: 0 }]) {
+      await owner.post('/billing/mandate', body).expect(400);
+    }
+    const editor = await harness.member(tenantId, 'editor');
+    await editor.post('/billing/mandate', agree).expect(403);
+    await editor.delete('/billing/mandate').expect(403);
+    await owner.delete('/billing/mandate').expect(404);
+  });
+
+  it('cannot be set up by staff in the name of a customer', async () => {
+    const { tenantId } = await customer();
+    await admin
+      .post('/platform/support-sessions', { tenantId, reason: 'Vraag over de factuur' })
+      .expect(201);
+    const inside = admin.inTenant(tenantId);
+    await inside.get('/billing').expect(200);
+    await inside.post('/billing/mandate', agree).expect(403);
+  });
+
+  it('starts with one payment, also when the customer clicks again', async () => {
+    const { tenantId, owner } = await customer();
+    const start = () =>
+      bodyOf<{ checkoutUrl: string }>(owner.post('/billing/mandate', agree).expect(200));
+    const first = await start();
+    expect(await start()).toEqual(first);
+    const asked = provider.asked.filter((one) => one.tenantId === tenantId);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]?.returnUrl).toBe(`${harness.origin}/klanten/${tenantId}/facturatie`);
+    expect(await collection(owner)).toMatchObject({ mandate: { status: 'pending' } });
+  });
+
+  it('is used for the next invoice', async () => {
+    const { tenantId, owner } = await collecting();
+    expect(await collection(owner)).toMatchObject({
+      mandate: { status: 'active', method: 'directdebit', accountHint: '7034' },
+    });
+    await owner.post('/billing/mandate', agree).expect(409);
+    const { id } = await draftOf(tenantId);
+    expect(await send(id)).toMatchObject({ automatic: true });
+    const request = provider.requests.find(({ invoiceId }) => invoiceId === id);
+    expect(request?.mandate).toEqual({
+      customerId: `cst_${tenantId}`,
+      mandateId: `mdt_${tenantId}`,
+    });
+    expect(request?.text).toContain('automatisch');
+  });
+
+  it('is not used by itself again while a failed one is not paid', async () => {
+    const { tenantId } = await collecting();
+    const { id } = await draftOf(tenantId);
+    await send(id);
+    const atProvider = await provider.get(`invoice_${id}`);
+    Object.assign(atProvider, { status: 'paid', paidAt: new Date() });
+    await admin.post(`/platform/invoices/${id}/sync`).expect(200);
+    Object.assign(atProvider, { status: 'reversed', paidAt: null });
+    const failed = await bodyOf<PlatformInvoice>(
+      admin.post(`/platform/invoices/${id}/sync`).expect(200),
+    );
+    expect(failed.paymentFailedAt).not.toBeNull();
+    const unpaid = await bodyOf<PlatformInvoice[]>(
+      admin.get('/platform/invoices/unpaid').expect(200),
+    );
+    expect(unpaid.map((one) => one.id)).toContain(id);
+
+    // The next month.
+    await harness.db.invoice.updateMany({ where: { id }, data: { month: toDate('2025-01') } });
+    const later = await draftOf(tenantId);
+    expect(await send(later.id)).toMatchObject({ automatic: false });
+  });
+
+  it('stops when the bank ended it, and sends nothing while that is unclear', async () => {
+    const { tenantId, owner, atProvider } = await collecting();
+    const { id } = await draftOf(tenantId);
+    const spy = vi.spyOn(provider, 'getMandate').mockRejectedValueOnce(new Error('Mollie 503'));
+    await admin.post(`/platform/invoices/${id}/send`).expect(502);
+    spy.mockRestore();
+    expect(await draftOf(tenantId)).toMatchObject({ status: 'draft', error: null });
+    Object.assign(atProvider ?? {}, { status: 'ended' });
+    expect(await send(id)).toMatchObject({ status: 'open', automatic: false });
+    expect(await collection(owner)).toMatchObject({ mandate: null });
+  });
+
+  it('can be ended by the customer and by staff, and set up again', async () => {
+    const { tenantId, owner } = await collecting();
+    await owner.delete('/billing/mandate').expect(204);
+    expect(provider.revoked).toContain(`mdt_${tenantId}`);
+    expect(await collection(owner)).toMatchObject({ mandate: null });
+    await owner.post('/billing/mandate', agree).expect(200);
+    expect(provider.asked.at(-1)).toMatchObject({ customerId: `cst_${tenantId}` });
+    await admin.delete(`/platform/tenants/${tenantId}/mandate`).expect(204);
+    const logged = await harness.db.auditLog.findMany({
+      where: { tenantId, resourceType: 'payment_mandate' },
+      orderBy: { createdAt: 'asc' },
+    });
+    expect(logged.map(({ action }) => action)).toEqual([
+      'mandate.started',
+      'mandate.status_changed',
+      'mandate.ended',
+      'mandate.started',
+      'mandate.ended',
+    ]);
+  });
+
+  it('of one customer is not touched by another', async () => {
+    const [mine, theirs] = [await collecting(), await customer()];
+    await theirs.owner.delete('/billing/mandate').expect(404);
+    await theirs.owner.inTenant(mine.tenantId).delete('/billing/mandate').expect(403);
+    expect(await collection(mine.owner)).toMatchObject({ mandate: { status: 'active' } });
+  });
+});
+
+describe('what goes out by itself', () => {
+  it('is nothing until an admin decides otherwise', async () => {
+    const settings = await bodyOf<BillingSettings>(
+      admin.get('/platform/billing/settings').expect(200),
+    );
+    expect(settings).toEqual({
+      ...{ autoSend: false, autoSendDay: 3, reminders: false, reminderDays: [3, 10, 20] },
+      mentionCosts: false,
+    });
+    const save = (changes: object) =>
+      admin.put('/platform/billing/settings', { ...settings, ...changes });
+    await save({ autoSendDay: 0 }).expect(400);
+    await save({ reminderDays: [3, 3, 9] }).expect(400);
+    await save({ reminderDays: [3, 9] }).expect(400);
+    const changed = { ...settings, reminders: true, reminderDays: [5, 15, 30] };
+    await save(changed).expect(200);
+    expect((await admin.get('/platform/billing/settings')).body).toEqual(changed);
+    await save({}).expect(200);
+  });
+
+  it('can be seen as an example first', async () => {
+    const deliver = vi.spyOn(harness.app.get(Mailer), 'deliver').mockResolvedValue(true);
+    await admin.post('/platform/billing/settings/examples').expect(204);
+    expect(deliver.mock.calls.map(([mail]) => [mail.to, mail.subject.split(':')[0]])).toEqual([
+      [admin.account.email, '[Voorbeeld] Herinnering'],
+      [admin.account.email, '[Voorbeeld] Tweede herinnering'],
+      [admin.account.email, '[Voorbeeld] Laatste herinnering'],
+    ]);
+    deliver.mockResolvedValue(false);
+    await admin.post('/platform/billing/settings/examples').expect(502);
+    deliver.mockRestore();
+  });
+
+  it('can be paused for one customer', async () => {
+    const { tenantId } = await customer();
+    const pause = (tenant: string, paused: boolean) =>
+      admin.put(`/platform/tenants/${tenant}/reminders`, { paused });
+    expect((await billing(tenantId)).remindersPaused).toBe(false);
+    await pause(tenantId, true).expect(204);
+    expect((await billing(tenantId)).remindersPaused).toBe(true);
+    await pause(await harness.createTenant(), true).expect(404);
   });
 });
