@@ -360,6 +360,7 @@ describe('commands', () => {
       refresh: () => undefined,
       reboot: () => Promise.resolve(void device.reboots++),
       setVolume: () => undefined,
+      switchTv: () => undefined,
       screenshot: () => Promise.reject(new Error('Not asked')),
     });
     await expect(commands.handle(credential, [reboot])).rejects.toThrow();

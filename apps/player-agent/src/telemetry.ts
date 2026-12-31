@@ -56,7 +56,10 @@ function network(): Telemetry['network'] {
 export async function measure(
   stateDir: string,
   softwareVersion: string,
-  current: Pick<Telemetry, 'state' | 'manifestVersion' | 'playing' | 'volume' | 'problem'>,
+  current: Pick<
+    Telemetry,
+    'state' | 'manifestVersion' | 'playing' | 'volume' | 'problem' | 'tv' | 'waitsForNight'
+  >,
 ): Promise<Telemetry> {
   const { bavail, blocks, bsize } = await statfs(stateDir);
   const model = read('/proc/device-tree/model')?.replaceAll('\0', '').trim().slice(0, 100);

@@ -39,6 +39,7 @@ export default function PlanningPage() {
         <h1>Planning</h1>
         <div className="actions">
           <Link href={`${base}/standaard`}>Standaardinhoud</Link>
+          <Link href={`${base}/momenten`}>Volume en tv-ingang</Link>
           <Link href={`${base}/knoppen`}>Knoppen en sensoren</Link>
           {can('schedules:manage') && (
             <Link className="button secondary" href={`${base}/overnemen`}>

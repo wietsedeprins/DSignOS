@@ -15,7 +15,9 @@ import {
   groupCommandText,
   monthLabel,
   monthPlus,
+  momentText,
   overviewText,
+  playingText,
   periodText,
   playingTime,
   playsText,
@@ -25,6 +27,7 @@ import {
   storageText,
   timezoneOptions,
   toSlug,
+  tvText,
   updateText,
   warningText,
   shortDateTime,
@@ -249,5 +252,35 @@ describe('shortDateTime', () => {
 
   it('gives the day when it was not', () => {
     expect(shortDateTime(new Date(2026, 11, 29, 23, 55).toISOString(), now)).toBe('29/12, 23:55');
+  });
+});
+
+describe('the television', () => {
+  const tv = { wanted: 'on', byHand: false, answer: null } as const;
+
+  it('is described with what it says itself, when that differs', () => {
+    expect(tvText(tv)).toBe('aan');
+    expect(tvText({ ...tv, wanted: 'off', answer: 'off' })).toBe('uit');
+    expect(tvText({ wanted: 'off', byHand: true, answer: 'on' })).toBe(
+      'uit, omdat iemand het vroeg. De tv zegt zelf dat ze aan staat',
+    );
+  });
+
+  it('goes before what would play', () => {
+    const playing = { type: 'playlist', id: 'x', name: 'Menu' } as const;
+    expect(playingText({ playing, tv: null })).toBe('Menu');
+    expect(playingText({ playing, tv: { ...tv, wanted: 'off' } })).toBe('Tv uit');
+    expect(playingText({ playing: null, tv: { ...tv, wanted: 'input' } })).toBe(
+      'Tv toont een ander toestel',
+    );
+  });
+
+  it('has moments', () => {
+    expect(momentText({ type: 'volume', volume: 40 })).toBe('Volume 40%');
+    expect(momentText({ type: 'input', hdmi: 2 })).toBe('Tv op HDMI 2');
+    const manifest = { active: 3, latest: 4 };
+    expect(updateText({ heldVersion: null, manifest, waitsForNight: true })).toBe(
+      'nieuwe inhoud wacht op de nacht',
+    );
   });
 });

@@ -1,5 +1,13 @@
-import type { CreateLocation, Location, Page, PageQuery, UpdateLocation } from '@dsignos/contracts';
-import type { Prisma, PrismaClient } from '@dsignos/database';
+import {
+  type CreateLocation,
+  type Location,
+  nightHoursSchema,
+  openingHoursSchema,
+  type Page,
+  type PageQuery,
+  type UpdateLocation,
+} from '@dsignos/contracts';
+import { Prisma, type PrismaClient } from '@dsignos/database';
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { DATABASE, isForeignKeyViolation } from '../database.js';
@@ -45,10 +53,15 @@ export class LocationsService {
   }
 
   async update(context: TenantContext, id: string, data: UpdateLocation): Promise<Location> {
+    const { openingHours, downloadHours, ...rest } = data;
     return this.db.$transaction(async (tx) => {
       const [row] = await tx.location.updateManyAndReturn({
         where: { tenantId: context.tenantId, id },
-        data,
+        data: {
+          ...rest,
+          ...(openingHours !== undefined && { openingHours: openingHours ?? Prisma.DbNull }),
+          ...(downloadHours !== undefined && { downloadHours: downloadHours ?? Prisma.DbNull }),
+        },
       });
       if (!row) throw notFound();
       await this.audit.record(tx, context, {
@@ -90,6 +103,9 @@ function toLocation(row: Prisma.LocationGetPayload<object>): Location {
     address: row.address as Location['address'],
     timezone: row.timezone,
     locationType: row.locationType as Location['locationType'],
+    openingHours: openingHoursSchema.nullable().parse(row.openingHours),
+    downloadHours: nightHoursSchema.nullable().parse(row.downloadHours),
+    restartAt: row.restartAt,
     createdAt: row.createdAt.toISOString(),
   };
 }

@@ -4,6 +4,7 @@ import { locationSchema } from '@dsignos/contracts';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 import { ConfirmButton } from '../../../../../components/confirm-button';
+import { LocationHoursForm } from '../../../../../components/location-hours-form';
 import { LocationForm } from '../../../../../components/location-form';
 import { Loaded, useResource } from '../../../../../components/resource';
 import { useTenant } from '../../../../../components/tenant';
@@ -39,6 +40,14 @@ function EditLocation({ locationId }: { locationId: string }) {
             onSave={async (body) => {
               await callApi(path, 'PATCH', body, tenant.id);
               toList();
+            }}
+          />
+          <h2>Openingsuren</h2>
+          <LocationHoursForm
+            location={data}
+            onSave={async (body) => {
+              await callApi(path, 'PATCH', body, tenant.id);
+              location.reload();
             }}
           />
           <hr />

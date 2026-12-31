@@ -36,7 +36,7 @@ Dit bestand is niet geheim. Kopieer nooit `root.key`, die ernaast staat.
 ## 3. De kaart klaarmaken
 
 1. Open Raspberry Pi Imager en kies **Raspberry Pi OS Lite (64-bit)**.
-2. Stel een computernaam, een gebruiker en de tijdzone in, en wifi als er geen kabel is.
+2. Stel een computernaam, een gebruiker en de tijdzone in, en de wifi van de plaats waar je installeert als er geen kabel is. Bij de klant kies je later een andere wifi met je telefoon.
 3. Zet SSH aan met een sleutel, niet met een wachtwoord.
 4. Schrijf de kaart, steek ze in de Pi en start hem op.
 
@@ -72,6 +72,25 @@ Op het scherm staat een code. Maak in het dashboard bij **Players** een player, 
 De uitgebreide tests, zoals 72 uur spelen, staan in [PLAYER.md](PLAYER.md#hardware-tests).
 
 Zet SSH daarna uit met `sudo systemctl disable --now ssh`, of laat het alleen toe op je eigen netwerk. Maak een player nooit rechtstreeks bereikbaar vanaf het internet. De player zelf maakt alleen uitgaande verbindingen.
+
+## Wifi kiezen met je telefoon
+
+Heeft een nieuwe player geen kabel en geen bekende wifi, dan staan er na een minuut twee QR-codes op het scherm:
+
+1. Scan de eerste code. Je telefoon verbindt met het netwerk van de player. Zegt je telefoon dat er geen internet is, blijf dan toch verbonden.
+2. Scan de tweede code, kies je wifi en geef het wachtwoord in.
+
+Lukt het niet, dan zegt het scherm dat en kun je opnieuw proberen. Een player die al gekoppeld is, toont de codes na drie minuten zonder netwerk, en alleen in het eerste halfuur na het opstarten. Haal dus even de stroom eraf als je een andere wifi wilt kiezen. Een wifi met een aanmeldpagina of een gebruikersnaam werkt niet.
+
+De installatie zet het land voor wifi op België, als er nog geen gekozen is. Verander dat elders met `sudo raspi-config nonint do_wifi_country NL`.
+
+## Televisie aan en uit
+
+1. Zet HDMI-CEC aan in het menu van de tv. Samsung noemt dat Anynet+, LG Simplink, Sony Bravia Sync en Philips EasyLink.
+2. Geef de openingsuren in bij **Locaties**.
+3. Probeer **Tv uit** en **Tv aan** op de pagina van de player. Luistert de tv niet, kies daar dan een andere manier van uitzetten.
+
+Hangt er ook een decoder aan de tv, probeer dan vooraf bij **Planning** → **Volume en tv-ingang** of de tv overschakelt en terugkomt.
 
 ## Aanraakscherm
 
@@ -115,7 +134,7 @@ journalctl -t dsignos-agent -t dsignos-renderer -n 100
 | --- | --- |
 | `Server: ... certificate` in de log | Voer het installatiescript opnieuw uit met `--ca` en het certificaat uit stap 2. |
 | Geen code op het scherm | Kijk of de Pi het adres van de server bereikt: `curl -I <adres>`. |
-| Zwart scherm | Kijk in de log van `dsignos-renderer`. Steek HDMI in de poort naast de voeding en start opnieuw op. |
+| Zwart scherm | Kijk op de pagina van de player of de tv uit hoort te zijn volgens de openingsuren. Kijk anders in de log van `dsignos-renderer`. Steek HDMI in de poort naast de voeding en start opnieuw op. |
 | Een code in de hoek terwijl de inhoud speelt | De toegang is ingetrokken. Geef de code in bij de player om opnieuw te koppelen. |
 
 Helemaal opnieuw beginnen: `sudo systemctl stop dsignos-agent`, `sudo rm -r /var/lib/dsignos/state /var/lib/dsignos/cache` en `sudo systemctl start dsignos-agent`.

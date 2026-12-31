@@ -87,7 +87,7 @@ The schema is in `packages/player-protocol/src/manifest.ts`, the reasons in ADR-
   "ads": []
 }
 ```
-It travels as text with an Ed25519 signature over exactly that text, and separately a short-lived signed address per file. `ads` holds the bookings for the places (`adSlots`) in the playlists, and is left out when there are none (ADR-044). `apps` holds the apps in the playlists and layouts; what the server fetches for them, such as the weather, travels apart (ADR-056), and so do the products of a menu (ADR-060). `music` holds the sound files of the apps with own music (ADR-077). `pictures` holds the photos of catalogues and albums, `triggers` the buttons and sensors, and `sync` how this player plays along with its group (ADR-079 to ADR-083). `more` in a playlist and `limitedZones` in a layout hold what players before 0.11 do not know (ADR-062, ADR-063). The player never trusts a manifest merely because it arrived over HTTPS.
+It travels as text with an Ed25519 signature over exactly that text, and separately a short-lived signed address per file. `ads` holds the bookings for the places (`adSlots`) in the playlists, and is left out when there are none (ADR-044). `apps` holds the apps in the playlists and layouts; what the server fetches for them, such as the weather, travels apart (ADR-056), and so do the products of a menu (ADR-060). `music` holds the sound files of the apps with own music (ADR-077). `pictures` holds the photos of catalogues and albums, `triggers` the buttons and sensors, and `sync` how this player plays along with its group (ADR-079 to ADR-083). `device` holds the opening hours and everything else about the television and the device, and counts before the files are here (ADR-093). `more` in a playlist and `limitedZones` in a layout hold what players before 0.11 do not know (ADR-062, ADR-063). The player never trusts a manifest merely because it arrived over HTTPS.
 
 ## 8. Scheduling precedence
 1. Emergency takeover (authorized tenant/platform role).
@@ -132,6 +132,7 @@ Tie-break by explicit priority, then the newest, then the id. Schedules store UT
 - GET `/api/v1/players/:id/program` (what plays when)
 - GET/PUT `/api/v1/default-content`
 - CRUD `/api/v1/triggers` (buttons and sensors)
+- CRUD `/api/v1/moments` (hours with another volume or HDMI input)
 - CRUD `/api/v1/screen-groups`, also for playing in sync and video walls
 - CRUD `/api/v1/ad-placements`
 - CRUD `/api/v1/advertisers`, with PUT `/api/v1/advertisers/:id/status`

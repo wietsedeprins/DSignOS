@@ -11,7 +11,7 @@ export const hoursFields = {
     .array(z.number().int().min(1).max(7))
     .min(1)
     .max(7)
-    .transform((days) => [...new Set(days)].sort()),
+    .overwrite((days) => [...new Set(days)].sort()),
   startTime: clockSchema,
   /** Not later than the start means: on the next day. So 00:00 to 00:00 is a whole day. */
   endTime: clockSchema,

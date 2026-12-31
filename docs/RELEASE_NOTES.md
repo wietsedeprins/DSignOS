@@ -22,6 +22,32 @@
 - Een nieuwe app moet je eerst zelf publiceren, voor je de afspeellijst of schermindeling ermee publiceert. Bij een menukaart met een nieuwe categorie komen de producten nog daarvoor.
 - Planningen, overnames en noodmeldingen gelden zodra je ze opslaat. Ook tags en de dagen en uren van een bestand gelden meteen.
 
+## 0.19: openingsuren en televisie (sprint 12)
+
+### Nieuw
+
+- **Openingsuren** per locatie: de televisies gaan vanzelf aan en uit. Meerdere periodes per dag, uren na middernacht, de Belgische feestdagen en uitzonderingen zoals een vakantie. Dit werkt ook zonder internet. Een scherm kan ook eigen uren hebben, of altijd aan blijven.
+- **Tv aan, Tv uit en Uren volgen** bij een player en bij een hele schermgroep. Dat geldt tot de zaak opent of sluit. Je ziet ook wat de tv zelf antwoordt.
+- **Volume en tv-ingang** bij Planning: op vaste uren harder of zachter, of de tv laten overschakelen naar een ander toestel, zoals de decoder tijdens een match.
+- **'s Nachts downloaden**: nieuwe foto's en video's komen alleen binnen op de uren die je kiest. En de players kunnen elke dag op een vast uur herstarten.
+- **Wifi instellen met een telefoon**: heeft een player geen internet, dan toont het scherm twee QR-codes. Je kiest je wifi op je telefoon, zonder toetsenbord.
+- Als een scherm uit staat, speelt er niets en telt er niets, ook geen reclame. De reclame wordt verdeeld over de uren dat het scherm aan is.
+
+### Bijwerken van een oudere versie
+
+1. Werk de server bij zoals altijd. Er is één migratie. Er zijn geen nieuwe instellingen, en zonder openingsuren verandert er niets.
+2. Werk daarna de players bij met `install.sh` uit een nieuw pakket. Die zet drie kleine programma's erbij, voor de tv en de wifi. Oudere players spelen gewoon verder, maar blijven altijd aan.
+3. Zet bij elke tv HDMI-CEC aan in het menu. Elk merk noemt dat anders, zoals Anynet+, Simplink of Bravia Sync.
+
+### Bekende beperkingen
+
+- **Nog niet getest met een echte Raspberry Pi 5 en een echte televisie.** Wel getest: alle regels, de opdrachten aan een nagebootste tv, het zwarte scherm in een echte browser en het beeld uitzetten zonder echt scherm. Probeer het eerst op één tv.
+- Niet elke tv luistert goed naar HDMI-CEC, en vooral het overschakelen naar een andere ingang verschilt per merk. Gebruik voor een gewone monitor "Geen beeld meer sturen".
+- Alleen de tien Belgische wettelijke feestdagen zijn bekend. Andere dagen geef je op als uitzondering.
+- De kalender en "Komende 24 uur" tonen wat er gepland is, ook op uren dat de zaak dicht is.
+- Een wifi waar je je op een webpagina moet aanmelden of een gebruikersnaam nodig hebt, werkt niet.
+- Een eigen opstartlogo zit er nog niet in.
+
 ## 0.16: nieuwe indeling van het dashboard
 
 ### Nieuw

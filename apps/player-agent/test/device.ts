@@ -8,6 +8,7 @@ import { Clock } from '../src/clock.js';
 import { Cloud } from '../src/cloud.js';
 import { Commands } from '../src/commands.js';
 import { Feeds } from '../src/feeds.js';
+import { Rules } from '../src/rules.js';
 import { Store } from '../src/store.js';
 import { Sync } from '../src/sync.js';
 import { FakeCloud } from './fake-cloud.js';
@@ -21,6 +22,8 @@ const TELEMETRY: Telemetry = {
 export class Device {
   readonly fake = new FakeCloud();
   readonly clock = new Clock();
+  /** What the clock on the wall says. Null for the real time. */
+  time: number | null = null;
   freeBytes = 10 ** 12;
   reboots = 0;
   refreshes = 0;
@@ -28,6 +31,7 @@ export class Device {
   picture: Buffer | null = Buffer.from('a picture');
   store!: Store;
   cache!: Cache;
+  rules!: Rules;
   sync!: Sync;
   feeds!: Feeds;
   cloud!: Cloud;
@@ -53,12 +57,15 @@ export class Device {
     this.store = new Store(this.directory);
     this.cache = new Cache(this.directory, () => Promise.resolve(this.freeBytes));
     const api = new Api(this.fake.address, this.clock);
-    this.sync = new Sync(this.store, this.cache, api);
+    this.rules = new Rules(this.store);
+    const now = () => this.time ?? this.clock.now();
+    this.sync = new Sync(this.store, this.cache, api, this.rules, now);
     this.feeds = new Feeds(this.store, api);
     const commands = new Commands(this.store, api, {
       refresh: () => this.refreshes++,
       reboot: () => Promise.resolve(void this.reboots++),
-      setVolume: (volume) => (this.store.volume = volume),
+      setVolume: (volume) => this.rules.setVolume(volume, now()),
+      switchTv: (power) => this.rules.switchTv(power, now()),
       screenshot: () =>
         this.picture
           ? Promise.resolve(this.picture)
@@ -81,8 +88,8 @@ export class Device {
   }
 
   /** A round with the server, and the downloads that it starts. */
-  async round(): Promise<void> {
-    this.sync.hurry();
+  async round({ hurry = true } = {}): Promise<void> {
+    if (hurry) this.sync.hurry();
     await this.cloud.round();
     await this.sync.settled();
   }

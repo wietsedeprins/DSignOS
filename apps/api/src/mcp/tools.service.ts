@@ -1,4 +1,5 @@
 import {
+  commandTypeSchema,
   type ContentRef,
   contentRefSchema,
   localTimeSchema,
@@ -332,11 +333,11 @@ export class ToolsService {
     add('send_command', {
       title: 'Command for a screen',
       description:
-        'refresh: load everything again. reboot: restart the device, so the screen is black for about a minute. screenshot: make a picture, which appears in the dashboard. set_volume: 0 to 100.',
+        'refresh: load everything again. reboot: restart the device, so the screen is black for about a minute. screenshot: make a picture, which appears in the dashboard. set_volume: 0 to 100. tv_on and tv_off: switch the television until the place opens or closes next. tv_auto: follow the opening hours again.',
       ...{ needs: 'players:manage', changes },
       input: z.strictObject({
         screenId: z.uuid(),
-        type: z.enum(['refresh', 'reboot', 'screenshot', 'set_volume']),
+        type: commandTypeSchema,
         volume: z.number().int().min(0).max(100).nullable().default(null),
       }),
       run: async ({ screenId, type, volume }) => {

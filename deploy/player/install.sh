@@ -89,7 +89,8 @@ apt-get update -q
 browser=chromium
 apt-cache show chromium >/dev/null 2>&1 || browser=chromium-browser
 apt-get install -qy --no-install-recommends \
-  cage "$browser" ca-certificates curl xz-utils procps polkitd libpam-systemd fonts-noto-core
+  cage "$browser" ca-certificates curl xz-utils procps polkitd libpam-systemd fonts-noto-core \
+  v4l-utils wlr-randr dnsmasq-base
 
 echo '== Node.js'
 staging=$(mktemp -d /opt/dsignos-install.XXXXXX)
@@ -140,6 +141,13 @@ if [ -n "$change_pins" ]; then
   if cmp -s "$boot" "$boot.new"; then rm "$boot.new"; else mv "$boot.new" "$boot" && restart=1; fi
 fi
 
+# The radio stays off until the country is known, and each country allows other channels. A country
+# that somebody chose stays as it is.
+if command -v raspi-config >/dev/null && [ -z "$(raspi-config nonint get_wifi_country || true)" ]; then
+  echo '== Wifi country'
+  raspi-config nonint do_wifi_country BE || echo 'The country for wifi could not be set.'
+fi
+
 echo '== Player'
 cp -R "$here/agent" "$here/renderer" "$staging/"
 chown -R root:root "$staging"
@@ -154,7 +162,7 @@ rm -rf /opt/dsignos.old
 install -m 644 "$here"/system/dsignos-{agent,renderer}.service /etc/systemd/system/
 install -m 644 "$here/system/dsignos-screen.pam" /etc/pam.d/dsignos-screen
 install -d /etc/polkit-1/rules.d
-install -m 644 "$here/system/50-dsignos-reboot.rules" /etc/polkit-1/rules.d/
+install -m 644 "$here"/system/50-dsignos-{reboot,wifi}.rules /etc/polkit-1/rules.d/
 # What web pages of customers may never do. Raspberry Pi OS and Debian read this directory.
 install -d /etc/chromium/policies/managed
 install -m 644 "$here/system/chromium-policy.json" /etc/chromium/policies/managed/dsignos.json

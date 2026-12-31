@@ -33,6 +33,13 @@ const BUTTONS: [CommandType, string][] = [
   ['reboot', 'Toestel herstarten'],
 ];
 
+/** Without a question first: switching it back is just as easy. */
+export const TV_BUTTONS: [CommandType, string][] = [
+  ['tv_on', 'Tv aan'],
+  ['tv_off', 'Tv uit'],
+  ['tv_auto', 'Uren volgen'],
+];
+
 const VOLUME_HINT =
   'Dit is het volume van de player, niet dat van de televisie. Alleen een afspeellijst op het hele scherm heeft geluid.';
 
@@ -134,6 +141,7 @@ const GROUP_CHOICES: [CommandType, string][] = [
   ...BUTTONS,
   ['screenshot', 'Schermafdruk maken'],
   ['set_volume', 'Volume instellen'],
+  ...TV_BUTTONS,
 ];
 
 /** The same command for all screens of a group. */

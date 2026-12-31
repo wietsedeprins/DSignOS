@@ -90,7 +90,10 @@ type Setting =
   | 'pending_manifest_key'
   | 'last_heartbeat_at'
   | 'active_version'
-  | 'volume';
+  | 'volume'
+  | 'volume_moment'
+  | 'device'
+  | 'tv_by_hand';
 
 /** Everything that must survive a power cut. SQLite writes each change completely or not at all. */
 export class Store {
@@ -183,7 +186,7 @@ export class Store {
     this.transaction(() => {
       this.db.exec('DELETE FROM manifests; DELETE FROM events; DELETE FROM commands;');
       this.db.exec('DELETE FROM ad_totals; DELETE FROM ad_days; DELETE FROM app_feeds;');
-      this.unset('active_version', 'volume');
+      this.unset('active_version', 'volume', 'volume_moment', 'device', 'tv_by_hand');
       this.set('player_id', playerId);
     });
     return true;
@@ -204,6 +207,33 @@ export class Store {
 
   set volume(percent: number) {
     this.set('volume', String(percent));
+  }
+
+  /** The moment during which somebody chose a volume. That choice then goes before the moment. */
+  get volumeMoment(): string | null {
+    return this.get('volume_moment');
+  }
+
+  set volumeMoment(id: string | null) {
+    this.put('volume_moment', id);
+  }
+
+  /** About the television and the device, from the newest manifest. In JSON. */
+  get device(): string | null {
+    return this.get('device');
+  }
+
+  set device(json: string | null) {
+    this.put('device', json);
+  }
+
+  /** What somebody asked of the television, and until when. In JSON. */
+  get tvByHand(): string | null {
+    return this.get('tv_by_hand');
+  }
+
+  set tvByHand(json: string | null) {
+    this.put('tv_by_hand', json);
   }
 
   // ---- Manifests -----------------------------------------------------------------------------
@@ -379,6 +409,13 @@ export class Store {
 
   private set(key: Setting, value: string): void {
     this.db.prepare('INSERT OR REPLACE INTO settings VALUES (?, ?)').run(key, value);
+  }
+
+  /** Asked every second, so it writes only when something changes. */
+  private put(key: Setting, value: string | null): void {
+    if (value === this.get(key)) return;
+    if (value === null) this.unset(key);
+    else this.set(key, value);
   }
 
   private unset(...keys: Setting[]): void {
