@@ -16,6 +16,7 @@ export default function ForgotPasswordPage() {
         </p>
       ) : (
         <ApiForm
+          done={null}
           submitLabel="Stuur mij een link"
           onSubmit={async (data) => {
             await callApi('/auth/password-reset', 'POST', { email: field(data, 'email') });

@@ -14,6 +14,7 @@ import { amountText, parseAmount } from '../lib/prices';
 import { TextHelp } from './ai';
 import { ApiForm } from './api-form';
 import { MediaPicker } from './media-picker';
+import { InputProblem } from '../lib/errors';
 
 interface Props {
   categories: Category[];
@@ -37,7 +38,6 @@ export function ProductForm({ categories, categoryId, product, onSave }: Props) 
   const [allergens, setAllergens] = useState<Allergen[] | null>(product?.allergens ?? null);
   const [photo, setPhoto] = useState(product?.photo ?? null);
   const [choosing, setChoosing] = useState(false);
-  const [problem, setProblem] = useState<string>();
   const changePrice = (index: number, changes: Partial<typeof EMPTY_PRICE>) =>
     setPrices(prices.map((price, at) => (at === index ? { ...price, ...changes } : price)));
 
@@ -47,11 +47,11 @@ export function ProductForm({ categories, categoryId, product, onSave }: Props) 
     );
     const read = filled.map(({ label, amount }) => ({ label, cents: parseAmount(amount) }));
     const complete = read.flatMap(({ label, cents }) => (cents === null ? [] : [{ label, cents }]));
-    if (complete.length < read.length) return setProblem('Schrijf een prijs zoals 3,50.');
+    if (complete.length < read.length)
+      throw new InputProblem('Schrijf een prijs zoals 3,50.', 'price');
     if (complete.length > 1 && complete.some(({ label }) => label.trim() === '')) {
-      return setProblem('Geef elke prijs een naam, zoals 25 cl en 50 cl.');
+      throw new InputProblem('Geef elke prijs een naam, zoals 25 cl en 50 cl.', 'price');
     }
-    setProblem(undefined);
     await onSave({
       categoryId: category,
       name,
@@ -64,6 +64,8 @@ export function ProductForm({ categories, categoryId, product, onSave }: Props) 
 
   return (
     <ApiForm
+      done={product ? 'Product opgeslagen' : 'Product toegevoegd'}
+      about={name}
       submitLabel={product ? 'Product opslaan' : 'Product toevoegen'}
       errors={{ 409: 'Dit product staat al in deze categorie, of er zijn te veel producten.' }}
       onSubmit={submit}
@@ -131,7 +133,7 @@ export function ProductForm({ categories, categoryId, product, onSave }: Props) 
         </div>
         <small>Te zien in een catalogus op een aanraakscherm.</small>
       </fieldset>
-      <fieldset>
+      <fieldset data-field="price">
         <legend>Prijs, btw inbegrepen</legend>
         {prices.map(({ label, amount }, index) => (
           <div className="columns even" key={index}>
@@ -216,7 +218,6 @@ export function ProductForm({ categories, categoryId, product, onSave }: Props) 
           </>
         )}
       </fieldset>
-      {problem && <p role="alert">{problem}</p>}
     </ApiForm>
   );
 }

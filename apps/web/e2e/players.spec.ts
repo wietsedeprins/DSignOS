@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { login, unique } from './support';
+import { seeNotice, login, unique } from './support';
 
 const TEST_PLAYER = path.join(import.meta.dirname, '../../../scripts/test-player.mjs');
 
@@ -29,7 +29,7 @@ test('an owner pairs a player, gives it a command and revokes its access', async
   const code = page.getByLabel('Code op het scherm');
   await code.fill('0000-0000');
   await page.getByRole('button', { name: 'Koppelen' }).click();
-  await expect(page.getByText(/Deze code klopt niet of is verlopen/)).toBeVisible();
+  await expect(page.locator('main').getByText(/Deze code klopt niet of is verlopen/)).toBeVisible();
 
   const device = spawn(process.execPath, [TEST_PLAYER, 'http://localhost:4000', '5']);
   try {
@@ -97,7 +97,7 @@ test('an owner chooses who hears about a screen that is offline', async ({ page 
   const before = await viewer.isChecked();
   await viewer.setChecked(!before);
   await page.getByRole('button', { name: 'Opslaan' }).click();
-  await expect(page.getByText('Opgeslagen.')).toBeVisible();
+  await seeNotice(page, 'Instellingen opgeslagen');
   await page.reload();
   await expect(page.getByLabel(/zonder teken van leven/)).toHaveValue('25');
   await expect(viewer).toBeChecked({ checked: !before });

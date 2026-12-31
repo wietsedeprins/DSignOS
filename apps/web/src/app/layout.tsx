@@ -5,6 +5,7 @@ import '@dsignos/app-views/fonts.css';
 import '@dsignos/app-views/dashboard-fonts.css';
 import '@dsignos/app-views/style.css';
 import './globals.css';
+import { Notices } from '../components/notices';
 
 export const metadata: Metadata = { title: 'DSignOS' };
 
@@ -13,7 +14,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   await connection();
   return (
     <html lang="nl-BE">
-      <body>{children}</body>
+      <body>
+        {children}
+        <Notices />
+      </body>
     </html>
   );
 }

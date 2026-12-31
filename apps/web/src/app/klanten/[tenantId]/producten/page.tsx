@@ -16,6 +16,7 @@ import { callApi } from '../../../../lib/api';
 import { describeError } from '../../../../lib/errors';
 import { ALLERGEN_LABELS } from '../../../../lib/labels';
 import { pricesText } from '../../../../lib/prices';
+import { notifyDone, notifyFailed } from '../../../../lib/notices';
 
 export default function ProductsPage() {
   const { tenant, can } = useTenant();
@@ -83,6 +84,8 @@ function Products({ catalog, onChange }: { catalog: Catalog; onChange: () => voi
         <section className="narrow">
           <h2>Categorie toevoegen</h2>
           <ApiForm
+            done="Categorie toegevoegd"
+            about={(data) => field(data, 'name')}
             key={added}
             submitLabel="Categorie toevoegen"
             errors={{ 409: 'Deze categorie bestaat al, of er zijn te veel categorieën.' }}
@@ -137,9 +140,11 @@ function CategorySection(props: SectionProps) {
     try {
       await work();
     } catch (cause) {
-      setError(
-        describeError(cause, { 409: 'Iemand heeft de lijst intussen aangepast. Probeer opnieuw.' }),
-      );
+      const text = describeError(cause, {
+        409: 'Iemand heeft de lijst intussen aangepast. Probeer opnieuw.',
+      });
+      setError(text);
+      notifyFailed('Niet gelukt', text);
     } finally {
       setBusy(false);
       onChange();
@@ -182,14 +187,16 @@ function CategorySection(props: SectionProps) {
                   aria-label={`${product.name} ${product.soldOut ? 'weer beschikbaar' : 'uitverkocht'}`}
                   disabled={busy}
                   onClick={() =>
-                    void act(() =>
-                      callApi(
+                    void act(async () => {
+                      const body = { soldOut: !product.soldOut };
+                      await callApi(
                         `/catalog/products/${product.id}/sold-out`,
                         'PUT',
-                        { soldOut: !product.soldOut },
+                        body,
                         tenant.id,
-                      ),
-                    )
+                      );
+                      notifyDone(body.soldOut ? 'Uitverkocht' : 'Weer beschikbaar', product.name);
+                    })
                   }
                 >
                   {product.soldOut ? 'Weer beschikbaar' : 'Uitverkocht'}
@@ -234,6 +241,8 @@ function CategorySection(props: SectionProps) {
                 />
                 <hr />
                 <ConfirmButton
+                  done="Product verwijderd"
+                  about={product.name}
                   label="Product verwijderen"
                   question={`${product.name} definitief verwijderen?`}
                   confirmLabel="Ja, verwijderen"
@@ -273,6 +282,8 @@ function CategorySection(props: SectionProps) {
             <summary>Categorie {name} wijzigen</summary>
             <div className="narrow">
               <ApiForm
+                done="Naam opgeslagen"
+                about={(data) => field(data, 'name')}
                 submitLabel="Naam opslaan"
                 errors={{ 409: 'Er is al een categorie met deze naam.' }}
                 onSubmit={async (data) => {
@@ -287,6 +298,8 @@ function CategorySection(props: SectionProps) {
               </ApiForm>
               {products.length === 0 && (
                 <ConfirmButton
+                  done="Categorie verwijderd"
+                  about={name}
                   label="Categorie verwijderen"
                   question={`${name} definitief verwijderen?`}
                   confirmLabel="Ja, verwijderen"

@@ -9,6 +9,7 @@ export function PairForm({ playerId, onPaired }: { playerId: string; onPaired: (
   const { tenant } = useTenant();
   return (
     <ApiForm
+      done="Toestel gekoppeld"
       submitLabel="Koppelen"
       errors={{
         400: 'Deze code klopt niet of is verlopen. Kijk of het scherm een nieuwe code toont.',

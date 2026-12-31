@@ -132,6 +132,8 @@ function Card({ trigger, triggers, options, onChange }: CardProps) {
       {can('schedules:manage') && (
         <>
           <ConfirmButton
+            done="Knop of sensor verwijderd"
+            about={name}
             label="Verwijderen"
             question={`${name} definitief verwijderen?`}
             confirmLabel="Ja, verwijderen"

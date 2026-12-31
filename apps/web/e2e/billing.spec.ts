@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { choosePassword, login, loginAsPlatformAdmin, unique } from './support';
+import { seeNotice, choosePassword, login, loginAsPlatformAdmin, unique } from './support';
 
 test('an admin agrees on prices, and the customer sees them', async ({ page }) => {
   const id = unique();
@@ -62,13 +62,15 @@ test('an admin agrees on prices, and the customer sees them', async ({ page }) =
     const second = page.getByLabel(/^Tweede herinnering/);
     const save = async () => {
       await page.getByRole('button', { name: 'Opslaan' }).click();
-      await expect(page.getByText('Opgeslagen.')).toBeVisible();
+      await seeNotice(page, 'Instellingen opgeslagen');
     };
     await expect(reminders).not.toBeChecked();
     await reminders.check();
     await second.fill('2');
     await page.getByRole('button', { name: 'Opslaan' }).click();
-    await expect(page.getByText('Elke herinnering moet later komen dan de vorige.')).toBeVisible();
+    await expect(
+      page.locator('main').getByText('Elke herinnering moet later komen dan de vorige.'),
+    ).toBeVisible();
     await second.fill('12');
     await save();
     await page.reload();
@@ -96,8 +98,8 @@ test('an admin agrees on prices, and the customer sees them', async ({ page }) =
   await page.getByLabel('Plaats').fill('Gent');
   const save = page.getByRole('button', { name: 'Factuurgegevens opslaan' });
   await save.click();
-  await expect(page.getByText(/Controleer het ondernemingsnummer/)).toBeVisible();
+  await expect(page.locator('main').getByText(/Controleer het ondernemingsnummer/)).toBeVisible();
   await page.getByLabel('Ondernemingsnummer').fill('BE 0403.170.701');
   await save.click();
-  await expect(page.getByText('Opgeslagen.')).toBeVisible();
+  await seeNotice(page, 'Factuurgegevens opgeslagen');
 });

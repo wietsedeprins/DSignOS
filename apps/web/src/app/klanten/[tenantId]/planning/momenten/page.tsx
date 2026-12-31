@@ -103,6 +103,8 @@ function Card({ moment, options, onChange }: CardProps) {
       {can('schedules:manage') && (
         <>
           <ConfirmButton
+            done="Moment verwijderd"
+            about={name}
             label="Verwijderen"
             question={`${name} definitief verwijderen?`}
             confirmLabel="Ja, verwijderen"

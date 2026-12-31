@@ -16,6 +16,7 @@ import { useTenant } from '../../../../../components/tenant';
 import { callApi, fetchAll } from '../../../../../lib/api';
 import { describeError } from '../../../../../lib/errors';
 import { byName } from '../../../../../lib/labels';
+import { notifyDone, notifyFailed } from '../../../../../lib/notices';
 
 const playerPages = pageSchema(playerSchema);
 const groupPages = pageSchema(screenGroupSchema);
@@ -24,7 +25,6 @@ const keyOf = (scope: DefaultScope) => (scope.type === 'tenant' ? 'tenant' : sco
 export default function DefaultContentPage() {
   const { tenant, can } = useTenant();
   const [error, setError] = useState<string>();
-  const [saved, setSaved] = useState(false);
   const resource = useResource(
     useCallback(
       () =>
@@ -42,12 +42,13 @@ export default function DefaultContentPage() {
 
   async function save(scope: DefaultScope, content: ContentRef | null) {
     setError(undefined);
-    setSaved(false);
     try {
       await callApi('/default-content', 'PUT', { scope, content }, tenant.id);
-      setSaved(true);
+      notifyDone('Standaardinhoud opgeslagen');
     } catch (cause) {
-      setError(describeError(cause));
+      const text = describeError(cause);
+      setError(text);
+      notifyFailed('Niet opgeslagen', text);
     }
     resource.reload();
   }
@@ -63,7 +64,6 @@ export default function DefaultContentPage() {
         groep, en die gaat voor op de keuze voor alle schermen.
       </p>
       {error && <p role="alert">{error}</p>}
-      {saved && <p role="status">Opgeslagen.</p>}
       <Loaded resource={resource}>
         {([defaults, choices, players, groups]) => {
           const chosen = new Map(defaults.map(({ scope, content }) => [keyOf(scope), content]));

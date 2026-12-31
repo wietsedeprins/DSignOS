@@ -48,6 +48,8 @@ export function PlayerScreenshot({ player, path, onChange }: Props) {
           <p role="status">De schermafdruk komt bij de volgende melding van de player.</p>
         ) : (
           <ApiForm
+            done="Opdracht verstuurd"
+            about="Schermafdruk maken"
             submitLabel="Schermafdruk maken"
             errors={{ 409: 'Deze opdracht wacht al op de player.' }}
             onSubmit={async () => {

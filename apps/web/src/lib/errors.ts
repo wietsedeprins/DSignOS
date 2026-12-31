@@ -11,7 +11,22 @@ const DEFAULTS: ErrorTexts = {
   429: 'Te veel pogingen. Probeer het later opnieuw.',
 };
 
+/** Something that the user has to fill in differently, found before anything was sent. */
+export class InputProblem extends Error {
+  constructor(
+    message: string,
+    /** The `data-field` of the part of the form that it is about. */
+    readonly field?: ProblemField,
+  ) {
+    super(message);
+  }
+}
+
+/** globals.css marks these in a form with the same `data-wrong`. */
+export type ProblemField = 'screens' | 'when' | 'price' | 'key' | 'products';
+
 export function describeError(cause: unknown, texts: ErrorTexts = {}): string {
+  if (cause instanceof InputProblem) return cause.message;
   const status = cause instanceof ApiError ? cause.status : 0;
   const code = cause instanceof ApiError ? cause.code : '';
   return (

@@ -29,6 +29,7 @@ import {
   TEMPLATES,
   toDesign,
 } from '../../../../../lib/templates';
+import { notifyDone, notifyFailed } from '../../../../../lib/notices';
 
 const layoutPages = pageSchema(layoutSchema);
 const { minValue: SMALLEST, maxValue: LARGEST } = canvasSideSchema;
@@ -77,8 +78,11 @@ function Start({ brand, own }: { brand: Brand; own: Layout[] }) {
     setError(undefined);
     try {
       await open(path, body);
+      notifyDone('Schermindeling gemaakt');
     } catch (cause) {
-      setError(describeError(cause));
+      const text = describeError(cause);
+      setError(text);
+      notifyFailed('Niet gelukt', text);
       setBusy(false);
     }
   };
@@ -91,6 +95,7 @@ function Start({ brand, own }: { brand: Brand; own: Layout[] }) {
     <>
       <div className="narrow">
         <ApiForm
+          done="Schermindeling gemaakt"
           submitLabel="Leeg beginnen"
           onSubmit={() =>
             open('/layouts', {

@@ -14,12 +14,13 @@ import { useCallback, useState } from 'react';
 import { callApi } from '../lib/api';
 import { TV_OFF_LABELS, tvText } from '../lib/labels';
 import { NEW_HOURS, openingHoursProblem } from '../lib/opening-hours';
-import { describeError } from '../lib/errors';
+import { describeError, InputProblem } from '../lib/errors';
 import { ApiForm } from './api-form';
 import { NextChange, OpeningHoursFields } from './opening-hours';
 import { isPaired, TV_BUTTONS } from './player-commands';
 import { useResource } from './resource';
 import { useTenant } from './tenant';
+import { notifyDone, notifyFailed } from '../lib/notices';
 
 interface Props {
   player: PlayerDetail;
@@ -86,15 +87,18 @@ function useLocationHours(id: string | undefined): OpeningHours | null | undefin
 function TvButtons({ path, onChange }: Pick<Props, 'path' | 'onChange'>) {
   const { tenant } = useTenant();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ role: 'status' | 'alert'; text: string }>();
-  async function send(type: CommandType) {
+  const [error, setError] = useState<string>();
+  async function send(type: CommandType, label: string) {
     setBusy(true);
+    setError(undefined);
     try {
       await callApi(`${path}/commands`, 'POST', { type }, tenant.id);
-      setMessage({ role: 'status', text: 'Verstuurd. Het duurt tot een halve minuut.' });
+      notifyDone('Opdracht verstuurd', `${label}. Het duurt tot een halve minuut.`);
       onChange();
     } catch (cause) {
-      setMessage({ role: 'alert', text: describeError(cause) });
+      const text = describeError(cause);
+      setError(text);
+      notifyFailed('Niet verstuurd', text);
     } finally {
       setBusy(false);
     }
@@ -108,7 +112,7 @@ function TvButtons({ path, onChange }: Pick<Props, 'path' | 'onChange'>) {
             type="button"
             className="secondary"
             disabled={busy}
-            onClick={() => void send(type)}
+            onClick={() => void send(type, label)}
           >
             {label}
           </button>
@@ -120,7 +124,7 @@ function TvButtons({ path, onChange }: Pick<Props, 'path' | 'onChange'>) {
           moet.
         </small>
       </p>
-      {message && <p role={message.role}>{message.text}</p>}
+      {error && <p role="alert">{error}</p>}
     </>
   );
 }
@@ -137,14 +141,14 @@ function TvForm({
     player.screenHours.mode === 'own' ? player.screenHours.hours : NEW_HOURS,
   );
   const [tvOff, setTvOff] = useState<TvOff>(player.tvOff);
-  const [problem, setProblem] = useState<string>();
   return (
     <ApiForm
+      done="Televisie opgeslagen"
+      about={player.name}
       submitLabel="Televisie opslaan"
       onSubmit={async () => {
         const wrong = mode === 'own' ? openingHoursProblem(hours) : undefined;
-        setProblem(wrong);
-        if (wrong) return;
+        if (wrong) throw new InputProblem(wrong);
         const screenHours = mode === 'own' ? { mode, hours } : { mode };
         await callApi(path, 'PATCH', { screenHours, tvOff }, tenant.id);
         onChange();
@@ -187,7 +191,6 @@ function TvForm({
           noemt dat anders, zoals Anynet+, Simplink of Bravia Sync.
         </small>
       </label>
-      {problem && <p role="alert">{problem}</p>}
     </ApiForm>
   );
 }

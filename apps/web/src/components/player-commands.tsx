@@ -58,6 +58,8 @@ export function PlayerCommands({ player, path, onChange }: Props) {
           <div className="actions">
             {BUTTONS.map(([type, label]) => (
               <ConfirmButton
+                done="Opdracht verstuurd"
+                about={label}
                 key={type}
                 harmless
                 label={label}
@@ -113,6 +115,8 @@ function Volume({ player, path, onChange }: Props) {
   const volume = chosen ?? reported;
   return (
     <ApiForm
+      done="Opdracht verstuurd"
+      about={`Volume: ${volume}%`}
       submitLabel="Volume instellen"
       hideSubmit={volume === reported}
       onSubmit={async () => {
@@ -155,6 +159,7 @@ export function GroupCommands({ groups }: { groups: ScreenGroup[] }) {
     <section className="narrow">
       <h2>Opdracht voor een hele groep</h2>
       <ApiForm
+        done="Opdracht verstuurd"
         submitLabel="Versturen naar de groep"
         onSubmit={async (data) => {
           setResult(undefined);

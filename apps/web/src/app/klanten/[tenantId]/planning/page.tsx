@@ -104,6 +104,8 @@ function Takeovers({ schedules, onChange }: TableProps) {
       </p>
       {can('schedules:manage') && (
         <ConfirmButton
+          done="Overname gestopt"
+          about={content.name}
           harmless
           label="Stoppen"
           question="Deze schermen weer de planning laten volgen?"
@@ -186,6 +188,8 @@ function Switch({ schedule, onChange }: { schedule: Schedule; onChange: () => vo
   if (finished || (emergency && !can('emergency:manage'))) return null;
   return (
     <ConfirmButton
+      done={enabled ? 'Uitgeschakeld' : 'Ingeschakeld'}
+      about={name}
       harmless={enabled || !emergency}
       label={enabled ? 'Uitschakelen' : 'Inschakelen'}
       question={

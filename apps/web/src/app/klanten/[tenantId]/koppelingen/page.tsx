@@ -96,6 +96,8 @@ function KeyRow({ apiKey, onChange }: { apiKey: ApiKey; onChange: () => void }) 
       <td>{lastUsedAt ? dateTime(lastUsedAt) : 'Nog nooit'}</td>
       <td>
         <ConfirmButton
+          done="Sleutel ingetrokken"
+          about={name}
           label="Intrekken"
           question={`${name} intrekken? De assistent kan er dan meteen niet meer in.`}
           confirmLabel="Ja, intrekken"
@@ -118,6 +120,8 @@ function AddKey({ onAdded }: { onAdded: () => void }) {
     <section className="narrow">
       <h2>Assistent koppelen</h2>
       <ApiForm
+        done="Sleutel gemaakt"
+        about={(data) => field(data, 'name')}
         submitLabel="Sleutel maken"
         errors={{ 409: 'Er zijn al 20 sleutels. Trek er eerst een in die je niet meer gebruikt.' }}
         onSubmit={async (data) => {

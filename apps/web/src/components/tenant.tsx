@@ -76,6 +76,7 @@ function SupportBanner({
         van de klant. Reden: {support.reason}
       </p>
       <ConfirmButton
+        done="Supportmodus beëindigd"
         label="Supportmodus beëindigen"
         question="Supportmodus nu beëindigen?"
         confirmLabel="Ja, beëindigen"

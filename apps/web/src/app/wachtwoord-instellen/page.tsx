@@ -18,6 +18,7 @@ export default function ChoosePasswordPage() {
         </p>
       ) : (
         <ApiForm
+          done={null}
           submitLabel="Wachtwoord opslaan"
           errors={{ 400: 'Deze link werkt niet meer. Vraag een nieuwe link aan.' }}
           onSubmit={async (data) => {

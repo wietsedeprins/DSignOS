@@ -24,6 +24,7 @@ export function SupportForm({ tenantId, onStarted }: { tenantId: string; onStart
               bekijkt of wijzigt, komen in het auditlog van de klant.
             </p>
             <ApiForm
+              done="Supportmodus gestart"
               submitLabel="Supportmodus starten"
               onSubmit={async (data) => {
                 await callApi('/platform/support-sessions', 'POST', {

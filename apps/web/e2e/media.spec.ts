@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, type Page, test } from '@playwright/test';
-import { login, png, unique } from './support';
+import { seeNotice, login, png, unique } from './support';
 
 function mp4(file: string): void {
   const source = 'testsrc=size=640x360:rate=25:duration=2';
@@ -51,7 +51,7 @@ test('an editor uploads, finds, tags, archives and deletes media', async ({ page
   await page.getByLabel('Naam', { exact: true }).fill(`Kaart ${id}`);
   await page.getByLabel('Tags').fill(`Lunch-${id}, zomer`);
   await page.getByRole('button', { name: 'Wijzigingen opslaan' }).click();
-  await expect(page.getByText('Opgeslagen.')).toBeVisible();
+  await seeNotice(page, 'Gegevens opgeslagen');
   await page.getByRole('link', { name: 'Terug naar media' }).click();
 
   await page.getByRole('combobox', { name: 'Tag' }).selectOption(`lunch-${id}`);

@@ -1,7 +1,6 @@
 'use client';
 
 import type { BillingProfile } from '@dsignos/contracts';
-import { useState } from 'react';
 import { ApiForm, field } from './api-form';
 
 interface Props {
@@ -11,21 +10,19 @@ interface Props {
 
 /** Who gets the invoices. Only companies in Belgium for now. */
 export function BillingProfileForm({ profile, onSave }: Props) {
-  const [saved, setSaved] = useState(false);
   return (
     <ApiForm
+      done="Factuurgegevens opgeslagen"
       submitLabel="Factuurgegevens opslaan"
       errors={{
         400: 'Controleer het ondernemingsnummer, de postcode en het e-mailadres. Alleen Belgische ondernemingen kunnen een factuur krijgen.',
       }}
       onSubmit={async (data) => {
-        setSaved(false);
         const texts = ['legalName', 'enterpriseNumber', 'email', 'street', 'postalCode', 'city'];
         await onSave({
           ...Object.fromEntries(texts.map((name) => [name, field(data, name).trim()])),
           vatLiable: data.has('vatLiable'),
         });
-        setSaved(true);
       }}
     >
       <label>
@@ -64,7 +61,6 @@ export function BillingProfileForm({ profile, onSave }: Props) {
           <input name="city" defaultValue={profile?.city} maxLength={100} required />
         </label>
       </div>
-      {saved && <p role="status">Opgeslagen.</p>}
     </ApiForm>
   );
 }

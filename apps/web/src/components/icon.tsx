@@ -122,6 +122,12 @@ const ICONS = {
       <path d="M9 5l7 7-7 7" />
     </>
   ),
+  check: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8 12.5l2.7 2.7L16 9.5" />
+    </>
+  ),
   warning: (
     <>
       <path d="M12 4l9 16H3zM12 10v4.5M12 17.2v.3" />

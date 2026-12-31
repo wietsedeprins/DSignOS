@@ -21,6 +21,7 @@ import {
   REJECTION_TEXTS,
   SCAN_LABELS,
 } from '../../../../../lib/labels';
+import { InputProblem } from '../../../../../lib/errors';
 
 const CHECKING_POLL_MS = 2_000;
 
@@ -132,6 +133,8 @@ function Problem({ media, path, list, onChange }: ProblemProps) {
       </p>
       {can('media:manage') && (
         <ApiForm
+          done="Verwerking opnieuw gestart"
+          about={media.name}
           submitLabel="Opnieuw proberen"
           onSubmit={async () => {
             await callApi(`${path}/retry`, 'POST', undefined, tenant.id);
@@ -224,7 +227,6 @@ interface ManageProps {
 
 function Manage({ media, path, onChange, onDeleted }: ManageProps) {
   const { tenant } = useTenant();
-  const [saved, setSaved] = useState(false);
   const change = async (body: object) => {
     await callApi(path, 'PATCH', body, tenant.id);
     onChange();
@@ -234,16 +236,16 @@ function Manage({ media, path, onChange, onDeleted }: ManageProps) {
     <>
       <h2>Gegevens</h2>
       <ApiForm
+        done="Gegevens opgeslagen"
+        about={(data) => field(data, 'name')}
         submitLabel="Wijzigingen opslaan"
         errors={{ 400: 'Gebruik maximaal 20 tags van elk hoogstens 40 tekens.' }}
         onSubmit={async (data) => {
-          setSaved(false);
           const tags = field(data, 'tags').split(',');
           await change({
             name: field(data, 'name'),
             tags: tags.map((tag) => tag.trim()).filter((tag) => tag !== ''),
           });
-          setSaved(true);
         }}
       >
         <label>
@@ -255,7 +257,6 @@ function Manage({ media, path, onChange, onDeleted }: ManageProps) {
           <input name="tags" defaultValue={media.tags.join(', ')} />
           <small>Scheid tags met een komma, bijvoorbeeld: lunch, zomer</small>
         </label>
-        {saved && <p role="status">Opgeslagen.</p>}
       </ApiForm>
       {media.kind === 'audio' ? (
         <p>
@@ -277,6 +278,8 @@ function Manage({ media, path, onChange, onDeleted }: ManageProps) {
       <div className="actions">
         {media.status === 'ready' && (
           <ConfirmButton
+            done={archived ? 'Teruggezet in de bibliotheek' : 'Gearchiveerd'}
+            about={media.name}
             harmless
             label={archived ? 'Terugzetten uit archief' : 'Archiveren'}
             question={
@@ -289,6 +292,8 @@ function Manage({ media, path, onChange, onDeleted }: ManageProps) {
           />
         )}
         <ConfirmButton
+          done="Bestand verwijderd"
+          about={media.name}
           label="Verwijderen"
           errors={{
             409: 'Dit bestand wordt nog gebruikt. Haal het eerst overal weg en publiceer opnieuw.',
@@ -314,15 +319,15 @@ function Hours({
   onSave: (when: When | null) => Promise<void>;
 }) {
   const [value, setValue] = useState(when);
-  const [problem, setProblem] = useState<string>();
   return (
     <ApiForm
+      done="Dagen en uren opgeslagen"
       submitLabel="Dagen en uren opslaan"
       errors={{ 400: 'Controleer de datums en de uren.' }}
       onSubmit={async () => {
         const found = value ? hoursProblem(value) : undefined;
-        setProblem(found);
-        if (!found) await onSave(value);
+        if (found) throw new InputProblem(found, 'when');
+        await onSave(value);
       }}
     >
       <p>
@@ -338,9 +343,11 @@ function Hours({
         Alleen op bepaalde dagen en uren
       </label>
       {value && (
-        <HoursFields value={value} onChange={(changes) => setValue({ ...value, ...changes })} />
+        <fieldset data-field="when">
+          <legend>Wanneer</legend>
+          <HoursFields value={value} onChange={(changes) => setValue({ ...value, ...changes })} />
+        </fieldset>
       )}
-      {problem && <p role="alert">{problem}</p>}
     </ApiForm>
   );
 }

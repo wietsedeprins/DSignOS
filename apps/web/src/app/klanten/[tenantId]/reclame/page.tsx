@@ -116,6 +116,8 @@ function NewCampaign({ advertisers, base }: { advertisers: Advertiser[]; base: s
         </p>
       ) : (
         <ApiForm
+          done="Campagne gemaakt"
+          about={(data) => field(data, 'name')}
           submitLabel="Campagne maken"
           onSubmit={async (data) => {
             const reference = field(data, 'reference').trim();

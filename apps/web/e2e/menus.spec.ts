@@ -99,7 +99,7 @@ test('an editor fills in products, a happy hour and a menu', async ({ page }) =>
   await page.getByRole('button', { name: 'Menukaart of prijslijst' }).click();
   await page.getByRole('textbox', { name: /^Naam Alleen/ }).fill(`Kaart ${id}`);
   await page.getByRole('button', { name: 'Opslaan', exact: true }).click();
-  await expect(page.getByText('Kies minstens één categorie.')).toBeVisible();
+  await expect(page.locator('main').getByText('Kies minstens één categorie.')).toBeVisible();
   await page.getByLabel(`${category} (2)`).check();
   const preview = page.getByRole('region', { name: 'Voorbeeld' }).locator('.app-menu').first();
   await expect(preview).toContainText('Kriek');

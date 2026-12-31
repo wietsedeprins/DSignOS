@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { ApiForm, field } from '../../../../components/api-form';
 import { useSession } from '../../../../components/session';
 import { useTenant } from '../../../../components/tenant';
@@ -11,7 +10,6 @@ import { STATUS_LABELS } from '../../../../lib/labels';
 export default function DetailsPage() {
   const { tenant, can } = useTenant();
   const session = useSession();
-  const [saved, setSaved] = useState(false);
   return (
     <div className="narrow">
       <h1>Gegevens</h1>
@@ -31,16 +29,16 @@ export default function DetailsPage() {
       </dl>
       {can('tenant:update') && (
         <ApiForm
+          done="Gegevens opgeslagen"
+          about={(data) => field(data, 'name')}
           submitLabel="Wijzigingen opslaan"
           onSubmit={async (data) => {
-            setSaved(false);
             await callApi(
               '/tenants/current',
               'PATCH',
               { name: field(data, 'name'), defaultTimezone: field(data, 'defaultTimezone') },
               tenant.id,
             );
-            setSaved(true);
             // Also opens the tenant again, because the session holds the name too.
             session.reload();
           }}
@@ -53,7 +51,6 @@ export default function DetailsPage() {
             Standaardtijdzone voor nieuwe locaties
             <TimezoneSelect name="defaultTimezone" value={tenant.defaultTimezone} />
           </label>
-          {saved && <p role="status">Opgeslagen.</p>}
         </ApiForm>
       )}
     </div>

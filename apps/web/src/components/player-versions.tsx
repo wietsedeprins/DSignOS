@@ -33,6 +33,7 @@ export function HeldVersion({ player, path, onChange }: Props) {
       </p>
       {can('players:manage') && (
         <ConfirmButton
+          done="Dit scherm volgt weer de planning"
           harmless
           label="Planning weer volgen"
           question="De huidige planning weer tonen op dit scherm?"
@@ -98,6 +99,8 @@ export function PlayerVersions({ player, path, onChange }: Props) {
                         <td>
                           {index > 0 && (
                             <ConfirmButton
+                              done="Versie teruggezet"
+                              about={`Versie ${version}`}
                               harmless
                               label="Terugzetten"
                               question={`Versie ${version} opnieuw tonen, tot je dat beëindigt?`}

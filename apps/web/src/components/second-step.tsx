@@ -58,6 +58,7 @@ export function SecondStep() {
           <summary>Nieuwe herstelcodes maken</summary>
           <p>Je oude herstelcodes werken daarna niet meer.</p>
           <ApiForm
+            done={null}
             submitLabel="Nieuwe codes maken"
             errors={WRONG_CODE}
             onSubmit={redeem('/auth/mfa/recovery-codes')}
@@ -69,6 +70,7 @@ export function SecondStep() {
           <details>
             <summary>Uitzetten</summary>
             <ApiForm
+              done="Tweestapsverificatie uitgezet"
               submitLabel="Uitzetten"
               errors={WRONG_CODE}
               onSubmit={async (data) => {
@@ -105,6 +107,7 @@ export function SecondStep() {
             <code className="secret">{setup.secret.match(/.{1,4}/g)?.join(' ')}</code>
           </p>
           <ApiForm
+            done={null}
             submitLabel="Aanzetten"
             errors={WRONG_CODE}
             onSubmit={redeem('/auth/mfa/enable')}
@@ -114,6 +117,7 @@ export function SecondStep() {
         </>
       ) : (
         <ApiForm
+          done={null}
           submitLabel="Instellen"
           errors={{ 403: 'Dit wachtwoord klopt niet.' }}
           onSubmit={async (data) => {

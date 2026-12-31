@@ -45,7 +45,7 @@ test('an editor makes apps and puts one in a playlist', async ({ page }) => {
   await newApp(page, 'Weer');
   await page.getByRole('textbox', { name: /^Naam Alleen/ }).fill(`Weer ${id}`);
   await save.click();
-  await expect(page.getByText('Kies eerst een plaats.')).toBeVisible();
+  await expect(page.locator('main').getByText('Kies eerst een plaats.')).toBeVisible();
   await page.getByLabel('Plaats zoeken').fill('luik');
   await page.getByRole('button', { name: 'Luik' }).first().click();
   await expect(page.getByLabel('Naam op het scherm')).toHaveValue('Luik');
@@ -72,7 +72,7 @@ test('an editor makes apps and puts one in a playlist', async ({ page }) => {
   await expect(page.getByRole('link', { name: `Lijst ${id}` })).toBeVisible();
   await page.getByRole('button', { name: 'App verwijderen' }).click();
   await page.getByRole('button', { name: 'Ja, verwijderen' }).click();
-  await expect(page.getByText('Deze app wordt nog gebruikt.')).toBeVisible();
+  await expect(page.locator('main').getByText('Deze app wordt nog gebruikt.')).toBeVisible();
 });
 
 test('a screen shows apps, follows a change after publishing, and goes on offline', async ({

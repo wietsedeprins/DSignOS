@@ -114,6 +114,8 @@ function SubscriptionPart({ customer, plans, status, base, reload }: PartProps) 
         <details>
           <summary>{subscription ? 'Abonnement wijzigen' : 'Abonnement geven'}</summary>
           <ApiForm
+            done="Abonnement vastgelegd"
+            about={chosen.name}
             submitLabel="Abonnement vastleggen"
             onSubmit={async (data) => {
               await callApi(`${base}/subscription`, 'PUT', {
@@ -195,6 +197,8 @@ function Rentals({ customer, status, base, reload }: PartProps) {
       <details>
         <summary>Verhuur toevoegen</summary>
         <ApiForm
+          done="Verhuur vastgelegd"
+          about={(data) => field(data, 'description')}
           submitLabel="Verhuur vastleggen"
           onSubmit={async (data) => {
             key.current ??= crypto.randomUUID();
@@ -243,6 +247,8 @@ function EndForm({ title, currentMonth, onEnd }: EndFormProps) {
     <details>
       <summary>{title}</summary>
       <ApiForm
+        done="Laatste maand vastgelegd"
+        about={(data) => monthLabel(field(data, 'lastMonth'))}
         submitLabel="Vastleggen"
         errors={{ 404: 'Dit contract begint pas na die maand.' }}
         onSubmit={(data) => onEnd(field(data, 'lastMonth'))}
@@ -272,6 +278,8 @@ function Payment({ customer, base, reload }: PartProps) {
       </p>
       {mandate && (
         <ConfirmButton
+          done="Automatisch betalen stopgezet"
+          about={customer.tenant.name}
           label="Automatisch betalen stopzetten"
           question="Automatisch betalen stopzetten voor deze klant? Alleen de klant kan het opnieuw instellen."
           confirmLabel="Ja, stopzetten"
@@ -289,6 +297,8 @@ function Payment({ customer, base, reload }: PartProps) {
               : 'Deze klant krijgt herinneringen als die aanstaan bij “Automatisch versturen”.'}
           </p>
           <ConfirmButton
+            done={remindersPaused ? 'Herinneringen hervat' : 'Herinneringen gepauzeerd'}
+            about={customer.tenant.name}
             harmless
             label={remindersPaused ? 'Herinneringen hervatten' : 'Herinneringen pauzeren'}
             question={
@@ -319,6 +329,8 @@ function TenantStatus({ customer, base, reload }: PartProps) {
       <details>
         <summary>Status wijzigen</summary>
         <ApiForm
+          done="Status vastgelegd"
+          about={tenant.name}
           submitLabel="Status vastleggen"
           onSubmit={async (data) => {
             const body = { status: field(data, 'status'), reason: field(data, 'reason') };

@@ -34,6 +34,8 @@ export default function NewCustomerPage() {
     <div className="narrow">
       <h1>Klant toevoegen</h1>
       <ApiForm
+        done="Klant toegevoegd"
+        about={(data) => field(data, 'name')}
         submitLabel="Klant toevoegen"
         errors={{ 409: 'Deze korte naam is al in gebruik. Kies een andere.' }}
         onSubmit={async (data) => {

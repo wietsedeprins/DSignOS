@@ -47,6 +47,8 @@ export default function AdvertisersPage() {
             <p>Een eigenaar of beheerder moet de adverteerder daarna nog goedkeuren.</p>
           )}
           <ApiForm
+            done="Adverteerder toegevoegd"
+            about={(data) => field(data, 'name')}
             key={added}
             submitLabel="Adverteerder toevoegen"
             errors={TAKEN}
@@ -125,6 +127,8 @@ function Card({ advertiser, onChange }: { advertiser: Advertiser; onChange: () =
           <div className="actions">
             {can('ads:approve') && status !== 'approved' && (
               <ConfirmButton
+                done="Adverteerder goedgekeurd"
+                about={name}
                 harmless
                 label="Goedkeuren"
                 question={`${name} goedkeuren? Goedgekeurde campagnes van ${name} kunnen dan spelen.`}
@@ -134,6 +138,8 @@ function Card({ advertiser, onChange }: { advertiser: Advertiser; onChange: () =
             )}
             {can('ads:approve') && status !== 'blocked' && (
               <ConfirmButton
+                done="Adverteerder geblokkeerd"
+                about={name}
                 label="Blokkeren"
                 question={`${name} blokkeren? Alle reclame van ${name} stopt.`}
                 confirmLabel="Ja, blokkeren"
@@ -142,6 +148,8 @@ function Card({ advertiser, onChange }: { advertiser: Advertiser; onChange: () =
             )}
             {campaignCount === 0 && (
               <ConfirmButton
+                done="Adverteerder verwijderd"
+                about={name}
                 label="Verwijderen"
                 question={`${name} definitief verwijderen?`}
                 confirmLabel="Ja, verwijderen"
@@ -156,6 +164,8 @@ function Card({ advertiser, onChange }: { advertiser: Advertiser; onChange: () =
           <details>
             <summary>Gegevens wijzigen</summary>
             <ApiForm
+              done="Adverteerder opgeslagen"
+              about={(data) => field(data, 'name')}
               submitLabel="Opslaan"
               errors={TAKEN}
               onSubmit={async (data) => {

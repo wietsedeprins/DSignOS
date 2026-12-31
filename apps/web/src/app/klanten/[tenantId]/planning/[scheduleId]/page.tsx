@@ -54,6 +54,8 @@ function ScheduleScreen({ scheduleId }: { scheduleId: string }) {
                   />
                   <hr />
                   <ConfirmButton
+                    done="Planning verwijderd"
+                    about={schedule.name}
                     label="Planning verwijderen"
                     question={`${schedule.name} definitief verwijderen? De inhoud zelf blijft bestaan.`}
                     confirmLabel="Ja, verwijderen"

@@ -38,6 +38,7 @@ export function CollectionPart({ collection, hasProfile, onChanged }: Props) {
   if (!available) return null;
   const start = (
     <ApiForm
+      done={null}
       submitLabel={pending ? 'Verder met instellen' : 'Automatisch betalen instellen'}
       errors={{
         403: 'In supportmodus kan dit niet. Alleen de klant kan deze toestemming geven.',
@@ -81,6 +82,7 @@ export function CollectionPart({ collection, hasProfile, onChanged }: Props) {
       {manages && !hasProfile && <p>Vul eerst hieronder je factuurgegevens in.</p>}
       {manages && mandate && (
         <ConfirmButton
+          done="Automatisch betalen stopgezet"
           label={pending ? 'Annuleren' : 'Stopzetten'}
           question="Automatisch betalen stopzetten? Volgende facturen betaal je dan zelf. Wat nu al geïnd wordt, gaat nog door."
           confirmLabel="Ja, stopzetten"

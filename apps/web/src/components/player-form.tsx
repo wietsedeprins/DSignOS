@@ -1,7 +1,7 @@
 'use client';
 
 import { locationSchema, pageSchema, type Player, screenGroupSchema } from '@dsignos/contracts';
-import { type ReactNode, useCallback } from 'react';
+import { useCallback } from 'react';
 import { fetchAll } from '../lib/api';
 import { byName } from '../lib/labels';
 import { ApiForm, field } from './api-form';
@@ -15,10 +15,9 @@ interface Props {
   /** The player to change, or nothing for a new one. */
   player?: Player;
   onSave: (body: object) => Promise<void>;
-  children?: ReactNode;
 }
 
-export function PlayerForm({ player, onSave, children }: Props) {
+export function PlayerForm({ player, onSave }: Props) {
   const { tenant } = useTenant();
   const choices = useResource(
     useCallback(
@@ -34,6 +33,8 @@ export function PlayerForm({ player, onSave, children }: Props) {
     <Loaded resource={choices}>
       {([locations, groups]) => (
         <ApiForm
+          done={player ? 'Gegevens opgeslagen' : 'Player toegevoegd'}
+          about={(data) => field(data, 'name')}
           submitLabel={player ? 'Wijzigingen opslaan' : 'Player toevoegen'}
           errors={{ 400: 'Controleer de naam. Gebruik maximaal 20 tags van elk 40 tekens.' }}
           onSubmit={(data) =>
@@ -80,7 +81,6 @@ export function PlayerForm({ player, onSave, children }: Props) {
               Mail sturen als dit scherm offline blijft
             </label>
           )}
-          {children}
         </ApiForm>
       )}
     </Loaded>

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { login, png, unique } from './support';
+import { seeNotice, login, png, unique } from './support';
 
 async function open(page: Page, account: string, customer: string) {
   await login(page, account);
@@ -86,7 +86,7 @@ test('from media to a screen: playlist, layout, schedule and emergency', async (
   await page.getByRole('link', { name: menu }).click();
   await expect(page.getByRole('link', { name: `Lunch ${id}` })).toBeVisible();
   await remove(page, 'Verwijderen');
-  await expect(page.getByText('Dit bestand wordt nog gebruikt.')).toBeVisible();
+  await expect(page.locator('main').getByText('Dit bestand wordt nog gebruikt.')).toBeVisible();
 
   // A clock in colours of its own. The preview is what screens show.
   await tab(page, 'Apps');
@@ -105,7 +105,7 @@ test('from media to a screen: playlist, layout, schedule and emergency', async (
   await page.getByRole('button', { name: 'Leeg beginnen' }).click();
   await page.getByRole('button', { name: 'Zone toevoegen' }).click();
   await page.getByRole('button', { name: 'Publiceren' }).click();
-  await expect(page.getByText(/Elke zone moet inhoud hebben/)).toBeVisible();
+  await expect(page.locator('main').getByText(/Elke zone moet inhoud hebben/)).toBeVisible();
   await page.getByRole('combobox', { name: 'Inhoud' }).selectOption('Afspeellijst');
   await page.getByRole('combobox', { name: 'Welke afspeellijst' }).selectOption(`Lunch ${id}`);
   await page.getByRole('button', { name: 'Zone toevoegen' }).click();
@@ -192,11 +192,13 @@ test('from media to a screen: playlist, layout, schedule and emergency', async (
   // Default content, and cleaning up in the order that the dashboard asks for.
   await page.getByRole('link', { name: 'Standaardinhoud' }).click();
   await page.getByLabel(`Standaardinhoud voor Toog ${id}`).selectOption(`Menubord ${id}`);
-  await expect(page.getByText('Opgeslagen.')).toBeVisible();
+  await seeNotice(page, 'Standaardinhoud opgeslagen');
   await tab(page, 'Schermindelingen');
   await page.getByRole('link', { name: `Menubord ${id}` }).click();
   await remove(page, 'Schermindeling verwijderen');
-  await expect(page.getByText('Deze schermindeling wordt nog gebruikt.')).toBeVisible();
+  await expect(
+    page.locator('main').getByText('Deze schermindeling wordt nog gebruikt.'),
+  ).toBeVisible();
   await expect(page.getByRole('link', { name: `Toog ${id}` })).toBeVisible();
   for (const name of [`Dag ${id}`, `Avond ${id}`, `Brand ${id}`]) {
     await tab(page, 'Planning');

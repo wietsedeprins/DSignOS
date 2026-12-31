@@ -65,6 +65,8 @@ function PlanCard({ plan, onChanged }: { plan: Plan; onChanged: () => void }) {
       {editing && (
         <div className="narrow">
           <ApiForm
+            done="Abonnement opgeslagen"
+            about={(data) => field(data, 'name')}
             submitLabel="Wijzigingen opslaan"
             errors={TAKEN}
             onSubmit={async (data) => {
@@ -94,6 +96,8 @@ function NewPlan({ onAdded }: { onAdded: () => void }) {
     <section className="narrow">
       <h2>Abonnement toevoegen</h2>
       <ApiForm
+        done="Abonnement toegevoegd"
+        about={(data) => field(data, 'name')}
         key={version}
         submitLabel="Abonnement toevoegen"
         errors={TAKEN}

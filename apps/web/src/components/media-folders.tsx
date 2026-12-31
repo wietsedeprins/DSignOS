@@ -83,6 +83,8 @@ function ManageFolder({ folders, current, onOpen, onChange }: Props) {
               Map aanpassen
             </button>
             <ConfirmButton
+              done="Map verwijderd"
+              about={folder.name}
               label="Map verwijderen"
               question={`De map ${folder.name} verwijderen?`}
               confirmLabel="Ja, verwijderen"
@@ -101,6 +103,8 @@ function ManageFolder({ folders, current, onOpen, onChange }: Props) {
       {form === 'new' && (
         <div className="narrow">
           <ApiForm
+            done="Map gemaakt"
+            about={(data) => field(data, 'folder')}
             submitLabel="Map opslaan"
             errors={ERRORS}
             onSubmit={async (data) => {
@@ -120,6 +124,8 @@ function ManageFolder({ folders, current, onOpen, onChange }: Props) {
       {form === 'edit' && folder && (
         <div className="narrow">
           <ApiForm
+            done="Map opgeslagen"
+            about={(data) => field(data, 'folder')}
             submitLabel="Map opslaan"
             errors={ERRORS}
             onSubmit={async (data) => {

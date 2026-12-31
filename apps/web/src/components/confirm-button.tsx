@@ -2,12 +2,18 @@
 
 import { useState } from 'react';
 import { describeError, type ErrorTexts } from '../lib/errors';
+import { failedTitle, notifyDone, notifyFailed } from '../lib/notices';
 
 interface Props {
   label: string;
   question: string;
   confirmLabel: string;
-  onConfirm: () => Promise<void>;
+  /** What the card in the corner says when it worked. */
+  done: string;
+  /** What it was about, such as the name of a screen. */
+  about?: string;
+  /** Gives false when it did not work and it has said so itself. */
+  onConfirm: () => Promise<unknown>;
   errors?: ErrorTexts;
   /** For something that destroys nothing, but still deserves a second thought. */
   harmless?: boolean;
@@ -18,6 +24,8 @@ export function ConfirmButton({
   label,
   question,
   confirmLabel,
+  done,
+  about,
   onConfirm,
   errors,
   harmless,
@@ -39,10 +47,13 @@ export function ConfirmButton({
     setBusy(true);
     setError(undefined);
     try {
-      await onConfirm();
+      const result = await onConfirm();
+      if (result !== false) notifyDone(done, about);
       setAsking(false);
     } catch (cause) {
-      setError(describeError(cause, errors));
+      const text = describeError(cause, errors);
+      setError(text);
+      notifyFailed(failedTitle(done), text);
     } finally {
       setBusy(false);
     }

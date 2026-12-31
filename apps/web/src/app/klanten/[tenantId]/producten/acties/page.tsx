@@ -98,6 +98,8 @@ function Card({ promotion, catalog, onChange }: CardProps) {
       {can('content:manage') && (
         <>
           <ConfirmButton
+            done="Actie verwijderd"
+            about={name}
             label="Verwijderen"
             question={`${name} definitief verwijderen?`}
             confirmLabel="Ja, verwijderen"

@@ -68,6 +68,8 @@ function CampaignScreen({ campaignId }: { campaignId: string }) {
                 <div className="narrow">
                   <h2>Gegevens</h2>
                   <ApiForm
+                    done="Gegevens opgeslagen"
+                    about={(data) => field(data, 'name')}
                     submitLabel="Gegevens opslaan"
                     onSubmit={async (data) => {
                       const body = {
@@ -91,6 +93,8 @@ function CampaignScreen({ campaignId }: { campaignId: string }) {
                     <>
                       <hr />
                       <ConfirmButton
+                        done="Campagne verwijderd"
+                        about={name}
                         label="Campagne verwijderen"
                         question={`${name} definitief verwijderen? De media blijft bestaan.`}
                         confirmLabel="Ja, verwijderen"
@@ -140,6 +144,8 @@ function Status({ campaign, path, onChange }: StatusProps) {
       <div className="actions">
         {can('ads:approve') && isOpen && (
           <ConfirmButton
+            done="Campagne goedgekeurd"
+            about={campaign.name}
             harmless
             label="Campagne goedkeuren"
             question="Deze campagne goedkeuren? Goedgekeurde afbeeldingen en video’s spelen dan op de geboekte tijden."
@@ -152,6 +158,8 @@ function Status({ campaign, path, onChange }: StatusProps) {
           !can('ads:approve') &&
           (status === 'draft' || status === 'rejected') && (
             <ConfirmButton
+              done="Campagne ingediend"
+              about={campaign.name}
               harmless
               label="Indienen ter goedkeuring"
               question="Indienen? Een eigenaar of beheerder moet de campagne dan goedkeuren."
@@ -161,10 +169,16 @@ function Status({ campaign, path, onChange }: StatusProps) {
             />
           )}
         {can('ads:approve') && status === 'submitted' && (
-          <RejectButton onReject={(reason) => take({ step: 'reject', reason })} />
+          <RejectButton
+            done="Campagne afgewezen"
+            about={campaign.name}
+            onReject={(reason) => take({ step: 'reject', reason })}
+          />
         )}
         {can('ads:manage') && status === 'approved' && phase !== 'completed' && (
           <ConfirmButton
+            done="Campagne gepauzeerd"
+            about={campaign.name}
             label="Pauzeren"
             question="Deze campagne pauzeren? Schermen met internet stoppen binnen een minuut."
             confirmLabel="Ja, pauzeren"
@@ -173,6 +187,8 @@ function Status({ campaign, path, onChange }: StatusProps) {
         )}
         {can('ads:manage') && status === 'paused' && (
           <ConfirmButton
+            done="Campagne hervat"
+            about={campaign.name}
             harmless
             label="Hervatten"
             question="Deze campagne hervatten?"

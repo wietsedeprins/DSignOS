@@ -15,6 +15,7 @@ import { orientationOf, toSaveZones } from '../lib/layouts';
 import { type Design, TEMPLATES, toDesign } from '../lib/templates';
 import { DesignThumbnail } from './layout-canvas';
 import { useTenant } from './tenant';
+import { notifyFailed } from '../lib/notices';
 
 const layoutPages = pageSchema(layoutSchema);
 
@@ -55,7 +56,9 @@ export function EmergencyTemplates({ chosen, onChoose }: Props) {
       const id = ready?.id ?? (await make(layoutName, design));
       onChoose({ name, content: { type: 'layout', id } });
     } catch (cause) {
-      setError(describeError(cause));
+      const text = describeError(cause);
+      setError(text);
+      notifyFailed('Niet gelukt', text);
     } finally {
       setBusy(false);
     }
