@@ -7,13 +7,14 @@ import { ApiForm, field } from '../../components/api-form';
 import { callApi } from '../../lib/api';
 
 export default function ChoosePasswordPage() {
-  const [done, setDone] = useState(false);
+  /** Where to go after choosing it. A new account goes on to its organisation. */
+  const [next, setNext] = useState<string>();
   return (
     <main>
       <h1>Kies je wachtwoord</h1>
-      {done ? (
+      {next ? (
         <p role="status">
-          Je wachtwoord is ingesteld. <Link href="/login">Log nu in</Link>.
+          Je wachtwoord is ingesteld. <Link href={next}>Log nu in</Link>.
         </p>
       ) : (
         <ApiForm
@@ -25,7 +26,8 @@ export default function ChoosePasswordPage() {
               token: window.location.hash.slice(1),
               password: field(data, 'password'),
             });
-            setDone(true);
+            const isNew = new URLSearchParams(window.location.search).has('welkom');
+            setNext(isNew ? '/login?welkom' : '/login');
           }}
         >
           <label>

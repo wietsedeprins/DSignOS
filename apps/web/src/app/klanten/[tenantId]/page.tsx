@@ -19,6 +19,7 @@ import { callApi, fetchAll } from '../../../lib/api';
 import { clock, planOf } from '../../../lib/calendar';
 import { dateTime, namesText, playingText, problemText, shortDateTime } from '../../../lib/labels';
 import { attentionFirst, countPlayers, needsAttention } from '../../../lib/overview';
+import { isStarting, START_PERMISSIONS } from '../../../lib/start';
 
 const playerPages = pageSchema(playerSchema);
 const schedulePages = pageSchema(scheduleSchema);
@@ -70,6 +71,7 @@ function Overview({ poll }: { poll: boolean }) {
     <Loaded resource={players}>
       {(all) => (
         <>
+          {isStarting(all) && START_PERMISSIONS.every(can) && <StartCard />}
           {all.length > 0 && <Counts players={all} />}
           <div className="overview">
             <section aria-label="Schermen">
@@ -84,6 +86,25 @@ function Overview({ poll }: { poll: boolean }) {
         </>
       )}
     </Loaded>
+  );
+}
+
+/** For a customer without any working screen. It goes on where somebody stopped. */
+function StartCard() {
+  const { tenant } = useTenant();
+  return (
+    <section className="start" aria-label="Je eerste scherm">
+      <div>
+        <h2>Zet je eerste scherm aan</h2>
+        <p>
+          In vier stappen: je zaak, wat er te zien is, het scherm koppelen, en het speelt. Stoppen
+          mag, je gaat later verder waar je was.
+        </p>
+      </div>
+      <Link href={`/klanten/${tenant.id}/start`} className="button">
+        Stap voor stap instellen
+      </Link>
+    </section>
   );
 }
 

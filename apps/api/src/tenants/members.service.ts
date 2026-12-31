@@ -133,7 +133,8 @@ export class MembersService {
     const link = await this.links.createInvitation(tx, user.id);
     return {
       member: toMember(member),
-      notify: () => this.links.sendInvitation(email, tenantName, link),
+      notify: () =>
+        this.links.sendInvitation(email, tenantName, link, role === 'owner' || role === 'admin'),
     };
   }
 }

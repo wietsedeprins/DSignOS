@@ -1,7 +1,9 @@
 import { execFile } from 'node:child_process';
-import { createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { connect } from 'node:net';
 import { loadEnvFile } from 'node:process';
 import path from 'node:path';
+import { text } from 'node:stream/consumers';
 import { promisify } from 'node:util';
 import { crc32, deflateSync } from 'node:zlib';
 import { expect, type Page } from '@playwright/test';
@@ -11,7 +13,24 @@ loadEnvFile(path.join(import.meta.dirname, '../../../deploy/.env'));
 /** Differs for every run, because customers and accounts stay in the development database. */
 export const unique = () => randomUUID().slice(0, 8);
 
+/**
+ * All tests come from one address, and together they log in more often than the API allows one address
+ * to. Only that count starts again: the tests of the API check that the limit works.
+ */
+async function forgetLogins(): Promise<void> {
+  const redis = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
+  const keys = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].map(
+    (address) => `rate:login-ip:${createHash('sha256').update(address).digest('hex')}`,
+  );
+  const commands = [['AUTH', decodeURIComponent(redis.password)], ['DEL', ...keys], ['QUIT']];
+  const socket = connect(Number(redis.port || 6379), redis.hostname);
+  socket.end(commands.map((words) => `${words.join(' ')}\r\n`).join(''));
+  const answer = await text(socket);
+  expect(answer, 'Redis takes the commands').toMatch(/^\+OK\r\n:\d+\r\n/);
+}
+
 export async function login(page: Page, email: string, password = process.env.SEED_PASSWORD ?? '') {
+  await forgetLogins();
   await page.goto('/login');
   await page.getByLabel('E-mailadres').fill(email);
   await page.getByLabel('Wachtwoord', { exact: true }).fill(password);
@@ -78,7 +97,7 @@ export async function mailedPath(email: string): Promise<string> {
     link = new URL(/https?:\/\/\S+#\S+/.exec(await response.text())?.[0] ?? '');
   }).toPass({ timeout: 15_000 });
   if (!link) throw new Error('No link was mailed');
-  return link.pathname + link.hash;
+  return link.pathname + link.search + link.hash;
 }
 
 /** A PDF with a page for each of these words, in letters of plain ASCII. */

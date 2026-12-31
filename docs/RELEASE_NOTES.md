@@ -26,6 +26,25 @@
 - Een wifi waar je je op een webpagina moet aanmelden of een gebruikersnaam nodig hebt, werkt niet.
 - Een eigen opstartlogo zit er nog niet in.
 
+## 0.18: begeleide start voor nieuwe klanten
+
+### Nieuw
+
+- **Je eerste scherm**: een nieuwe eigenaar of beheerder wordt in vier stappen begeleid, van zijn zaak tot een scherm dat speelt. Stoppen mag; later gaat het verder waar het was.
+- Een ontwerp kiezen, eigen tekst en een foto of video invullen, en meteen zien hoe het wordt. Langere tekst wordt vanzelf kleiner.
+- Hulp bij het aansluiten van de player, en bij een scherm dat zwart blijft of geen code toont.
+- De mail voor een nieuwe klant leidt na het inloggen meteen naar de eigen organisatie.
+
+### Bijwerken van 0.17
+
+Werk bij zoals altijd. Er is geen migratie en er zijn geen nieuwe instellingen. De players hoeven niet mee.
+
+### Bekende beperkingen
+
+- Een klant kan zich niet zelf inschrijven. Een platformbeheerder voegt hem toe.
+- De player moet al geïnstalleerd zijn, met het adres van de server. Een staand scherm stelt de installateur in.
+- Een ontwerp met een menukaart, agenda of meerdere foto's maak je onder **Schermindelingen**.
+
 ## 0.17: automatisch betalen en herinneringen
 
 ### Nieuw
