@@ -212,6 +212,11 @@ describe('catalogues and albums', () => {
     });
     expect(await photos()).toEqual([image, null]);
     await owner.put(`/catalog/products/${id}`, { ...sofa, photoId: null }).expect(204);
+    // Screens still show it.
+    expect((await manifest()).pictures?.[catalog]).toHaveLength(1);
+    const { usedIn: still } = await bodyOf<{ usedIn: Usage[] }>(owner.get(`/media/${image}`));
+    expect(still).toContainEqual({ type: 'product', id, name: 'Sofa' });
+    await owner.post('/catalog/publish').expect(204);
     expect((await manifest()).pictures?.[catalog]).toEqual([]);
     const song = { mimeType: 'audio/mp4', durationMs: 1_000, width: 0, height: 0 };
     const photoId = await harness.readyMedia(tenantId, song);

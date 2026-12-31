@@ -3,6 +3,7 @@ import {
   type ContentRef,
   type FontSnapshot,
   type MediaSnapshot,
+  publishedCatalogSchema,
   type Usage,
   type When,
   whenSchema,
@@ -42,7 +43,10 @@ export async function mediaUsage(db: Database, tenantId: string, id: string): Pr
   const apps = await db.app.findMany({
     where: {
       ...{ tenantId, type: { in: ['music', 'album'] } },
-      settings: { path: ['mediaIds'], array_contains: [id] },
+      OR: [
+        { settings: { path: ['mediaIds'], array_contains: [id] } },
+        { publishedSettings: { path: ['mediaIds'], array_contains: [id] } },
+      ],
     },
     select: NAME,
     orderBy: { name: 'asc' },
@@ -52,11 +56,23 @@ export async function mediaUsage(db: Database, tenantId: string, id: string): Pr
     select: NAME,
     orderBy: { name: 'asc' },
   });
+  // Screens can still show a photo that the draft no longer has.
+  const catalog = await db.publishedCatalog.findFirst({
+    where: { tenantId, mediaIds: { has: id } },
+    select: { content: true },
+  });
+  const onScreen = catalog
+    ? publishedCatalogSchema
+        .parse(catalog.content)
+        .categories.flatMap((category) => category.products)
+        .filter((it) => it.photo?.id === id && !products.some((draft) => draft.id === it.id))
+        .map((it) => ({ id: it.id, name: it.name }))
+    : [];
   return [
     ...(brands > 0 ? [{ type: 'brand' as const, id: tenantId, name: null }] : []),
     ...campaigns.map((row) => ({ type: 'campaign' as const, ...row })),
     ...apps.map((row) => ({ type: 'app' as const, ...row })),
-    ...products.map((row) => ({ type: 'product' as const, ...row })),
+    ...[...products, ...onScreen].map((row) => ({ type: 'product' as const, ...row })),
     ...playlists.map((row) => ({ type: 'playlist' as const, ...row })),
     ...layouts.map((row) => ({ type: 'layout' as const, ...row })),
     ...players.map((row) => ({ type: 'player' as const, ...row })),

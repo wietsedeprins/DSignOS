@@ -7,6 +7,7 @@ import {
   MAX_CATEGORIES,
   MAX_PRODUCTS,
   nameKey,
+  publishedCatalogSchema,
   type SaveCategory,
   type SaveProduct,
 } from '@dsignos/contracts';
@@ -23,14 +24,22 @@ import { DATABASE, isUniqueViolation } from '../database.js';
 import { requireMedia } from '../content/usage.js';
 import type { TenantContext } from '../identity/access.js';
 import { type MediaRow, MediaService } from '../media/media.service.js';
-import { loadCatalog, lockCatalog, requireCategories, toProduct } from './catalog-rows.js';
+import {
+  loadCatalog,
+  lockCatalog,
+  publishSoldOut,
+  requireCategories,
+  type StoredCatalog,
+  toProduct,
+  toPublished,
+} from './catalog-rows.js';
 
 /** Changing every product of the largest catalog takes a while. */
 const IMPORT_LIMIT = { timeout: 30_000 };
 
 /**
- * What a customer sells. Like an app it has no draft: a change applies as soon as it is saved, on
- * every screen with a menu that shows it.
+ * What a customer sells. All of it together is one draft, which screens show after publishing. Only
+ * what is sold out applies at once.
  */
 @Injectable()
 export class CatalogService {
@@ -41,7 +50,9 @@ export class CatalogService {
   ) {}
 
   async get(tenantId: string): Promise<Catalog> {
-    const { categories, promotions } = await loadCatalog(this.db, tenantId);
+    const draft = await loadCatalog(this.db, tenantId);
+    const { categories, promotions } = draft;
+    const published = await this.db.publishedCatalog.findUnique({ where: { tenantId } });
     const toPhoto = async (row: MediaRow | null) => {
       const { id, name, thumbnailUrl } = row ? await this.media.toMedia(row) : {};
       return id && name && thumbnailUrl ? { id, name, url: thumbnailUrl } : null;
@@ -56,7 +67,38 @@ export class CatalogService {
         })),
       ),
       promotions,
+      hasChanges: differs(draft, published),
+      published: published && {
+        version: published.version,
+        publishedAt: published.publishedAt.toISOString(),
+      },
     };
+  }
+
+  /** Screens with a menu get everything that is saved now. Without changes this does nothing. */
+  async publish(context: TenantContext): Promise<void> {
+    const { tenantId } = context;
+    await this.change(tenantId, async (tx) => {
+      const draft = await loadCatalog(tx, tenantId);
+      const before = await tx.publishedCatalog.findUnique({ where: { tenantId } });
+      if (!differs(draft, before)) return;
+      const content = toPublished(draft);
+      const photos = content.categories.flatMap(({ products }) =>
+        products.flatMap(({ photo }) => photo?.id ?? []),
+      );
+      const version = (before?.version ?? 0) + 1;
+      const data = { version, content, mediaIds: [...new Set(photos)], publishedAt: new Date() };
+      await tx.publishedCatalog.upsert({
+        where: { tenantId },
+        create: { tenantId, ...data },
+        update: data,
+      });
+      await this.audit.record(tx, context, {
+        action: 'catalog.published',
+        resourceType: 'catalog',
+        metadata: { version },
+      });
+    });
   }
 
   // ---- Categories ----------------------------------------------------------------------------
@@ -104,7 +146,10 @@ export class CatalogService {
       const menus = await tx.app.count({
         where: {
           ...{ tenantId, type: { in: ['menu', 'catalog'] } },
-          settings: { path: ['categoryIds'], array_contains: [id] },
+          OR: [
+            { settings: { path: ['categoryIds'], array_contains: [id] } },
+            { publishedSettings: { path: ['categoryIds'], array_contains: [id] } },
+          ],
         },
       });
       if (menus > 0) throw new ConflictException('A menu still shows this category.');
@@ -209,6 +254,7 @@ export class CatalogService {
     await this.change(tenantId, async (tx) => {
       const { count } = await tx.product.updateMany({ where: { tenantId, id }, data: { soldOut } });
       if (count === 0) throw noProduct();
+      await publishSoldOut(tx, tenantId);
       await this.audit.record(tx, context, {
         action: soldOut ? 'product.sold_out' : 'product.available',
         resourceType: 'product',
@@ -278,6 +324,7 @@ export class CatalogService {
         }
         if (known.length + result.created > MAX_PRODUCTS) throw tooMany();
         await tx.product.createMany(added);
+        await publishSoldOut(tx, tenantId);
         await this.audit.record(tx, context, {
           action: 'catalog.imported',
           resourceType: 'catalog',
@@ -303,6 +350,13 @@ export class CatalogService {
       throw new ConflictException('This name is already there.');
     });
   }
+}
+
+/** Whether screens would change. Nothing at all does not have to be published. */
+function differs(draft: StoredCatalog, published: { content: unknown } | null): boolean {
+  const { categories, promotions } = draft;
+  if (!published) return categories.length + promotions.length > 0;
+  return !isDeepStrictEqual(toPublished(draft), publishedCatalogSchema.parse(published.content));
 }
 
 type Fields = Pick<SaveProduct, 'name' | 'description' | 'prices' | 'allergens'>;

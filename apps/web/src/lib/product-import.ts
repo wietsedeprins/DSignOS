@@ -166,7 +166,7 @@ const plain = (text: string) => (/^'[=+\-@\t]/.test(text) ? text.slice(1) : text
 const safe = (text: string) => (FORMULA.test(text) ? `'${text}` : text);
 
 /** A CSV file that Excel in Belgium opens, and that can be imported again. */
-export function catalogCsv({ categories }: Catalog): string {
+export function catalogCsv({ categories }: Pick<Catalog, 'categories'>): string {
   const rows = categories.flatMap(({ name: category, products }) =>
     products.map(({ name, description, prices, allergens, soldOut }) => [
       ...[category, name, description],

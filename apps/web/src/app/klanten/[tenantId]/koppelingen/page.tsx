@@ -150,7 +150,7 @@ function AddKey({ onAdded }: { onAdded: () => void }) {
           <small>
             {access === 'read'
               ? 'De assistent ziet schermen, inhoud, producten en planning, en verandert niets.'
-              : 'De assistent kan ook iets tonen of inplannen, prijzen en uitverkocht wijzigen, en een scherm herstarten. Dat staat meteen op je schermen.'}{' '}
+              : 'De assistent kan ook iets tonen of inplannen, prijzen en uitverkocht wijzigen, en een scherm herstarten. Dat staat meteen op je schermen, behalve prijzen: die moet de assistent of jij nog publiceren.'}{' '}
             Noodberichten, leden, reclame en facturen blijven altijd afgesloten.
           </small>
         </label>

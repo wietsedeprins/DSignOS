@@ -5,14 +5,20 @@ import { describeError, type ErrorTexts } from '../lib/errors';
 
 interface Props {
   children: ReactNode;
-  submitLabel: string;
+  submitLabel?: string;
   /** Leaves the button out, for example while nothing has changed. */
   hideSubmit?: boolean;
+  /**
+   * A bar with buttons above the fields, in place of the one button below them. A name and value on a
+   * button end up in the data.
+   */
+  bar?: (busy: boolean) => ReactNode;
   onSubmit: (data: FormData) => Promise<void>;
   errors?: ErrorTexts;
 }
 
-export function ApiForm({ children, submitLabel, hideSubmit, onSubmit, errors }: Props) {
+export function ApiForm(props: Props) {
+  const { children, submitLabel, hideSubmit, bar, onSubmit, errors } = props;
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -34,12 +40,15 @@ export function ApiForm({ children, submitLabel, hideSubmit, onSubmit, errors }:
       method="post"
       onSubmit={(event) => {
         event.preventDefault();
-        void submit(new FormData(event.currentTarget));
+        const { submitter } = event.nativeEvent;
+        void submit(new FormData(event.currentTarget, submitter));
       }}
     >
+      {bar?.(busy)}
+      {bar && error && <p role="alert">{error}</p>}
       {children}
-      {error && <p role="alert">{error}</p>}
-      {!hideSubmit && (
+      {!bar && error && <p role="alert">{error}</p>}
+      {!bar && !hideSubmit && (
         <button type="submit" disabled={busy}>
           {submitLabel}
         </button>

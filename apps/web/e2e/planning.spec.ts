@@ -71,8 +71,8 @@ test('from media to a screen: playlist, layout, schedule and emergency', async (
   await page.getByRole('button', { name: 'Naam opslaan' }).click();
   await expect(page.getByLabel(`Seconden voor ${soup}`)).toHaveValue('25');
   await expect(page.getByText('Je wijzigingen zijn nog niet opgeslagen.')).toBeVisible();
-  await page.getByRole('button', { name: 'Concept opslaan' }).click();
-  await expect(page.getByText('Het concept bevat wijzigingen')).toBeVisible();
+  await page.getByRole('button', { name: 'Opslaan', exact: true }).click();
+  await expect(page.getByText('Er zijn opgeslagen wijzigingen')).toBeVisible();
   await expect(items.first()).toContainText(soup);
   await page.getByRole('button', { name: 'Publiceren' }).click();
   await expect(page.getByText(/Schermen tonen versie 2/)).toBeVisible();
@@ -95,7 +95,7 @@ test('from media to a screen: playlist, layout, schedule and emergency', async (
   await page.getByRole('textbox', { name: /^Naam Alleen/ }).fill(`Klok ${id}`);
   await page.getByLabel('Titel op het scherm').fill('Welkom');
   await expect(page.getByRole('region', { name: 'Voorbeeld' }).getByText('Welkom')).toHaveCount(2);
-  await page.getByRole('button', { name: 'App opslaan' }).click();
+  await page.getByRole('button', { name: 'Publiceren' }).click();
   await expect(page.getByRole('heading', { name: `Klok ${id}` })).toBeVisible();
 
   // Layout: a playlist with a clock on top, moved with the mouse and with the keyboard.

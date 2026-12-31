@@ -40,7 +40,11 @@ export const usageSchema = z.object({
 });
 export type Usage = z.infer<typeof usageSchema>;
 
-/** The published state of a playlist or layout. A screen only ever shows this, never a draft. */
+/** Error codes: something in what is published was never published itself. */
+export const APPS_NOT_PUBLISHED = 'APPS_NOT_PUBLISHED';
+export const PRODUCTS_NOT_PUBLISHED = 'PRODUCTS_NOT_PUBLISHED';
+
+/** The published state of a playlist, a layout, an app or all products. A screen only ever shows this, never a draft. */
 export const publicationSchema = z.object({
   /** Null while it was never published. */
   published: z.object({ version: z.number().int(), publishedAt: z.iso.datetime() }).nullable(),

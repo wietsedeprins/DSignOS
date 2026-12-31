@@ -183,9 +183,11 @@ export function PlaylistEditor({ playlist, path, screenTags, onChange }: Props) 
             409:
               own.length === 0
                 ? 'Voeg eerst een eigen afbeelding, video of app toe. Alleen reclame is niet genoeg.'
-                : 'Publiceer eerst de afspeellijsten en schermindelingen in deze lijst. Je concept is wel opgeslagen.',
+                : 'Publiceer eerst de afspeellijsten en schermindelingen in deze lijst. Je wijzigingen zijn wel opgeslagen.',
+            APPS_NOT_PUBLISHED:
+              'Publiceer eerst de apps in deze lijst, ook de muziek. Je wijzigingen zijn wel opgeslagen.',
             PLAYLIST_LOOP:
-              'Een van deze afspeellijsten bevat deze lijst zelf, in haar concept of op de schermen. Zo zou ze nooit eindigen.',
+              'Een van deze afspeellijsten bevat deze lijst zelf, in wat opgeslagen is of op de schermen. Zo zou ze nooit eindigen.',
             LAYOUT_IN_LAYOUT:
               'Deze afspeellijst staat in een zone van een schermindeling. Dan kan er geen schermindeling in, ook niet via een andere lijst.',
           }}

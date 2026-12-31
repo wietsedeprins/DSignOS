@@ -98,7 +98,8 @@ export class PlaylistsController {
     schema: toOpenApiSchema(playlistDetailSchema),
   })
   @ApiConflictResponse({
-    description: 'The playlist holds nothing, or a playlist or layout in it was never published.',
+    description:
+      'The playlist holds nothing, or a playlist, layout or app in it was never published.',
   })
   publish(
     @CurrentTenant() tenant: TenantContext,

@@ -7,7 +7,7 @@ import { AppView } from '../../../../components/app-view';
 import { Loaded, useResource } from '../../../../components/resource';
 import { useTenant } from '../../../../components/tenant';
 import { fetchAll } from '../../../../lib/api';
-import { APP_LABELS, byName } from '../../../../lib/labels';
+import { APP_LABELS, byName, publicationText } from '../../../../lib/labels';
 
 const appPages = pageSchema(appSchema);
 
@@ -35,21 +35,26 @@ export default function AppsPage() {
             <p>Er zijn nog geen apps.</p>
           ) : (
             <ul className="media" aria-label="Apps">
-              {byName(all, ({ name }) => name).map(({ id, name, app, feed }) => (
-                <li key={id}>
-                  <Link href={`${base}/${id}`}>
-                    <span className="thumbnail app-thumbnail">
-                      <AppView app={app} feed={feed} empty="Nog geen gegevens" />
-                    </span>
-                    <span className="file">{name}</span>
-                    <small className={feed?.problem ? 'problem' : undefined}>
-                      {APP_LABELS[app.type]}
-                      {feed?.problem &&
-                        (feed.data || isDrawn(app) ? ', ophalen lukt niet' : ', adres werkt niet')}
-                    </small>
-                  </Link>
-                </li>
-              ))}
+              {byName(all, ({ name }) => name).map(
+                ({ id, name, app, feed, published, hasChanges }) => (
+                  <li key={id}>
+                    <Link href={`${base}/${id}`}>
+                      <span className="thumbnail app-thumbnail">
+                        <AppView app={app} feed={feed} empty="Nog geen gegevens" />
+                      </span>
+                      <span className="file">{name}</span>
+                      <small className={feed?.problem ? 'problem' : undefined}>
+                        {APP_LABELS[app.type]}
+                        {hasChanges && `, ${publicationText({ published, hasChanges })}`}
+                        {feed?.problem &&
+                          (feed.data || isDrawn(app)
+                            ? ', ophalen lukt niet'
+                            : ', adres werkt niet')}
+                      </small>
+                    </Link>
+                  </li>
+                ),
+              )}
             </ul>
           )
         }

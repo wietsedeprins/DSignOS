@@ -78,10 +78,10 @@ async function newApp(type: 'agenda' | 'weather' = 'agenda', status = 'active') 
   const { id: appId } = await db.app.create({
     data: {
       ...{ tenantId: tenant.id, name: 'App', type, settings: LOOK, source },
-      feed: { create: { nextFetchAt: NOW } },
+      feeds: { create: { stage: 'draft', nextFetchAt: NOW } },
     },
   });
-  const where = { tenantId_appId: { tenantId: tenant.id, appId } };
+  const where = { tenantId_appId_stage: { tenantId: tenant.id, appId, stage: 'draft' } };
   return { where, feed: () => db.appFeed.findUniqueOrThrow({ where }) };
 }
 
@@ -131,6 +131,28 @@ describe('app data', () => {
     expect(await feed()).toMatchObject({ data: null, fetchedAt: null });
   });
 
+  it('comes from the published address for screens, and from the new one for the draft', async () => {
+    const { where } = await newApp();
+    const { tenantId, appId } = where.tenantId_appId_stage;
+    await db.app.update({
+      where: { tenantId_id: { tenantId, id: appId } },
+      data: {
+        ...{ publishedSettings: LOOK, publishedSource: { url: 'https://calendar.example/old' } },
+        ...{ publishedVersion: 1, publishedAt: NOW },
+        feeds: { create: { stage: 'published', nextFetchAt: NOW } },
+      },
+    });
+    fetchCalendar.mockImplementation((url) =>
+      Promise.resolve(calendar(url === URL ? 'Nieuw' : 'Oud')),
+    );
+    await feeds.run(NOW);
+    const found = await db.appFeed.findMany({ where: { appId }, orderBy: { stage: 'asc' } });
+    expect(found).toMatchObject([
+      { stage: 'draft', data: { events: [{ title: 'Nieuw' }] } },
+      { stage: 'published', data: { events: [{ title: 'Oud' }] } },
+    ]);
+  });
+
   it('is not fetched for a customer that has stopped', async () => {
     await newApp('agenda', 'suspended');
     await feeds.run(NOW);
@@ -143,10 +165,10 @@ describe('app data', () => {
     const { id: appId } = await db.app.create({
       data: {
         ...{ tenantId: tenant.id, name: 'Site', type, settings },
-        feed: { create: { nextFetchAt: NOW } },
+        feeds: { create: { stage: 'draft', nextFetchAt: NOW } },
       },
     });
-    const where = { tenantId_appId: { tenantId: tenant.id, appId } };
+    const where = { tenantId_appId_stage: { tenantId: tenant.id, appId, stage: 'draft' } };
     await feeds.run(NOW);
     expect(checkAddress).toHaveBeenCalledWith(settings.url);
     const found = await db.appFeed.findUniqueOrThrow({ where });

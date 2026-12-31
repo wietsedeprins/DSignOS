@@ -3,11 +3,15 @@ import {
   type Catalog,
   type Discount,
   type Price,
+  PRODUCTS_NOT_PUBLISHED,
   type Product,
   type Promotion,
+  type PublishedCatalog,
+  publishedCatalogSchema,
 } from '@dsignos/contracts';
 import type { Database, Prisma } from '@dsignos/database';
-import { BadRequestException } from '@nestjs/common';
+import { CodedException } from '@dsignos/server-kit';
+import { BadRequestException, HttpStatus } from '@nestjs/common';
 import { MEDIA_FILES } from '../media/media.service.js';
 
 const BY_POSITION = { orderBy: [{ position: 'asc' }, { id: 'asc' }] } satisfies {
@@ -15,7 +19,11 @@ const BY_POSITION = { orderBy: [{ position: 'asc' }, { id: 'asc' }] } satisfies 
 };
 
 export const WITH_TARGETS = {
-  targets: { select: { categoryId: true, productId: true } },
+  // In a fixed order, to compare the draft with what is published.
+  targets: {
+    select: { categoryId: true, productId: true },
+    orderBy: [{ categoryId: 'asc' }, { productId: 'asc' }],
+  },
 } satisfies Prisma.PromotionInclude;
 
 /** Without the address of the photo, which a screen does not need. */
@@ -26,14 +34,10 @@ export type StoredCatalog = Pick<Catalog, 'promotions'> & {
   categories: (Omit<Catalog['categories'][number], 'products'> & { products: StoredProduct[] })[];
 };
 
-/** All of it, or only these categories, for a screen. */
-export async function loadCatalog(
-  db: Database,
-  tenantId: string,
-  categoryIds?: string[],
-): Promise<StoredCatalog> {
+/** The draft. */
+export async function loadCatalog(db: Database, tenantId: string): Promise<StoredCatalog> {
   const categories = await db.productCategory.findMany({
-    where: { tenantId, ...(categoryIds && { id: { in: categoryIds } }) },
+    where: { tenantId },
     include: { products: { include: { photo: { include: MEDIA_FILES } }, ...BY_POSITION } },
     ...BY_POSITION,
   });
@@ -48,6 +52,59 @@ export async function loadCatalog(
     })),
     promotions: promotions.map(toPromotion),
   };
+}
+
+/** The draft as it would be stored for screens. */
+export const toPublished = ({ categories, promotions }: StoredCatalog): PublishedCatalog => ({
+  categories: categories.map(({ products, ...category }) => ({
+    ...category,
+    products: products.map((it) => ({ ...it, photo: it.photo && { id: it.photo.id } })),
+  })),
+  promotions,
+});
+
+/** What screens show. Nothing while it was never published. */
+export async function loadPublishedCatalog(
+  db: Database,
+  tenantId: string,
+): Promise<PublishedCatalog> {
+  const row = await db.publishedCatalog.findUnique({ where: { tenantId } });
+  return row ? publishedCatalogSchema.parse(row.content) : { categories: [], promotions: [] };
+}
+
+/** A menu on a screen would leave out what is not there. */
+export async function requirePublishedCategories(
+  tx: Database,
+  tenantId: string,
+  ids: string[],
+): Promise<void> {
+  const { categories } = await loadPublishedCatalog(tx, tenantId);
+  if (ids.some((id) => !categories.some((it) => it.id === id))) {
+    throw new CodedException(
+      PRODUCTS_NOT_PUBLISHED,
+      'Publish the products first.',
+      HttpStatus.CONFLICT,
+    );
+  }
+}
+
+/** Somebody who sells the last portion does not wait for the rest of the draft. */
+export async function publishSoldOut(tx: Database, tenantId: string): Promise<void> {
+  const { categories, promotions } = await loadPublishedCatalog(tx, tenantId);
+  const rows = await tx.product.findMany({
+    where: { tenantId },
+    select: { id: true, soldOut: true },
+  });
+  const now = new Map(rows.map(({ id, soldOut }) => [id, soldOut]));
+  const content = {
+    promotions,
+    categories: categories.map((category) => ({
+      ...category,
+      // One that the draft no longer has stays as it was.
+      products: category.products.map((it) => ({ ...it, soldOut: now.get(it.id) ?? it.soldOut })),
+    })),
+  };
+  await tx.publishedCatalog.updateMany({ where: { tenantId }, data: { content } });
 }
 
 export function toProduct(row: Prisma.ProductGetPayload<object>): Omit<Product, 'photo'> {

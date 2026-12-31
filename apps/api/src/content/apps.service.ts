@@ -5,6 +5,7 @@ import {
   type AppDetail,
   appFeedSchema,
   type AppFeed,
+  APPS_NOT_PUBLISHED,
   CHECKED_TYPES,
   type AppType,
   MAX_APPS,
@@ -16,28 +17,28 @@ import {
   type WeatherSource,
 } from '@dsignos/contracts';
 import { type Database, Prisma, type PrismaClient } from '@dsignos/database';
+import { CodedException } from '@dsignos/server-kit';
 import {
   BadRequestException,
   ConflictException,
+  HttpStatus,
   Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
-import { requireCategories } from '../catalog/catalog-rows.js';
+import { requireCategories, requirePublishedCategories } from '../catalog/catalog-rows.js';
 import { DATABASE } from '../database.js';
 import type { TenantContext } from '../identity/access.js';
 import { toPage } from '../validation.js';
 import { requireMedia } from './usage.js';
 
-export const WITH_FEED = { feed: true } as const;
+export const WITH_FEED = { feeds: true } as const;
+type StoredApp = Prisma.AppGetPayload<object>;
 type AppRow = Prisma.AppGetPayload<{ include: typeof WITH_FEED }>;
 type Source = WeatherSource | AgendaSource;
 
-/**
- * Clocks, tickers, the weather and so on. There is no draft: like a schedule, a change applies as
- * soon as it is saved, on every screen that shows the app.
- */
+/** Clocks, tickers, the weather and so on. Like a playlist, an app has a draft and what screens show. */
 @Injectable()
 export class AppsService {
   constructor(
@@ -84,7 +85,7 @@ export class AppsService {
         data: {
           ...{ tenantId, name, type, settings },
           ...(source && { source }),
-          ...(addressOf(input) !== null && { feed: { create: {} } }),
+          ...(addressOf(input) !== null && { feeds: { create: { stage: 'draft' } } }),
         },
       });
       await this.audit.record(tx, context, {
@@ -98,6 +99,7 @@ export class AppsService {
     return this.get(context, id);
   }
 
+  /** Changes only the draft. Screens keep showing what was published. */
   async update(context: TenantContext, id: string, input: SaveApp): Promise<AppDetail> {
     const { tenantId } = context;
     const key = { tenantId_id: { tenantId, id } };
@@ -108,18 +110,15 @@ export class AppsService {
       if (before.type !== type) throw new BadRequestException('The type of an app cannot change.');
       const source = sourceOf(input);
       await requireContents(tx, tenantId, input);
-      await tx.app.update({ where: key, data: { name, settings, ...(source && { source }) } });
+      const after = await tx.app.update({
+        where: key,
+        data: { name, settings, ...(source && { source }) },
+      });
+      await tx.app.update({ where: key, data: { hasChanges: differsFromPublished(after) } });
       const address = addressOf(input);
       const isNewSource = address !== null && !isDeepStrictEqual(addressOf(before), address);
       if (isNewSource) {
-        // What was fetched belongs to another place or calendar, so no screen may show it any more.
-        await tx.appFeed.update({
-          where: { tenantId_appId: { tenantId, appId: id } },
-          data: {
-            ...{ revision: { increment: 1 }, data: Prisma.DbNull, fetchedAt: null },
-            ...{ nextFetchAt: new Date(), failures: 0, problem: null },
-          },
-        });
+        await this.setDraftFeed(tx, before, address);
       }
       await this.audit.record(tx, context, {
         action: 'app.updated',
@@ -130,6 +129,71 @@ export class AppsService {
       });
     });
     return this.get(context, id);
+  }
+
+  /** Screens that show the app get what is saved now. Without changes this does nothing. */
+  async publish(context: TenantContext, id: string): Promise<AppDetail> {
+    const { tenantId } = context;
+    const key = { tenantId_id: { tenantId, id } };
+    await this.db.$transaction(async (tx) => {
+      if (!(await lockApp(tx, tenantId, id))) throw notFound();
+      const app = await tx.app.findUniqueOrThrow({ where: key });
+      if (!app.hasChanges) return;
+      if (app.type === 'menu' || app.type === 'catalog') {
+        const { categoryIds } = app.settings as { categoryIds: string[] };
+        await requirePublishedCategories(tx, tenantId, categoryIds);
+      }
+      const version = (app.publishedVersion ?? 0) + 1;
+      await tx.app.update({
+        where: key,
+        data: {
+          publishedSettings: app.settings ?? Prisma.DbNull,
+          publishedSource: app.source ?? Prisma.DbNull,
+          ...{ publishedVersion: version, publishedAt: new Date(), hasChanges: false },
+        },
+      });
+      const where = { tenantId, appId: id };
+      if ((await tx.appFeed.count({ where: { ...where, stage: 'draft' } })) > 0) {
+        await tx.appFeed.deleteMany({ where: { ...where, stage: 'published' } });
+        // Screens get what was already fetched. A fetch that is still running comes too late, so the
+        // worker looks again.
+        await tx.appFeed.updateMany({
+          where: { ...where, stage: 'draft' },
+          data: { stage: 'published', revision: { increment: 1 }, nextFetchAt: new Date() },
+        });
+      }
+      await this.audit.record(tx, context, {
+        action: 'app.published',
+        resourceType: 'app',
+        resourceId: id,
+        metadata: { version },
+      });
+    });
+    return this.get(context, id);
+  }
+
+  /** After the draft got another address. Screens keep the data of the published one. */
+  private async setDraftFeed(tx: Database, app: StoredApp, address: unknown): Promise<void> {
+    const { tenantId, id: appId, type } = app;
+    const isPublished =
+      app.publishedSettings !== null &&
+      isDeepStrictEqual(
+        addressOf({ type, source: app.publishedSource, settings: app.publishedSettings }),
+        address,
+      );
+    if (isPublished) {
+      await tx.appFeed.deleteMany({ where: { tenantId, appId, stage: 'draft' } });
+      return;
+    }
+    // What was fetched belongs to another place or calendar.
+    await tx.appFeed.upsert({
+      where: { tenantId_appId_stage: { tenantId, appId, stage: 'draft' } },
+      create: { tenantId, appId, stage: 'draft' },
+      update: {
+        ...{ revision: { increment: 1 }, data: Prisma.DbNull, fetchedAt: null },
+        ...{ nextFetchAt: new Date(), failures: 0, problem: null },
+      },
+    });
   }
 
   async remove(context: TenantContext, id: string): Promise<void> {
@@ -149,17 +213,28 @@ export class AppsService {
   }
 }
 
-export function toApp({ id, name, type, settings, feed, updatedAt }: AppRow): App {
+/** The draft, with the data that belongs to it. */
+export function toApp(row: AppRow): App {
+  const { id, name, type, settings, feeds, updatedAt } = row;
+  const { publishedVersion: version, publishedAt, hasChanges } = row;
+  const feed = feeds.find(({ stage }) => stage === 'draft') ?? feeds[0];
   return {
     ...{ id, name, app: screenAppSchema.parse({ type: type as AppType, settings }) },
-    feed: feed && toFeed(feed),
+    feed: feed ? toFeed(feed) : null,
+    hasChanges,
+    // A CHECK constraint fills in both or none.
+    published:
+      version !== null && publishedAt ? { version, publishedAt: publishedAt.toISOString() } : null,
     updatedAt: updatedAt.toISOString(),
   };
 }
 
-function toFeed({ data, fetchedAt, problem }: NonNullable<AppRow['feed']>): AppFeed {
+function toFeed({ data, fetchedAt, problem }: AppRow['feeds'][number]): AppFeed {
   return appFeedSchema.parse({ data, problem, fetchedAt: fetchedAt?.toISOString() ?? null });
 }
+
+const differsFromPublished = (app: StoredApp): boolean =>
+  !isDeepStrictEqual([app.settings, app.source], [app.publishedSettings, app.publishedSource]);
 
 const sourceOf = (input: SaveApp): Source | null => ('source' in input ? input.source : null);
 
@@ -218,6 +293,22 @@ export async function requireApps(
     ORDER BY id FOR SHARE`;
   if (rows.length < wanted.length) {
     throw new BadRequestException('Some of these apps do not exist.');
+  }
+}
+
+/** Screens only show what is published, so what they get cannot refer to anything else. */
+export async function requirePublishedApps(
+  tx: Database,
+  tenantId: string,
+  ids: string[],
+): Promise<void> {
+  const where = { tenantId, id: { in: ids }, publishedAt: null };
+  if ((await tx.app.count({ where })) > 0) {
+    throw new CodedException(
+      APPS_NOT_PUBLISHED,
+      'Publish the apps in this first.',
+      HttpStatus.CONFLICT,
+    );
   }
 }
 

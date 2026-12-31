@@ -110,7 +110,7 @@ Los daarvan kan een klant zijn eigen AI-assistent schermen laten bedienen. Een e
 
 Media komt op een scherm via een afspeellijst of een schermindeling. Een schermindeling verdeelt het scherm in zones met media, een afspeellijst of een app.
 
-- Wat je bewaart is een concept. Pas na publiceren krijgen schermen de nieuwe versie. Een gepubliceerde versie verandert nooit meer.
+- **Opslaan** verandert niets op je schermen. Pas na **Publiceren** krijgen ze de nieuwe versie. Een gepubliceerde versie verandert nooit meer.
 - Een planning geldt voor schermen en schermgroepen, eenmalig, elke week op gekozen dagen, elke maand of elk jaar, en gaat in zodra je ze bewaart. Ze volgt haar eigen tijdzone, ook bij de overgang naar zomer- of winteruur.
 - In een afspeellijst staan media, apps, reclameplaatsen, andere afspeellijsten, schermindelingen en tags. Een tag speelt alle media met die tag, ook wat je later toevoegt.
 - Onder **Voorwaarden** kies je per item op welke dagen en uren het speelt, en op schermen met welke tag. Schermen krijgen tags op hun pagina onder **Players**. Een bestand kan ook zelf dagen en uren hebben; die gelden overal en meteen.
@@ -122,7 +122,7 @@ Media komt op een scherm via een afspeellijst of een schermindeling. Een schermi
 
 Een klok, aftellen, tekst, een lichtkrant, een QR-code, wifi delen, het weer of een agenda, in eigen kleuren. Een app staat in een afspeellijst of in een zone.
 
-- Een app heeft geen concept: wat je bewaart, komt meteen op elk scherm dat ze toont.
+- Ook een app heeft **Opslaan** en **Publiceren**. Een afspeellijst of schermindeling kun je pas publiceren als de apps erin gepubliceerd zijn. Daarna volgt elk scherm vanzelf als je de app opnieuw publiceert.
 - De worker haalt het weer op bij MET Norway, en agenda's via een ICS-link. Vul voor het weer `WEATHER_CONTACT` in `deploy/.env` in.
 - Zonder internet gaat een scherm verder met de laatste gegevens. Zijn die te oud, dan slaat een afspeellijst de app over.
 - Plaatsnamen komen van [GeoNames](https://www.geonames.org) (CC BY 4.0), het weer van MET Norway (CC BY 4.0).
@@ -149,7 +149,7 @@ Dit vraagt playersoftware 0.14.
 
 Onder **Producten** vul je gerechten, dranken of artikelen één keer in. De app **Menukaart of prijslijst** toont de categorieën die je kiest.
 
-- Een nieuwe prijs of **Uitverkocht** staat binnen een minuut op elk scherm met internet, zonder te publiceren. Een vorige versie van een scherm terugzetten brengt nooit oude prijzen terug.
+- Producten, prijzen en acties publiceer je samen, met één knop. Alleen **Uitverkocht** staat binnen een minuut op elk scherm met internet, zonder te publiceren. Een vorige versie van een scherm terugzetten brengt nooit oude prijzen terug.
 - **Acties en happy hour** wisselen vanzelf op de gekozen dagen en uren, volgens de klok van de locatie, ook zonder internet. Bij meer acties tegelijk telt de laagste prijs.
 - Vink per product aan dat de allergenen nagekeken zijn. Zolang dat voor een product niet zo is, vraagt de kaart gasten om naar allergenen te vragen.
 - **Excel** leest een `.xlsx` of `.csv` en toont eerst wat er zal gebeuren. Er wordt nooit iets verwijderd. Je kunt de lijst ook downloaden, aanpassen en opnieuw inlezen.

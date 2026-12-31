@@ -619,6 +619,90 @@ describe('the migration to touch and screens in sync', () => {
   });
 });
 
+describe('the migration to saving and publishing', () => {
+  it('keeps on the screens what is there now, and refuses what cannot be', async () => {
+    const old = await createTemporaryDatabase();
+    const client = new pg.Client({ connectionString: old.url });
+    await client.connect();
+    try {
+      const directory = new URL('../migrations/', import.meta.url);
+      const names = (await readdir(directory)).filter((name) => /^\d/.test(name)).sort();
+      const run = async (name: string) =>
+        client.query(await readFile(new URL(`${name}/migration.sql`, directory), 'utf8'));
+      const last = names.findIndex((name) => name.endsWith('_save_and_publish'));
+      for (const name of names.slice(0, last)) await run(name);
+      await client.query(`
+        INSERT INTO tenants (name, slug) VALUES ('A', 'a'), ('Leeg', 'leeg');
+        INSERT INTO apps (tenant_id, name, type, settings, source)
+          SELECT id, 'Weer', 'weather', '{"show":"now"}', '{"name":"Gent"}' FROM tenants WHERE slug = 'a';
+        INSERT INTO app_feeds (tenant_id, app_id, data) SELECT tenant_id, id, '{"type":"weather"}' FROM apps;
+        INSERT INTO product_categories (tenant_id, name, name_key, position)
+          SELECT id, n, n, 3 - ascii(n) + ascii('a') FROM tenants, unnest(ARRAY['a', 'b']) n WHERE slug = 'a';
+        INSERT INTO products (tenant_id, category_id, name, name_key, prices, position, sold_out,
+            allergens, allergens_known)
+          SELECT tenant_id, id, n, n, '[{"label":"","cents":350}]', 1, n = 'x',
+            CASE WHEN n = 'x' THEN ARRAY['milk'] ELSE '{}' END, n = 'x'
+          FROM product_categories, unnest(ARRAY['x', 'y']) n WHERE product_categories.name = 'a';
+        INSERT INTO promotions (tenant_id, name, discount, weekdays, start_time, end_time, last_date)
+          SELECT id, 'H', '{"type":"none"}', '{1}', '17:00', '19:00', '2027-01-31'
+          FROM tenants WHERE slug = 'a';
+        INSERT INTO promotion_targets (tenant_id, promotion_id, category_id)
+          SELECT p.tenant_id, p.id, c.id FROM promotions p, product_categories c WHERE c.name = 'b'`);
+      for (const name of names.slice(last)) await run(name);
+
+      const apps = await client.query(
+        `SELECT a.published_settings, a.published_source, a.published_version, a.has_changes, f.stage
+         FROM apps a JOIN app_feeds f ON f.app_id = a.id`,
+      );
+      expect(apps.rows).toEqual([
+        {
+          ...{ published_settings: { show: 'now' }, published_source: { name: 'Gent' } },
+          ...{ published_version: 1, has_changes: false, stage: 'published' },
+        },
+      ]);
+      const { rows } = await client.query<{ content: { categories: { id: string }[] } }>(
+        'SELECT content FROM published_catalogs',
+      );
+      // Nothing for a customer without products.
+      expect(rows).toHaveLength(1);
+      const product = { description: '', prices: [{ label: '', cents: 350 }], photo: null };
+      expect(rows[0]?.content).toMatchObject({
+        categories: [
+          { name: 'b', products: [] },
+          {
+            name: 'a',
+            products: expect.arrayContaining([
+              expect.objectContaining({
+                ...product,
+                name: 'x',
+                soldOut: true,
+                allergens: ['milk'],
+              }),
+              expect.objectContaining({ ...product, name: 'y', soldOut: false, allergens: null }),
+            ]) as unknown,
+          },
+        ],
+        promotions: [
+          {
+            ...{ name: 'H', discount: { type: 'none' }, weekdays: [1], startTime: '17:00' },
+            ...{ firstDate: null, lastDate: '2027-01-31', enabled: true, productIds: [] },
+            categoryIds: [rows[0]?.content.categories[0]?.id],
+          },
+        ],
+      });
+      const change = async (sql: string, problem: string) =>
+        expect(client.query(sql)).rejects.toThrow(problem);
+      await change('UPDATE apps SET published_settings = NULL', 'apps_published_check');
+      await change(`UPDATE app_feeds SET stage = 'other'`, 'app_feeds_stage_check');
+      await client.query('DELETE FROM tenants');
+      expect((await client.query('SELECT 1 FROM published_catalogs')).rowCount).toBe(0);
+    } finally {
+      await client.end();
+      await old.drop();
+    }
+  });
+});
+
 describe('keys and AI requests', () => {
   it('are limited to what the API knows, and a key leaves with its member', async () => {
     const own = await createTemporaryDatabase();

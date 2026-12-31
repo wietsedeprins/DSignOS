@@ -29,7 +29,7 @@ import { DATABASE } from '../database.js';
 import type { TenantContext } from '../identity/access.js';
 import { MEDIA_FILES, MediaService } from '../media/media.service.js';
 import { toPage } from '../validation.js';
-import { requireApps, toApp, WITH_FEED } from './apps.service.js';
+import { requireApps, requirePublishedApps, toApp, WITH_FEED } from './apps.service.js';
 import { lockNesting, playlistLoop, requireSoundNesting } from './nesting.js';
 import {
   contentUsage,
@@ -194,15 +194,17 @@ export class PlaylistsService {
       const idsIn = (find: (entry: PlaylistEntry) => string | null) => [
         ...new Set(entries.flatMap((entry) => find(entry) ?? [])),
       ];
+      const appIds = [
+        ...idsIn((it) => (it.type === 'app' ? it.appId : null)),
+        ...(snapshot.musicAppId ? [snapshot.musicAppId] : []),
+      ];
+      await requirePublishedApps(tx, tenantId, appIds);
       const { id: publishedId } = await tx.playlistVersion.create({
         data: {
           ...{ tenantId, playlistId: id, version, snapshot, publishedById: userId },
           mediaIds: idsIn((it) => (it.type === 'media' ? it.media.mediaId : null)),
           placementIds: idsIn((it) => (it.type === 'ad' ? it.placementId : null)),
-          appIds: [
-            ...idsIn((it) => (it.type === 'app' ? it.appId : null)),
-            ...(snapshot.musicAppId ? [snapshot.musicAppId] : []),
-          ],
+          appIds,
           playlistIds: idsIn((it) => (it.type === 'playlist' ? it.playlistId : null)),
           layoutIds: idsIn((it) => (it.type === 'layout' ? it.layoutId : null)),
         },

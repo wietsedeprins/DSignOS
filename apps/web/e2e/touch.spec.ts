@@ -77,10 +77,14 @@ test('visitors find their way on a touch screen, and buttons and emergencies com
     const example = page.getByRole('region', { name: 'Voorbeeld' }).locator('.landscape');
     await example.getByText(`Stoel ${id}`).click();
     await expect(example.getByText('Van eik')).toBeVisible();
-    await page.getByRole('button', { name: 'App opslaan' }).click();
+    // A menu or catalogue goes to the screens after its products.
+    await page.getByRole('button', { name: 'Publiceren' }).click();
+    await expect(page.getByText('Publiceer eerst je producten')).toBeVisible();
+    await api.send('POST', '/catalog/publish');
+    await page.getByRole('button', { name: 'Publiceren' }).click();
     await page.waitForURL(/\/apps\/[\w-]{36}$/);
     const catalog = page.url().split('/').at(-1) ?? '';
-    const album = await make('/apps', {
+    const album = await api.newApp({
       ...{ name: `Album ${id}`, type: 'album' },
       settings: { ...LOOK, mediaIds: [first, second], autoSeconds: 0 },
     });

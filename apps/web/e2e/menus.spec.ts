@@ -78,6 +78,12 @@ test('an editor fills in products, a happy hour and a menu', async ({ page }) =>
   await section.getByRole('button', { name: 'Kriek omhoog' }).click();
   await expect(section.getByRole('listitem').first()).toContainText('Kriek');
 
+  // Everything so far is only saved. Another test can publish this customer's products too.
+  const publishing = page.getByRole('region', { name: 'Publiceren' });
+  await publishing.getByRole('button', { name: 'Publiceren' }).click();
+  await expect(publishing).toContainText(/Schermen tonen versie \d+/);
+  await expect(publishing).not.toContainText('Er zijn opgeslagen wijzigingen');
+
   await page.getByRole('link', { name: 'Acties en happy hour' }).click();
   await page.getByLabel('Naam op het scherm').last().fill(`Happy ${id}`);
   await page.getByLabel('Procent').last().fill('50');
@@ -92,14 +98,14 @@ test('an editor fills in products, a happy hour and a menu', async ({ page }) =>
   await page.getByRole('link', { name: 'App maken' }).click();
   await page.getByRole('button', { name: 'Menukaart of prijslijst' }).click();
   await page.getByRole('textbox', { name: /^Naam Alleen/ }).fill(`Kaart ${id}`);
-  await page.getByRole('button', { name: 'App opslaan' }).click();
+  await page.getByRole('button', { name: 'Opslaan', exact: true }).click();
   await expect(page.getByText('Kies minstens één categorie.')).toBeVisible();
   await page.getByLabel(`${category} (2)`).check();
   const preview = page.getByRole('region', { name: 'Voorbeeld' }).locator('.app-menu').first();
   await expect(preview).toContainText('Kriek');
   await expect(preview).toContainText('2,00');
   await expect(preview).toContainText('Vraag ons gerust naar allergenen.');
-  await page.getByRole('button', { name: 'App opslaan' }).click();
+  await page.getByRole('button', { name: 'Opslaan', exact: true }).click();
   await expect(page.getByRole('heading', { name: `Kaart ${id}` })).toBeVisible();
   const [, appId = ''] = /apps\/([\w-]+)/.exec(page.url()) ?? [];
 
@@ -199,7 +205,7 @@ test('a screen follows sold out and a promotion, and keeps its menu offline', as
     const soup = await make('/catalog/products', product('Tomatensoep', 650));
     const name = '<b>Kaaskroketten</b>';
     await make('/catalog/products', product(name, 1200));
-    const appId = await make('/apps', {
+    const appId = await api.newApp({
       ...{ name: `Kaart ${id}`, type: 'menu' },
       settings: {
         ...{ ...LOOK, title: 'Vandaag', categoryIds: [categoryId], columns: 1 },
@@ -229,6 +235,7 @@ test('a screen follows sold out and a promotion, and keeps its menu offline', as
       ...{ ...ALL_DAY, name: 'Happy hour', discount: { type: 'percent', percent: 25 } },
       ...{ categoryIds: [categoryId], productIds: [] },
     });
+    await api.send('POST', '/catalog/publish');
     await expect(menu).toContainText('9,00', { timeout: 45_000 });
     await expect(menu).toContainText('Happy hour');
 

@@ -57,10 +57,15 @@ function AppScreen({ appId }: { appId: string }) {
               <AppForm
                 initial={draftOf(detail)}
                 feed={detail.feed}
-                submitLabel="Wijzigingen opslaan"
-                onSave={async (body) => {
-                  await callApi(path, 'PUT', body, tenant.id);
-                  resource.reload();
+                publication={detail}
+                onSave={async (body, publish) => {
+                  try {
+                    await callApi(path, 'PUT', body, tenant.id);
+                    if (publish) await callApi(`${path}/publish`, 'POST', undefined, tenant.id);
+                  } finally {
+                    // Also when only saving worked.
+                    resource.reload();
+                  }
                 }}
               />
             ) : (

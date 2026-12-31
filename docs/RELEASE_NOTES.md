@@ -1,5 +1,27 @@
 # Release notes
 
+## 0.20: opslaan en publiceren
+
+### Nieuw
+
+- **Apps**, zoals een tekst, het weer of een menukaart, hebben nu twee knoppen. **Opslaan** bewaart je werk, maar verandert niets op je schermen. **Publiceren** zet het op de schermen.
+- **Producten, prijzen en acties** werken ook zo. Je bereidt alles rustig voor en publiceert het in één keer, bovenaan bij **Producten** of **Acties en happy hour**.
+- **Uitverkocht** werkt nog altijd meteen, zonder te publiceren.
+- Bij afspeellijsten en schermindelingen bestond dit al. De knop **Concept opslaan** heet daar nu ook **Opslaan**.
+- Je ziet overal of er opgeslagen wijzigingen zijn die nog niet op je schermen staan.
+
+### Bijwerken
+
+1. Werk bij zoals altijd. Er is één migratie. De players hoeven niet mee.
+2. Wat nu op je schermen staat, blijft staan: alles wat al opgeslagen was, telt als gepubliceerd.
+3. Een AI-assistent die prijzen wijzigt, moet ze daarna publiceren. Hij krijgt daar zelf een opdracht voor.
+
+### Bekende beperkingen
+
+- Producten en acties publiceer je altijd samen, dus ook wat een collega intussen opgeslagen heeft.
+- Een nieuwe app moet je eerst zelf publiceren, voor je de afspeellijst of schermindeling ermee publiceert. Bij een menukaart met een nieuwe categorie komen de producten nog daarvoor.
+- Planningen, overnames en noodmeldingen gelden zodra je ze opslaat. Ook tags en de dagen en uren van een bestand gelden meteen.
+
 ## 0.19: openingsuren en televisie (sprint 12)
 
 ### Nieuw

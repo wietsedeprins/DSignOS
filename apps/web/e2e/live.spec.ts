@@ -113,7 +113,7 @@ test('a screen shows web pages, live pictures and a camera, with music behind th
     const make = async (url: string, body: object) =>
       (await api.send<{ id: string }>('POST', url, body)).id;
     const newApp = (type: string, settings: object) =>
-      make('/apps', { name: `${type} ${id}`, type, settings });
+      api.newApp({ name: `${type} ${id}`, type, settings });
 
     const address = await player.start();
     const { port } = new URL(address);
@@ -253,7 +253,7 @@ test('an editor chooses a web page and music in the dashboard', async ({ page })
     await page.getByRole('button', { name: kind }).click();
     await page.getByRole('textbox', { name: /^Naam Alleen/ }).fill(name);
   };
-  const save = page.getByRole('button', { name: 'App opslaan' });
+  const publish = page.getByRole('button', { name: 'Publiceren' });
 
   await newApp('Webpagina', `Site ${id}`);
   const address = page.getByRole('textbox', { name: /^Adres van de pagina/ });
@@ -268,7 +268,7 @@ test('an editor chooses a web page and music in the dashboard', async ({ page })
   const { width, height } = (await page.locator('.web-preview').boundingBox())!;
   expect(width).toBeGreaterThan(300);
   expect(width / height).toBeCloseTo(16 / 9, 1);
-  await save.click();
+  await publish.click();
   await expect(page.getByRole('heading', { name: `Site ${id}` })).toBeVisible();
 
   await tabs.getByRole('link', { name: 'Media' }).click();
@@ -287,7 +287,7 @@ test('an editor chooses a web page and music in the dashboard', async ({ page })
   await newApp('Eigen muziek', `Muziek ${id}`);
   await page.getByRole('button', { name: `Lied ${id}` }).click();
   await expect(page.getByRole('list', { name: 'Nummers' })).toContainText(`Lied ${id}`);
-  await save.click();
+  await publish.click();
   await expect(page.getByRole('heading', { name: `Muziek ${id}` })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Nummers' })).toContainText(`Lied ${id}`);
 
@@ -297,7 +297,7 @@ test('an editor chooses a web page and music in the dashboard', async ({ page })
   await page.getByRole('button', { name: `Site ${id} toevoegen` }).click();
   await expect(page.getByRole('button', { name: `Muziek ${id} toevoegen` })).toHaveCount(0);
   await page.getByLabel(/^Achtergrondmuziek/).selectOption(`Muziek ${id} (eigen muziek)`);
-  await page.getByRole('button', { name: 'Publiceren' }).click();
+  await publish.click();
   await expect(page.getByText(/Schermen tonen versie 1/)).toBeVisible();
   await page.reload();
   await expect(page.getByLabel(/^Achtergrondmuziek/).locator('option:checked')).toHaveText(

@@ -46,7 +46,7 @@ const DATA: AppData = {
 
 const fetched = (tenantId: string, appId: string, data: AppData = DATA) =>
   harness.db.appFeed.update({
-    where: { tenantId_appId: { tenantId, appId } },
+    where: { tenantId_appId_stage: { tenantId, appId, stage: 'published' } },
     data: { data, fetchedAt: new Date(), problem: null },
   });
 
@@ -103,8 +103,38 @@ describe('apps', () => {
     const audit = await bodyOf<Page<AuditEntry>>(owner.get('/audit-logs').expect(200));
     const actions = audit.items.filter(({ resourceId }) => resourceId === id);
     expect(actions.map(({ action }) => action)).toEqual([
-      ...['app.deleted', 'app.updated', 'app.created'],
+      ...['app.deleted', 'app.updated', 'app.published', 'app.created'],
     ]);
+  });
+
+  it('keep changes as a draft until they are published', async () => {
+    const { owner, manifest } = await withScreen();
+    const { id } = await bodyOf<App>(owner.post('/apps', CLOCK).expect(201));
+    expect(await read(owner, id)).toMatchObject({ published: null, hasChanges: true });
+    const playlist = await newPlaylist(owner, [{ appId: id }]);
+    const refused = await owner.post(`/playlists/${playlist}/publish`).expect(409);
+    expect(refused.body).toMatchObject({ error: { code: 'APPS_NOT_PUBLISHED' } });
+    await publish(owner, `/apps/${id}`);
+    await publish(owner, `/playlists/${playlist}`);
+    await setDefault(owner, playlist);
+    const first = await manifest();
+
+    const settings = { ...CLOCK.settings, title: 'Later' };
+    await owner.put(`/apps/${id}`, { ...CLOCK, settings }).expect(200);
+    expect(await read(owner, id)).toMatchObject({
+      ...{ app: { settings }, published: { version: 1 }, hasChanges: true },
+    });
+    expect((await manifest()).version).toBe(first.version);
+    await publish(owner, `/apps/${id}`);
+    expect(await read(owner, id)).toMatchObject({ published: { version: 2 }, hasChanges: false });
+    const next = await manifest();
+    expect(next.version).toBe(first.version + 1);
+    expect(next.apps?.[id]).toMatchObject({ settings: { title: 'Later' } });
+
+    // Repeating it, or another name, changes nothing on a screen.
+    await publish(owner, `/apps/${id}`);
+    await owner.put(`/apps/${id}`, { ...CLOCK, settings, name: 'Uurwerk' }).expect(200);
+    expect(await read(owner, id)).toMatchObject({ published: { version: 2 }, hasChanges: false });
   });
 
   it('refuse code, wrong settings and another type', async () => {
@@ -159,13 +189,32 @@ describe('apps', () => {
     await owner.put(`/apps/${id}`, { ...WEATHER, name: 'Buiten' }).expect(200);
     expect((await read(owner, id)).feed?.data).toEqual(DATA);
 
-    const feed = () => harness.db.appFeed.findFirstOrThrow({ where: { tenantId, appId: id } });
-    const { revision } = await feed();
-    const brugge = { name: 'Brugge', latitude: 51.21, longitude: 3.22 };
-    await owner.put(`/apps/${id}`, { ...WEATHER, source: brugge }).expect(200);
+    const feeds = () =>
+      harness.db.appFeed.findMany({ where: { tenantId, appId: id }, orderBy: { stage: 'asc' } });
+    const move = (name: string) =>
+      owner.put(`/apps/${id}`, { ...WEATHER, source: { ...GENT, name } }).expect(200);
+    await move('Brugge');
     expect((await read(owner, id)).feed?.data).toBeNull();
+    // Screens go on with the place that is published.
+    expect(await feeds()).toMatchObject([
+      { stage: 'draft', data: null, revision: 1 },
+      { stage: 'published', data: DATA },
+    ]);
     // A fetch that was already running sees that it is too late.
-    expect((await feed()).revision).toBe(revision + 1);
+    await move('Aalst');
+    expect(await feeds()).toMatchObject([{ stage: 'draft', revision: 2 }, { stage: 'published' }]);
+    // Back to what is published, so there is nothing to fetch.
+    await owner.put(`/apps/${id}`, WEATHER).expect(200);
+    expect(await feeds()).toMatchObject([{ stage: 'published', data: DATA }]);
+    expect(await read(owner, id)).toMatchObject({ hasChanges: false, feed: { data: DATA } });
+
+    await move('Brugge');
+    await harness.db.appFeed.updateMany({
+      where: { tenantId, appId: id, stage: 'draft' },
+      data: { data: { ...DATA, place: 'Brugge' } },
+    });
+    await publish(owner, `/apps/${id}`);
+    expect(await feeds()).toMatchObject([{ stage: 'published', data: { place: 'Brugge' } }]);
   });
 
   it.each([
@@ -181,6 +230,7 @@ describe('apps', () => {
     await client.get(`/apps/${id}`).expect(canRead);
     await client.post('/apps', CLOCK).expect(allowed(201));
     await client.put(`/apps/${id}`, CLOCK).expect(allowed(200));
+    await client.post(`/apps/${id}/publish`).expect(allowed(200));
     await client.delete(`/apps/${id}`).expect(allowed(204));
   });
 });
@@ -200,7 +250,7 @@ describe('web pages, live pictures and music', () => {
     const { tenantId, owner } = await createOwner(harness);
     const id = await harness.newApp(owner, PAGE);
     expect((await read(owner, id)).feed).toEqual({ data: null, fetchedAt: null, problem: null });
-    const where = { tenantId_appId: { tenantId, appId: id } };
+    const where = { tenantId_appId_stage: { tenantId, appId: id, stage: 'published' } };
     await harness.db.appFeed.update({
       where,
       data: { fetchedAt: new Date(), problem: 'no_embedding' },
@@ -304,8 +354,10 @@ describe('web pages, live pictures and music', () => {
     expect(Object.keys(found.apps ?? {}).sort()).toEqual([music, page].sort());
     expect(found.music?.[music]?.map(({ mediaId }) => mediaId)).toEqual([second, first]);
 
-    // Another order comes without publishing, and an earlier version keeps its files.
+    // Another order comes after publishing the app, and an earlier version keeps its files.
     await owner.put(`/apps/${music}`, MUSIC([first])).expect(200);
+    expect((await manifest()).version).toBe(found.version);
+    await publish(owner, `/apps/${music}`);
     const next = await manifest();
     expect(next.version).toBe(found.version + 1);
     expect(next.music?.[music]?.map(({ mediaId }) => mediaId)).toEqual([first]);
@@ -368,7 +420,7 @@ describe('an app in use', () => {
     await owner.delete(`/apps/${appId}`).expect(204);
   });
 
-  it('reaches the screen without its source, and changes there without publishing', async () => {
+  it('reaches the screen without its source, and changes there without publishing the playlist', async () => {
     const { owner, manifest, playerId } = await withScreen();
     const appId = await harness.newApp(owner, AGENDA);
     const unused = await harness.newApp(owner);
@@ -382,6 +434,7 @@ describe('an app in use', () => {
 
     const settings = { ...AGENDA.settings, title: 'Volgende week' };
     await owner.put(`/apps/${appId}`, { ...AGENDA, settings }).expect(200);
+    await publish(owner, `/apps/${appId}`);
     const second = await manifest();
     expect(second.version).toBe(first.version + 1);
     expect(second.apps?.[appId]).toMatchObject({ settings: { title: 'Volgende week' } });

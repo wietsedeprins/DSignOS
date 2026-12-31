@@ -72,7 +72,7 @@ export class AppsController {
   @RequirePermission('content:manage')
   @ApiZodBody(saveAppSchema)
   @ApiOkResponse({
-    description: 'Saved, and on its way to every screen that shows this app.',
+    description: 'The draft was changed. Screens show it after publishing.',
     schema: toOpenApiSchema(appDetailSchema),
   })
   update(
@@ -81,6 +81,21 @@ export class AppsController {
     @Body(new ZodPipe(saveAppSchema)) body: SaveApp,
   ): Promise<AppDetail> {
     return this.apps.update(tenant, id, body);
+  }
+
+  @Post(':id/publish')
+  @RequirePermission('content:manage')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({
+    description: 'The draft is now on its way to every screen that shows this app. Safe to repeat.',
+    schema: toOpenApiSchema(appDetailSchema),
+  })
+  @ApiConflictResponse({ description: 'A category in it is not in the published products.' })
+  publish(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', idPipe) id: string,
+  ): Promise<AppDetail> {
+    return this.apps.publish(tenant, id);
   }
 
   @Delete(':id')

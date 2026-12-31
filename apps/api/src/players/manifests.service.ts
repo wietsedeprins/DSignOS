@@ -23,7 +23,7 @@ import {
 import { MediaStorage } from '@dsignos/server-kit';
 import { Inject, Injectable } from '@nestjs/common';
 import { ScreenAdsService } from '../ads/screen-ads.service.js';
-import { loadCatalog } from '../catalog/catalog-rows.js';
+import { loadPublishedCatalog } from '../catalog/catalog-rows.js';
 import { DATABASE } from '../database.js';
 import { API_ENV, type ApiEnv } from '../env.js';
 import type { PlayerContext } from '../identity/access.js';
@@ -119,7 +119,7 @@ export class ManifestsService {
     const manifest = newest && manifestSchema.parse(JSON.parse(newest.payload));
     const ids = manifest ? feedAppsOf(manifest) : [];
     const rows = await this.db.appFeed.findMany({
-      where: { tenantId, appId: { in: ids }, data: { not: Prisma.DbNull } },
+      where: { tenantId, appId: { in: ids }, stage: 'published', data: { not: Prisma.DbNull } },
       select: { appId: true, data: true },
     });
     const apps = Object.fromEntries(
@@ -175,7 +175,7 @@ export class ManifestsService {
 }
 
 /**
- * The menus and catalogues in a manifest, with the products and prices of now. Also on a screen that was put back
+ * The menus and catalogues in a manifest, with the products and prices as last published. Also on a screen that was put back
  * to an earlier version: old prices must never return.
  */
 async function menusFor(
@@ -190,8 +190,7 @@ async function menusFor(
       : [];
   });
   if (menus.length === 0) return {};
-  const wanted = [...new Set(menus.flatMap(({ categoryIds }) => categoryIds))];
-  const catalog = await loadCatalog(db, tenantId, wanted);
+  const catalog = await loadPublishedCatalog(db, tenantId);
   return Object.fromEntries(
     menus.map(({ id, type, categoryIds }) => [
       id,

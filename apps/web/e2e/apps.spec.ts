@@ -19,7 +19,7 @@ test('an editor makes apps and puts one in a playlist', async ({ page }) => {
   await login(page, 'editor@winkel-demo.test');
   await page.getByRole('link', { name: 'Winkel Demo' }).click();
   const preview = page.getByRole('region', { name: 'Voorbeeld' });
-  const save = page.getByRole('button', { name: 'App opslaan' });
+  const save = page.getByRole('button', { name: 'Opslaan', exact: true });
 
   // A wifi password that is too short is explained, and nothing is saved.
   await newApp(page, 'Wifi delen');
@@ -32,6 +32,14 @@ test('an editor makes apps and puts one in a playlist', async ({ page }) => {
   expect((box?.width ?? 0) / (box?.height ?? 1)).toBeCloseTo(16 / 9, 1);
   await save.click();
   await expect(page.getByRole('heading', { name: `Wifi ${id}` })).toBeVisible();
+  // Saving is not publishing.
+  await expect(page.getByText('Nog niet gepubliceerd')).toBeVisible();
+  await page.getByRole('button', { name: 'Publiceren' }).click();
+  await expect(page.getByText('Gepubliceerd. Schermen')).toBeVisible();
+  await page.getByLabel('Naam van het netwerk').fill('Gasten 2');
+  await save.click();
+  await expect(page.getByText('Er zijn opgeslagen wijzigingen')).toBeVisible();
+  await expect(save).toBeDisabled();
 
   // The weather needs a place, and is then fetched by the server.
   await newApp(page, 'Weer');
@@ -67,7 +75,7 @@ test('an editor makes apps and puts one in a playlist', async ({ page }) => {
   await expect(page.getByText('Deze app wordt nog gebruikt.')).toBeVisible();
 });
 
-test('a screen shows apps, follows a change without publishing, and goes on offline', async ({
+test('a screen shows apps, follows a change after publishing, and goes on offline', async ({
   page,
   browser,
 }) => {
@@ -96,13 +104,13 @@ test('a screen shows apps, follows a change without publishing, and goes on offl
       ...{ name: `Tekst ${id}`, type: 'text' },
       settings: { ...LOOK, title: 'Dagsoep', body: '<b>Pompoen</b>', align: 'left' },
     };
-    const textId = await make('/apps', text);
-    const tickerId = await make('/apps', {
+    const textId = await api.newApp(text);
+    const tickerId = await api.newApp({
       ...{ name: `Lichtkrant ${id}`, type: 'ticker' },
       settings: { ...LOOK, lines: ['Happy hour'], speed: 'fast' },
     });
     // Nothing was fetched for this one, so the playlist skips it.
-    const agendaId = await make('/apps', {
+    const agendaId = await api.newApp({
       ...{ name: `Agenda ${id}`, type: 'agenda', source: { url: 'https://127.0.0.1/a.ics' } },
       settings: { ...LOOK, title: 'Leeg', days: 7, maxEvents: 5, showLocation: true },
     });
@@ -153,6 +161,7 @@ test('a screen shows apps, follows a change without publishing, and goes on offl
     await api.send('PUT', `/apps/${textId}`, {
       ...{ ...text, settings: { ...text.settings, body: 'Tomaat' } },
     });
+    await api.send('POST', `/apps/${textId}/publish`);
     await expect(shown('Tomaat')).toBeVisible({ timeout: 45_000 });
 
     connection.close();
