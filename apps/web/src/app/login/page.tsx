@@ -1,12 +1,19 @@
 'use client';
 
-import { MFA_REQUIRED } from '@dsignos/contracts';
+import { currentUserSchema, MFA_REQUIRED } from '@dsignos/contracts';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ApiForm, field } from '../../components/api-form';
 import { useState } from 'react';
 import { CodeField } from '../../components/second-step';
 import { ApiError, callApi } from '../../lib/api';
+
+/** Somebody new who belongs to one organisation does not have to look for it. */
+async function firstPage(): Promise<string> {
+  const { tenants } = currentUserSchema.parse(await callApi('/auth/me'));
+  const [only, another] = tenants;
+  return only && !another ? `/klanten/${only.id}` : '/';
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -34,7 +41,8 @@ export default function LoginPage() {
             setNeedsCode(true);
             return;
           }
-          router.push('/');
+          const isNew = new URLSearchParams(window.location.search).has('welkom');
+          router.push(isNew ? await firstPage() : '/');
         }}
       >
         <label>

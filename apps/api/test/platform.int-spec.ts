@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { AuditEntry, Page, SupportSession, Tenant } from '@dsignos/contracts';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { bodyOf, type Client, Harness } from './support/harness.js';
 
 let harness: Harness;
@@ -31,6 +31,15 @@ describe('customers', () => {
     await owner.post('/auth/password-reset/confirm', { token, password }).expect(204);
     await owner.post('/auth/login', { email, password }).expect(204);
     await owner.inTenant(tenant.id).get('/members').expect(200);
+
+    // The mail brings somebody who can set up a screen to the start, and others only inside.
+    const mailTo = (address: string) =>
+      vi.waitFor(() => harness.mails.find(({ to }) => to === address)?.text ?? expect.fail());
+    expect(await mailTo(email)).toContain(`?welkom#${token}`);
+    expect(await mailTo(email)).toContain('stap voor stap');
+    const editor = { email: `${randomUUID()}@example.test`, displayName: 'E', role: 'editor' };
+    await owner.inTenant(tenant.id).post('/members', editor).expect(201);
+    expect(await mailTo(editor.email)).not.toContain('stap voor stap');
   });
 
   it('are out of reach for normal users, and support agents cannot create them', async () => {

@@ -40,13 +40,16 @@ export function nameOf(fileName: string): string {
   );
 }
 
-/** Sends a file straight to storage and hands it over for checking. `onProgress` gets 0 to 1. */
+/**
+ * Sends a file straight to storage and hands it over for checking. `onProgress` gets 0 to 1. Returns
+ * the id of the media.
+ */
 export async function uploadMedia(
   file: File,
   { tenantId, folderId }: { tenantId: string; folderId: string | null },
   onProgress: (part: number) => void,
   signal: AbortSignal,
-): Promise<void> {
+): Promise<string> {
   const [name, mimeType] = [nameOf(file.name), uploadTypeOf(file.name)];
   const body = { name, mimeType, sizeBytes: file.size, folderId };
   const { media, upload } = mediaUploadSchema.parse(
@@ -55,6 +58,7 @@ export async function uploadMedia(
   try {
     await send(file, upload, onProgress, signal);
     await callApi(`/media/${media.id}/complete`, 'POST', undefined, tenantId);
+    return media.id;
   } catch (error) {
     // Best effort: what stays behind is cleaned up after a day.
     callApi(`/media/${media.id}`, 'DELETE', undefined, tenantId).catch(() => undefined);

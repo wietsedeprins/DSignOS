@@ -82,7 +82,7 @@ const text = (name: string, box: Box, words: string, look: TextLook): Zone => ({
 });
 
 /** About the width of a letter in the widest of our fonts, as a part of its height. */
-const LETTER = 0.64;
+export const LETTER = 0.64;
 
 /** Smaller when it would not fit on one line, also with a wide font of the customer. */
 const title = (name: string, box: Box, words: string, look: TextLook): Zone =>
