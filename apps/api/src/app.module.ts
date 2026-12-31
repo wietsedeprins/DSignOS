@@ -87,6 +87,8 @@ import { MembersService } from './tenants/members.service.js';
 import { TenantsController } from './tenants/tenants.controller.js';
 import { TenantsService } from './tenants/tenants.service.js';
 import { Uptime } from './uptime.js';
+import { WebsiteController } from './website/website.controller.js';
+import { WebsiteService } from './website/website.service.js';
 
 @Module({})
 export class AppModule {
@@ -133,6 +135,7 @@ export class AppModule {
         BillingController,
         PlatformBillingController,
         PlatformAiController,
+        WebsiteController,
       ],
       providers: [
         { provide: APP_GUARD, useClass: AccessGuard },
@@ -191,6 +194,7 @@ export class AppModule {
         ApiKeysService,
         ApiKeyAccessService,
         ToolsService,
+        WebsiteService,
       ],
     };
   }

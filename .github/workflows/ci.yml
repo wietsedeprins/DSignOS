@@ -67,6 +67,9 @@ jobs:
           docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile website up -d --build --wait website
           curl -fsS http://localhost:8090/ | grep -q 'Schermen die mensen binnenhalen'
           curl -fsS -o /dev/null http://localhost:8090/privacy.html
+          # A visit reaches the API, also with what a browser adds.
+          curl -fsS http://localhost:8090/tellen -H 'Content-Type: application/json' \
+            -H 'Origin: http://localhost:8090' -d '{"type":"view","page":"/","source":""}'
       - name: Check the settings of Caddy for a server on the internet
         run: |
           docker run --rm -v "$PWD/deploy/Caddyfile.public:/etc/caddy/Caddyfile:ro" \

@@ -59,13 +59,18 @@ export function Frame({ me: { user }, children }: { me: CurrentUser; children: R
                   Klanten
                 </NavLink>
                 {user.platformRole === 'platform_admin' && (
-                  <NavLink
-                    href="/facturatie"
-                    icon="invoice"
-                    active={pathname.startsWith('/facturatie')}
-                  >
-                    Facturatie
-                  </NavLink>
+                  <>
+                    <NavLink
+                      href="/facturatie"
+                      icon="invoice"
+                      active={pathname.startsWith('/facturatie')}
+                    >
+                      Facturatie
+                    </NavLink>
+                    <NavLink href="/website" icon="chart" active={pathname === '/website'}>
+                      Website
+                    </NavLink>
+                  </>
                 )}
               </nav>
             )}

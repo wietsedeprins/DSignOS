@@ -157,7 +157,7 @@ function Periods({ label, value, onChange }: PeriodsProps) {
   const change = (index: number, changes: Partial<Period>) =>
     onChange(value.map((it, at) => (at === index ? { ...it, ...changes } : it)));
   return (
-    <div className="periods" role="group" aria-label={label}>
+    <div className="opening-day" role="group" aria-label={label}>
       <strong>{label}</strong>
       <div>
         {value.length === 0 && <span>Gesloten</span>}

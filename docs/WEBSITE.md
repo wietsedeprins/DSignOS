@@ -1,6 +1,6 @@
 # De website
 
-`apps/site` is de website die DSignOS verkoopt: het ontwerp "De straat", gekozen door Wietse op 31 december 2026. Ze bestaat uit gewone bestanden, zonder database, cookies, metingen of scripts, en laadt niets van andere bedrijven. Ze staat los van het dashboard.
+`apps/site` is de website die DSignOS verkoopt: het ontwerp "De straat", gekozen door Wietse op 31 december 2026. Ze bestaat uit gewone bestanden, zonder cookies, en laadt niets van andere bedrijven. Ze staat los van het dashboard. Het enige wat ze doorgeeft, zijn aantallen bezoeken.
 
 ## Nog in te vullen
 
@@ -22,6 +22,15 @@ Op 31 december 2026 ontbreekt alleen het ondernemingsnummer nog, omdat de zaak n
 - `dashboardUrl` is nu het adres van de testserver. De link "Inloggen" werkt daardoor alleen op het eigen netwerk.
 
 Laat ook de tekst in `privacy.html` nalezen. Daarin staat dat je gegevens van mensen die geen klant worden, na een jaar verwijdert.
+
+## Bezoekcijfers
+
+In het dashboard staat onder **Platform** de pagina **Website**. Alleen platformbeheerders zien die, na hun tweestapsverificatie. Er staat hoeveel bezoeken er waren, waar ze vandaan kwamen, welke pagina's bekeken werden, telefoon of computer, en hoe vaak iemand op je e-mailadres of telefoonnummer klikte.
+
+- We bewaren alleen aantallen per dag. Geen IP-adres, cookie of herkenning. Wie twee keer langskomt, telt als twee bezoeken, en je eigen bezoeken tellen mee.
+- Het tellen werkt vanzelf als de website en het dashboard samen in Docker draaien. Bij een gewone webhosting werkt de site ook, maar dan zijn er geen cijfers.
+- Bekende zoekrobots tellen niet mee. Een robot die zich voordoet als bezoeker wel.
+- Verander je wat er geteld wordt, pas dan ook `privacy.html` aan.
 
 ## Bekijken
 

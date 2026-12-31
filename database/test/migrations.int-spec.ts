@@ -55,6 +55,7 @@ describe('migrations on an empty database', () => {
       'sessions',
       'tenants',
       'users',
+      'website_counts',
     ]);
   });
 
