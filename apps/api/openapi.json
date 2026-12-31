@@ -59447,9 +59447,9 @@
         ]
       }
     },
-    "/api/v1/platform/website/events": {
+    "/api/v1/website/events": {
       "post": {
-        "operationId": "WebsiteController_count",
+        "operationId": "WebsiteEventsController_count",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -59520,19 +59520,14 @@
             "description": ""
           }
         },
-        "security": [
-          {
-            "dsignos_access": []
-          }
-        ],
         "tags": [
-          "platform"
+          "website"
         ]
       }
     },
     "/api/v1/platform/website/stats": {
       "get": {
-        "operationId": "WebsiteController_stats",
+        "operationId": "PlatformWebsiteController_stats",
         "parameters": [
           {
             "name": "days",

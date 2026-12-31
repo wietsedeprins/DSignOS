@@ -13,15 +13,14 @@ import { RequirePlatformRole } from '../identity/access.js';
 import { ApiZodBody, ZodPipe } from '../validation.js';
 import { WebsiteService } from './website.service.js';
 
-/** The numbers of the website that sells DSignOS. No customer sees them, and support staff neither. */
-@ApiTags('platform')
-@Controller('platform/website')
-@RequirePlatformRole('platform_admin')
-export class WebsiteController {
+/** Open to everybody. Apart from what staff can do, because nothing under /platform may be open. */
+@ApiTags('website')
+@Controller('website')
+@Public()
+export class WebsiteEventsController {
   constructor(private readonly website: WebsiteService) {}
 
   /** Comes from visitors, through the web server of the website. */
-  @Public()
   @Post('events')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiZodBody(websiteEventSchema)
@@ -32,6 +31,14 @@ export class WebsiteController {
   ): Promise<void> {
     await this.website.count(event, userAgent);
   }
+}
+
+/** The numbers of the website that sells DSignOS. No customer sees them, and support staff neither. */
+@ApiTags('platform')
+@Controller('platform/website')
+@RequirePlatformRole('platform_admin')
+export class PlatformWebsiteController {
+  constructor(private readonly website: WebsiteService) {}
 
   @Get('stats')
   @ApiQuery({ name: 'days', required: false, schema: { enum: ['7', '30', '90', '365'] } })

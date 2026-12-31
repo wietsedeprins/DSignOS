@@ -5,7 +5,7 @@ test('a platform admin sees where visits to the website come from', async ({ pag
   const source = `${unique()}.example`;
   // As the web server of the website passes it on.
   const send = async (data: object) => {
-    const url = 'http://localhost:4000/api/v1/platform/website/events';
+    const url = 'http://localhost:4000/api/v1/website/events';
     const answer = await request.post(url, { data, headers: { 'User-Agent': 'Firefox' } });
     expect(answer.status()).toBe(204);
   };

@@ -20,7 +20,7 @@ const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) Mobile/15E
 /** As the web server of the website passes it on: without cookies, Origin or address. */
 const send = (event: object, userAgent = COMPUTER) =>
   request(harness.app.getHttpServer())
-    .post('/api/v1/platform/website/events')
+    .post('/api/v1/website/events')
     .set('User-Agent', userAgent)
     .send(event);
 const view = (source: string | null, page = '/') => ({ type: 'view', page, source });

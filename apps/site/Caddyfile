@@ -23,7 +23,7 @@
     request_body {
       max_size 1KB
     }
-    rewrite * /api/v1/platform/website/events
+    rewrite * /api/v1/website/events
     reverse_proxy api:4000 {
       header_up -X-Forwarded-For
       # The API refuses what comes from another website than the dashboard. This is the exception.
