@@ -400,3 +400,10 @@ Staff can give one customer something extra, at once. Interactive screens are in
 A customer without a subscription can use everything, with the AI limit of the server (`AI_MONTHLY_REQUESTS`). That makes a trial possible, but it does not end by itself: also after the end of a subscription a customer has everything again until staff suspends it.
 The migration gives plans that exist every feature and 200 AI requests, so no customer loses anything with the update. It adds the three plans, except where a plan already has that name.
 Which feature belongs to which plan was approved with the prices. How the line is drawn inside a feature is a choice by Claude and awaits confirmation by the product owner: music of the customer itself, photo albums, playlists in playlists and transitions are for everybody.
+
+## ADR-103 — The public website is plain files, apart from the dashboard
+Decision: the product owner chose the design "De straat" on 2026-12-31. `apps/site` builds it with Vite, which the renderer already uses, into HTML, CSS, drawings and fonts. It has no script, cookie, measurement or form, so its Content-Security-Policy allows nothing but its own files and it needs no cookie banner. A problem with the website cannot reach the dashboard, and it can also run at any web host.
+A demo is asked by mail. A form would need a place to store personal data, protection against spam, and a mail provider that is not chosen yet.
+What only the owner knows is in one file. While something required is missing, the page shows that, and asks search engines not to list it.
+New dependencies: `@fontsource/caprasimo` 6.0.0 and `@fontsource/figtree` 6.0.0 (fonts under OFL-1.1, from the same project as the other fonts). Loading them from Google would send the address of every visitor there.
+ADR-100 to ADR-102 are left free for work that runs beside this.

@@ -8,3 +8,8 @@
   reverse_proxy @media storage:9000
   reverse_proxy web:3000
 }
+
+# The website that sells DSignOS, on a name of its own. See docs/WEBSITE.md.
+{$WEBSITE_ADDRESS} {
+  reverse_proxy website:80
+}

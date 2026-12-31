@@ -1,0 +1,170 @@
+<svg class="street" viewBox="0 0 1600 760" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Een straat bij valavond met een café, een winkel en een zaal. In elk raam hangt een verlicht scherm.">
+<g fill="#2a5e68">
+<path d="M0 700V330H16V318H31V306H47V294H63V306H79V318H94V330H110V700Z"/>
+<path d="M110 700V300H123V288H136V276H149V264H161V276H174V288H187V300H200V700Z"/>
+<path d="M200 700V345H219V333H237V321H256V309H274V321H293V333H311V345H330V700Z"/>
+<path d="M470 700V300H481V288H493V276H504V264H516V276H527V288H539V300H550V700Z"/>
+<path d="M550 700V330H567V318H584V306H601V294H619V306H636V318H653V330H670V700Z"/>
+<path d="M980 700V310H994V298H1009V286H1023V274H1037V286H1051V298H1066V310H1080V700Z"/>
+<path d="M1080 700V340H1093V328H1106V316H1119V304H1131V316H1144V328H1157V340H1170V700Z"/>
+<path d="M1480 700V320H1497V308H1514V296H1531V284H1549V296H1566V308H1583V320H1600V700Z"/>
+<path d="M760 700V170l34-90 34 90v530z"/>
+<circle cx="794" cy="188" r="15" fill="#ffc6a3"/>
+</g>
+<path d="M90 700V270H138V246H186V222H233V198H281V174H329V198H377V222H424V246H472V270H520V700Z" fill="#8a3a2c"/>
+<path d="M90 270h430v14H90z" fill="#000" opacity=".2"/>
+<rect x="150" y="300" width="56" height="86" fill="#ffd38a"/>
+<path d="M178.0 300v86M150 332.68h56" stroke="#0b2630" stroke-width="3"/>
+<rect x="145" y="386" width="66" height="6" fill="#0b2630" opacity=".5"/>
+<rect x="277" y="300" width="56" height="86" fill="#1b4350"/>
+<path d="M305.0 300v86M277 332.68h56" stroke="#0b2630" stroke-width="3"/>
+<rect x="272" y="386" width="66" height="6" fill="#0b2630" opacity=".5"/>
+<rect x="404" y="300" width="56" height="86" fill="#ffd38a"/>
+<path d="M432.0 300v86M404 332.68h56" stroke="#0b2630" stroke-width="3"/>
+<rect x="399" y="386" width="66" height="6" fill="#0b2630" opacity=".5"/>
+<rect x="277" y="196" width="56" height="58" fill="#ffd38a"/>
+<path d="M305.0 196v58M277 218.04h56" stroke="#0b2630" stroke-width="3"/>
+<rect x="272" y="254" width="66" height="6" fill="#0b2630" opacity=".5"/>
+<rect x="90" y="430" width="430" height="270" fill="#5b2219"/>
+<rect x="118" y="440" width="374" height="40" rx="4" fill="#24100c"/>
+<text x="305" y="469" font-size="27" fill="#ffd38a" text-anchor="middle" class="sign">Café</text>
+<rect x="118" y="500" width="260" height="166" fill="#ffcf87"/>
+<path d="M118 648h260v18H118z" fill="#a85a2a"/>
+<g fill="#7a3b1a">
+<rect x="332" y="592" width="10" height="56"/>
+<rect x="350" y="580" width="12" height="68"/>
+<circle cx="337" cy="586" r="7"/>
+</g>
+<rect x="136" y="544" width="180" height="100" rx="4" fill="#0c0d10"/>
+<rect x="141" y="549" width="170" height="90" fill="#1f3a34"/>
+<text x="226" y="569" font-size="14" fill="#ffd35c" text-anchor="middle" >Van het vat</text>
+<text x="152" y="589" font-size="12" fill="#fff" text-anchor="start" >Pils</text>
+<text x="300" y="589" font-size="12" fill="#ffd35c" text-anchor="end" >€ 2,40</text>
+<text x="152" y="606" font-size="12" fill="#fff" text-anchor="start" >Witbier</text>
+<text x="300" y="606" font-size="12" fill="#ffd35c" text-anchor="end" >€ 2,72</text>
+<text x="152" y="623" font-size="12" fill="#fff" text-anchor="start" >Tripel</text>
+<text x="300" y="623" font-size="12" fill="#ffd35c" text-anchor="end" >€ 3,84</text>
+<rect x="402" y="500" width="88" height="200" fill="#24100c"/>
+<rect x="414" y="512" width="64" height="118" fill="#ffcf87"/>
+<circle cx="478" cy="652" r="4" fill="#ffd38a"/>
+<path d="M124.0 486h24.8L139.2 530a13.6 11 0 0 1-27.2 0z" fill="#c8442b"/>
+<path d="M148.8 486h24.8L166.4 530a13.6 11 0 0 1-27.2 0z" fill="#fff1e8"/>
+<path d="M173.6 486h24.8L193.6 530a13.6 11 0 0 1-27.2 0z" fill="#c8442b"/>
+<path d="M198.4 486h24.8L220.8 530a13.6 11 0 0 1-27.2 0z" fill="#fff1e8"/>
+<path d="M223.2 486h24.8L248.0 530a13.6 11 0 0 1-27.2 0z" fill="#c8442b"/>
+<path d="M248.0 486h24.8L275.2 530a13.6 11 0 0 1-27.2 0z" fill="#fff1e8"/>
+<path d="M272.8 486h24.8L302.4 530a13.6 11 0 0 1-27.2 0z" fill="#c8442b"/>
+<path d="M297.6 486h24.8L329.6 530a13.6 11 0 0 1-27.2 0z" fill="#fff1e8"/>
+<path d="M322.4 486h24.8L356.8 530a13.6 11 0 0 1-27.2 0z" fill="#c8442b"/>
+<path d="M347.2 486h24.8L384.0 530a13.6 11 0 0 1-27.2 0z" fill="#fff1e8"/>
+<rect x="560" y="236" width="440" height="464" fill="#e3b48c"/>
+<path d="M546 216h468v24H546z" fill="#c28e66"/>
+<rect x="560" y="240" width="440" height="10" fill="#000" opacity=".15"/>
+<rect x="604" y="280" width="64" height="104" fill="#1b4350"/>
+<path d="M636.0 280v104M604 319.52h64" stroke="#0b2630" stroke-width="3"/>
+<rect x="599" y="384" width="74" height="6" fill="#0b2630" opacity=".5"/>
+<rect x="748" y="280" width="64" height="104" fill="#ffd38a"/>
+<path d="M780.0 280v104M748 319.52h64" stroke="#0b2630" stroke-width="3"/>
+<rect x="743" y="384" width="74" height="6" fill="#0b2630" opacity=".5"/>
+<rect x="892" y="280" width="64" height="104" fill="#1b4350"/>
+<path d="M924.0 280v104M892 319.52h64" stroke="#0b2630" stroke-width="3"/>
+<rect x="887" y="384" width="74" height="6" fill="#0b2630" opacity=".5"/>
+<rect x="560" y="420" width="440" height="280" fill="#17505c"/>
+<text x="780" y="464" font-size="30" fill="#fff" text-anchor="middle" class="sign">Kleding & zo</text>
+<rect x="586" y="484" width="296" height="182" fill="#ffe3bb"/>
+<path d="M586 640h296v26H586z" fill="#c99a6d"/>
+<g>
+<path d="M622 640l6-62h30l6 62z" fill="#ff7a59"/>
+<path d="M620 582c0-34 8-42 23-42s23 8 23 42c-14 8-32 8-46 0z" fill="#ff7a59"/>
+<path d="M643 540c15 0 23 8 23 42-6 4-14 6-23 6z" fill="#000" opacity=".14"/>
+<path d="M641 528h5v12h-5zM641 640h5v14h-5z" fill="#7a5230"/>
+<circle cx="643" cy="520" r="11" fill="#d9a679"/>
+</g>
+<g>
+<path d="M826 640l4-48h26l4 48z" fill="#17505c"/>
+<path d="M818 596c0-38 10-50 25-50s25 12 25 50c-16 7-34 7-50 0z" fill="#2f7f8c"/>
+<path d="M841 534h5v12h-5zM841 640h5v14h-5z" fill="#7a5230"/>
+<circle cx="843" cy="526" r="11" fill="#d9a679"/>
+</g>
+<rect x="690" y="494" width="104" height="164" rx="4" fill="#0c0d10"/>
+<rect x="695" y="499" width="94" height="154" fill="#b3261e"/>
+<text x="742" y="528" font-size="11" fill="#fff" text-anchor="middle" >Alleen deze week</text>
+<text x="742" y="580" font-size="34" fill="#fff" text-anchor="middle" font-weight="800">-20%</text>
+<rect x="695" y="600" width="94" height="24" fill="#ffd35c"/>
+<text x="742" y="616" font-size="9.5" fill="#3a0d09" text-anchor="middle" >op alle winterjassen</text>
+<rect x="904" y="484" width="78" height="216" fill="#0b333c"/>
+<rect x="914" y="496" width="58" height="130" fill="#ffe3bb"/>
+<rect x="1050" y="290" width="470" height="410" fill="#3a2a52"/>
+<path d="M1040 270h490v26h-490z" fill="#251a38"/>
+<g fill="#251a38">
+<rect x="1080" y="320" width="26" height="380"/>
+<rect x="1464" y="320" width="26" height="380"/>
+</g>
+<rect x="1140" y="322" width="50" height="74" fill="#ffd38a"/>
+<path d="M1165.0 322v74M1140 350.12h50" stroke="#0b2630" stroke-width="3"/>
+<rect x="1135" y="396" width="60" height="6" fill="#0b2630" opacity=".5"/>
+<rect x="1260" y="322" width="50" height="74" fill="#ffd38a"/>
+<path d="M1285.0 322v74M1260 350.12h50" stroke="#0b2630" stroke-width="3"/>
+<rect x="1255" y="396" width="60" height="6" fill="#0b2630" opacity=".5"/>
+<rect x="1380" y="322" width="50" height="74" fill="#ffd38a"/>
+<path d="M1405.0 322v74M1380 350.12h50" stroke="#0b2630" stroke-width="3"/>
+<rect x="1375" y="396" width="60" height="6" fill="#0b2630" opacity=".5"/>
+<path d="M1100 428h370v76h-370z" fill="#fff1e8"/>
+<path d="M1100 504h370l-16 14h-338z" fill="#b9a5cf"/>
+<text x="1285" y="462" font-size="25" fill="#0e2f3a" text-anchor="middle" class="sign">Vanavond in de zaal</text>
+<text x="1285" y="490" font-size="18" fill="#7a2413" text-anchor="middle" >Quiz van de turnclub, 20 uur</text>
+<rect x="1130" y="534" width="140" height="166" fill="#ffcf87"/>
+<path d="M1200 534v166" stroke="#251a38" stroke-width="6"/>
+<rect x="1300" y="546" width="150" height="90" rx="4" fill="#0c0d10"/>
+<rect x="1305" y="551" width="140" height="80" fill="#0b6b78"/>
+<text x="1350" y="588" font-size="20" fill="#fff" text-anchor="middle" font-weight="700">Zaal 1</text>
+<text x="1350" y="608" font-size="11" fill="#fff" text-anchor="middle" >en vestiaire</text>
+<path d="M1394 584h20v-12l22 19-22 19v-12h-20z" fill="#ffd35c"/>
+<rect y="696" width="1600" height="64" fill="#123640"/>
+<path d="M0 696h1600v10H0z" fill="#2c6470"/>
+<g fill="#ffcf87" opacity=".2">
+<path d="M118 706h260l30 54H88zM586 706h296l30 54H556zM1130 706h140l24 54h-188z"/>
+</g>
+<g stroke="#0b2028" stroke-width="6" fill="none">
+<path d="M540 700V400q0-26 26-26"/>
+</g>
+<path d="M552 372h30l8 20h-46z" fill="#0b2028"/>
+<ellipse cx="567" cy="396" rx="17" ry="7" fill="#fff3c9"/>
+<g transform="translate(905 742) scale(1.05)">
+<ellipse cx="0" cy="2" rx="26" ry="5" fill="#000" opacity=".3"/>
+<path d="M-10 0l3-52h14l5 52h-8l-5-38-3 38z" fill="#0b2028"/>
+<path d="M-15-46c-2-34 2-52 15-52s18 18 15 52z" fill="#ff7a59"/>
+<path d="M0-98c13 0 18 18 15 52H4z" fill="#000" opacity=".18"/>
+<circle cx="1" cy="-110" r="11" fill="#e9b48e"/>
+<path d="M-11-110c0-18 24-18 23-1-6-6-14-8-23 1z" fill="#0b2028"/>
+</g>
+<g transform="translate(949 744) scale(1.12)">
+<ellipse cx="0" cy="2" rx="26" ry="5" fill="#000" opacity=".3"/>
+<path d="M-10 0l3-52h14l5 52h-8l-5-38-3 38z" fill="#0b2028"/>
+<path d="M-15-46c-2-34 2-52 15-52s18 18 15 52z" fill="#2f7f8c"/>
+<path d="M0-98c13 0 18 18 15 52H4z" fill="#000" opacity=".18"/>
+<circle cx="1" cy="-110" r="11" fill="#a86f4a"/>
+<path d="M-11-110c0-18 24-18 23-1-6-6-14-8-23 1z" fill="#0b2028"/>
+</g>
+<g transform="translate(1220 738) scale(1)">
+<ellipse cx="0" cy="2" rx="26" ry="5" fill="#000" opacity=".3"/>
+<path d="M-10 0l3-52h14l5 52h-8l-5-38-3 38z" fill="#0b2028"/>
+<path d="M-15-46c-2-34 2-52 15-52s18 18 15 52z" fill="#d9a13a"/>
+<path d="M0-98c13 0 18 18 15 52H4z" fill="#000" opacity=".18"/>
+<circle cx="1" cy="-110" r="11" fill="#e9b48e"/>
+<path d="M-11-110c0-18 24-18 23-1-6-6-14-8-23 1z" fill="#0b2028"/>
+</g>
+<g transform="translate(1038 746) scale(1.1)">
+<ellipse cx="0" cy="2" rx="26" ry="5" fill="#000" opacity=".3"/>
+<path d="M-10 0l3-52h14l5 52h-8l-5-38-3 38z" fill="#0b2028"/>
+<path d="M-15-46c-2-34 2-52 15-52s18 18 15 52z" fill="#8a3a2c"/>
+<path d="M0-98c13 0 18 18 15 52H4z" fill="#000" opacity=".18"/>
+<circle cx="1" cy="-110" r="11" fill="#7b4b30"/>
+<path d="M-11-110c0-18 24-18 23-1-6-6-14-8-23 1z" fill="#0b2028"/>
+</g>
+<g fill="none" stroke="#0b2028" stroke-width="4">
+<circle cx="420" cy="718" r="24"/>
+<circle cx="492" cy="718" r="24"/>
+<path d="M420 718l20-38h36l16 38M440 680l16 38 20-38M456 718h-36M476 680l-4-12h14M434 668h14"/>
+</g>
+</svg>

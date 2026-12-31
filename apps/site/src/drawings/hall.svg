@@ -1,0 +1,35 @@
+<svg viewBox="0 0 600 500" aria-hidden="true">
+<path d="M0 420h600v80H0z" fill="#251a38"/>
+<path d="M0 0l600 0v30q-75 50-150 0-75 50-150 0-75 50-150 0-75 50-150 0z" fill="#251a38"/>
+<g fill="#ffd38a">
+<circle cx="75" cy="56" r="8"/>
+<circle cx="225" cy="56" r="8"/>
+<circle cx="375" cy="56" r="8"/>
+<circle cx="525" cy="56" r="8"/>
+</g>
+<path d="M292 330h16v110h-16zM230 440h140v12H230z" fill="#0c0d10"/>
+<g transform="translate(74 482) scale(2)">
+<ellipse cx="0" cy="2" rx="26" ry="5" fill="#000" opacity=".3"/>
+<path d="M-10 0l3-52h14l5 52h-8l-5-38-3 38z" fill="#0b2028"/>
+<path d="M-15-46c-2-34 2-52 15-52s18 18 15 52z" fill="#ff7a59"/>
+<path d="M0-98c13 0 18 18 15 52H4z" fill="#000" opacity=".18"/>
+<circle cx="1" cy="-110" r="11" fill="#e9b48e"/>
+<path d="M-11-110c0-18 24-18 23-1-6-6-14-8-23 1z" fill="#0b2028"/>
+</g>
+<g transform="translate(470 486) scale(1.35)">
+<ellipse cx="0" cy="2" rx="26" ry="5" fill="#000" opacity=".3"/>
+<path d="M-10 0l3-52h14l5 52h-8l-5-38-3 38z" fill="#0b2028"/>
+<path d="M-15-46c-2-34 2-52 15-52s18 18 15 52z" fill="#2f7f8c"/>
+<path d="M0-98c13 0 18 18 15 52H4z" fill="#000" opacity=".18"/>
+<circle cx="1" cy="-110" r="11" fill="#7b4b30"/>
+<path d="M-11-110c0-18 24-18 23-1-6-6-14-8-23 1z" fill="#0b2028"/>
+</g>
+<g transform="translate(536 486) scale(2)">
+<ellipse cx="0" cy="2" rx="26" ry="5" fill="#000" opacity=".3"/>
+<path d="M-10 0l3-52h14l5 52h-8l-5-38-3 38z" fill="#0b2028"/>
+<path d="M-15-46c-2-34 2-52 15-52s18 18 15 52z" fill="#d9a13a"/>
+<path d="M0-98c13 0 18 18 15 52H4z" fill="#000" opacity=".18"/>
+<circle cx="1" cy="-110" r="11" fill="#e9b48e"/>
+<path d="M-11-110c0-18 24-18 23-1-6-6-14-8-23 1z" fill="#0b2028"/>
+</g>
+</svg>

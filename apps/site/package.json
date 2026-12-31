@@ -1,0 +1,21 @@
+{
+  "name": "@dsignos/site",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The public website that sells DSignOS. Plain files, without a server of its own",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite --port 3200",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource/caprasimo": "6.0.0",
+    "@fontsource/figtree": "6.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
