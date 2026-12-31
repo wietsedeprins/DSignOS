@@ -69,7 +69,18 @@ docker compose run --rm migrate node dist/create-admin.js jij@voorbeeld.be "Jouw
 5. Verwijder de testfacturen in DSignOS en vervang de sleutel door een die met `live_` begint.
 6. Verstuur één echte factuur, betaal ze, en controleer dat ze binnen 15 minuten op "betaald" staat en via Peppol is aangekomen.
 
-DSignOS verstuurt nooit uit zichzelf een factuur. Een creditnota maak je in Mollie.
+DSignOS verstuurt pas uit zichzelf facturen of herinneringen als je dat aanzet onder **Facturatie**, bij **Automatisch versturen**. Een creditnota maak je in Mollie.
+
+### Automatisch betalen en herinneringen
+
+1. Zet in Mollie **SEPA-domiciliëring** en Bancontact aan bij de betaalmethodes. Laat automatische herinneringen in Mollie uit.
+2. Log met de testsleutel in als eigenaar van een testklant, ga naar **Facturatie** en stel automatisch betalen in. Kies bij Mollie "betaald". Terug in DSignOS staat dat het aan is.
+3. Verstuur een concept voor die klant. De factuur staat op "wordt automatisch geïnd".
+4. Doe hetzelfde één keer echt, met je eigen onderneming en een klein bedrag. Een domiciliëring duurt enkele werkdagen.
+5. Mail jezelf de drie herinneringen als voorbeeld en laat de teksten nalezen. Zet ze daarna aan.
+6. Vraag je boekhouder hoe je de eerste betaling van 2 cent boekt, en of de tekst over wettelijke kosten klopt.
+
+Herinneringen gaan nooit weg voor facturen die met een testsleutel zijn gemaakt.
 
 ## 5. Back-ups
 

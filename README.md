@@ -175,6 +175,8 @@ Alleen voor platformbeheerders, onder **Facturatie**. Eigenaars en beheerders va
 2. Open bij een klant het contract: geef het abonnement, voeg verhuurde hardware toe en vul de factuurgegevens in.
 3. Op de eerste dag van de maand staat er voor elke klant een concept klaar. Kijk het na en verstuur het.
 
+Bij **Automatisch versturen** kun je facturen en herinneringen vanzelf laten vertrekken. Dat staat uit tot je het aanzet. Een klant kan bij zijn eigen **Facturatie** instellen dat facturen automatisch geïnd worden.
+
 Mollie maakt de factuur, bezorgt ze via Peppol en e-mail, en int het geld. Zonder `MOLLIE_API_KEY` worden er alleen concepten gemaakt. Begin met een sleutel die met `test_` begint.
 
 ### Naar productie

@@ -9,17 +9,33 @@ import {
   type InvoiceLinks,
   invoiceLinksSchema,
   invoiceSchema,
+  type MandateCheckout,
+  mandateCheckoutSchema,
   type Page,
   type PageQuery,
   pageSchema,
+  type StartMandate,
+  startMandateSchema,
 } from '@dsignos/contracts';
 import { toOpenApiSchema } from '@dsignos/server-kit';
-import { Body, Controller, Get, Param, Put, Query } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
+import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { CurrentTenant, RequirePermission, type TenantContext } from '../identity/access.js';
 import { ApiPageQuery, ApiZodBody, idPipe, pagePipe, ZodPipe } from '../validation.js';
 import { BillingService } from './billing.service.js';
 import { InvoicesService } from './invoices.service.js';
+import { MandatesService } from './mandates.service.js';
 
 /** What a customer sees of its own agreement and invoices. */
 @ApiTags('billing')
@@ -28,6 +44,7 @@ export class BillingController {
   constructor(
     private readonly billing: BillingService,
     private readonly invoices: InvoicesService,
+    private readonly mandates: MandatesService,
   ) {}
 
   @Get()
@@ -46,6 +63,38 @@ export class BillingController {
     @Body(new ZodPipe(billingProfileInputSchema)) body: BillingProfileInput,
   ): Promise<BillingProfile> {
     return this.billing.saveProfile(tenant, body);
+  }
+
+  @Post('mandate')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('billing:manage')
+  @ApiZodBody(startMandateSchema)
+  @ApiOkResponse({
+    description:
+      'Where the customer makes a very small payment. After that, invoices are collected by themselves.',
+    schema: toOpenApiSchema(mandateCheckoutSchema),
+  })
+  startMandate(
+    @CurrentTenant() tenant: TenantContext,
+    @Body(new ZodPipe(startMandateSchema)) { termsVersion }: StartMandate,
+  ): Promise<MandateCheckout> {
+    return this.mandates.start(tenant, termsVersion);
+  }
+
+  @Post('mandate/check')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermission('billing:manage')
+  @ApiNoContentResponse({ description: 'The payment provider was asked how it is doing.' })
+  async checkMandate(@CurrentTenant() { tenantId }: TenantContext): Promise<void> {
+    await this.mandates.check(tenantId);
+  }
+
+  @Delete('mandate')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermission('billing:manage')
+  @ApiNoContentResponse({ description: 'The next invoices have to be paid by hand.' })
+  async endMandate(@CurrentTenant() tenant: TenantContext): Promise<void> {
+    await this.mandates.end(tenant);
   }
 
   @Get('invoices')

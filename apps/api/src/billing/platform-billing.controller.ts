@@ -3,6 +3,8 @@ import {
   type BillingProfileInput,
   billingProfileInputSchema,
   billingProfileSchema,
+  type BillingSettings,
+  billingSettingsSchema,
   type BillingStatus,
   billingStatusSchema,
   type CreateRental,
@@ -13,6 +15,8 @@ import {
   endContractSchema,
   type InvoiceQuery,
   invoiceQuerySchema,
+  type PauseReminders,
+  pauseRemindersSchema,
   type Plan,
   type PlanInput,
   planInputSchema,
@@ -58,7 +62,9 @@ import type { AuthenticatedUser } from '../identity/sessions.service.js';
 import { TenantsService } from '../tenants/tenants.service.js';
 import { ApiIdempotencyKey, ApiZodBody, IdempotencyKey, idPipe, ZodPipe } from '../validation.js';
 import { BillingService } from './billing.service.js';
+import { BillingSettingsService } from './billing-settings.service.js';
 import { InvoicesService } from './invoices.service.js';
+import { MandatesService } from './mandates.service.js';
 
 /** The commercial side of DSignOS, for platform admins only. */
 @ApiTags('platform billing')
@@ -69,12 +75,40 @@ export class PlatformBillingController {
     private readonly billing: BillingService,
     private readonly invoices: InvoicesService,
     private readonly tenants: TenantsService,
+    private readonly mandates: MandatesService,
+    private readonly settings: BillingSettingsService,
   ) {}
 
   @Get('billing')
   @ApiOkResponse({ schema: toOpenApiSchema(billingStatusSchema) })
   status(): BillingStatus {
     return this.invoices.status();
+  }
+
+  @Get('billing/settings')
+  @ApiOkResponse({ schema: toOpenApiSchema(billingSettingsSchema) })
+  readSettings(): Promise<BillingSettings> {
+    return this.settings.read();
+  }
+
+  @Put('billing/settings')
+  @ApiZodBody(billingSettingsSchema)
+  @ApiOkResponse({
+    description: 'What DSignOS sends by itself.',
+    schema: toOpenApiSchema(billingSettingsSchema),
+  })
+  saveSettings(
+    @CurrentUserParam() user: AuthenticatedUser,
+    @Body(new ZodPipe(billingSettingsSchema)) body: BillingSettings,
+  ): Promise<BillingSettings> {
+    return this.settings.save(user.id, body);
+  }
+
+  @Post('billing/settings/examples')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse({ description: 'The reminders were mailed to who asks, as an example.' })
+  async mailExamples(@CurrentUserParam() user: AuthenticatedUser): Promise<void> {
+    await this.settings.mailExamples(user.id);
   }
 
   @Get('plans')
@@ -141,6 +175,28 @@ export class PlatformBillingController {
     return this.billing.saveProfile({ userId: user.id, tenantId: id }, body);
   }
 
+  @Delete('tenants/:id/mandate')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse({ description: 'The next invoices have to be paid by hand.' })
+  async endMandate(
+    @CurrentUserParam() user: AuthenticatedUser,
+    @Param('id', idPipe) id: string,
+  ): Promise<void> {
+    await this.mandates.end({ userId: user.id, tenantId: id });
+  }
+
+  @Put('tenants/:id/reminders')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiZodBody(pauseRemindersSchema)
+  @ApiNoContentResponse({ description: 'For one customer, for example during a payment plan.' })
+  async pauseReminders(
+    @CurrentUserParam() user: AuthenticatedUser,
+    @Param('id', idPipe) id: string,
+    @Body(new ZodPipe(pauseRemindersSchema)) { paused }: PauseReminders,
+  ): Promise<void> {
+    await this.billing.pauseReminders({ userId: user.id, tenantId: id }, paused);
+  }
+
   @Put('tenants/:id/subscription')
   @ApiZodBody(setSubscriptionSchema)
   @ApiOkResponse({
@@ -199,6 +255,15 @@ export class PlatformBillingController {
     @Query(new ZodPipe(invoiceQuerySchema)) { month }: InvoiceQuery,
   ): Promise<PlatformInvoice[]> {
     return this.invoices.ofMonth(month);
+  }
+
+  @Get('invoices/unpaid')
+  @ApiOkResponse({
+    description: 'Sent and not paid, of every month.',
+    schema: { type: 'array', items: toOpenApiSchema(platformInvoiceSchema) },
+  })
+  listUnpaid(): Promise<PlatformInvoice[]> {
+    return this.invoices.unpaid();
   }
 
   @Post('invoices/prepare')

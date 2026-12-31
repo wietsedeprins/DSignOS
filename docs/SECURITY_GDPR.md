@@ -59,6 +59,7 @@
 A web page, stream or radio on a screen comes straight from its maker, who sees the IP address of the location.
 
 Mollie receives the billing details of a customer and is a subprocessor for that. Name it in the DPA.
+For automatic collection, Mollie also has the bank account or card. DSignOS keeps the last four characters, who agreed, when, and to which version of the text.
 
 With `ANTHROPIC_API_KEY`, Anthropic in the United States receives what a user asks the AI: the description or texts, the colours of the house style and the names of apps, without the name of the customer or user. It keeps requests for 30 days and is then a subprocessor. Name it in the DPA and the privacy notice, and check the terms for transfers outside the EU before customers use it. The dashboard says that texts go to Anthropic and asks not to enter personal data.
 

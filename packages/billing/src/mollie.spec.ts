@@ -22,6 +22,7 @@ const request: InvoiceRequest = {
   ],
   subject: 'Je factuur',
   text: 'Beste',
+  mandate: null,
 };
 
 const invoice = (changes: object = {}) => ({
@@ -160,5 +161,87 @@ describe('Mollie', () => {
   it('does not take a list that it cannot read for an empty one', async () => {
     answer({ count: 1, _embedded: { something_else: [invoice()] }, _links: {} });
     await expect(provider.find(request.invoiceId, new Date(0))).rejects.toThrow();
+  });
+
+  it('collects an invoice with a mandate, which nobody has to pay by hand in the meantime', async () => {
+    const mandate = { customerId: 'cst_1', mandateId: 'mdt_1' };
+    answer(invoice({ status: 'issuing', ...mandate }), 201);
+    expect(await provider.create({ ...request, mandate })).toMatchObject({ status: 'pending' });
+    expect(seen[0]?.body).toMatchObject({ status: 'paid', ...mandate, isEInvoice: true });
+    // Collecting failed: Mollie makes it an ordinary invoice.
+    answer(invoice({ status: 'issued', ...mandate }));
+    expect(await provider.get('invoice_1')).toMatchObject({ status: 'open' });
+  });
+});
+
+describe('a mandate', () => {
+  const links = { checkout: { href: 'https://pay.example.test/first' } };
+  const ids = { customerId: 'cst_1', paymentId: 'tr_1', mandateId: null };
+  const ask = {
+    ...{ tenantId: request.tenantId, name: 'Voorbeeld BV', email: 'a@example.test' },
+    returnUrl: 'https://app.example.test/klaar',
+  };
+
+  it('starts with a customer and a very small first payment', async () => {
+    answer({ id: 'cst_1' }, 201);
+    answer({ id: 'tr_1', status: 'open', _links: links }, 201);
+    expect(await provider.startMandate({ ...ask, customerId: null })).toEqual({
+      ...{ customerId: 'cst_1', paymentId: 'tr_1' },
+      checkoutUrl: 'https://pay.example.test/first',
+    });
+    expect(seen.map(({ url }) => url)).toEqual(['/v2/customers', '/v2/payments']);
+    expect(seen[1]?.body).toMatchObject({
+      ...{ sequenceType: 'first', customerId: 'cst_1', redirectUrl: ask.returnUrl },
+      amount: { currency: 'EUR', value: '0.02' },
+    });
+    // The next time, the customer is known.
+    answer({ id: 'tr_2', status: 'open', _links: links }, 201);
+    await provider.startMandate({ ...ask, customerId: 'cst_1' });
+    expect(seen[2]?.url).toBe('/v2/payments');
+  });
+
+  it('is pending until the payment has succeeded, and keeps only the end of the account', async () => {
+    answer({ id: 'tr_1', status: 'open', _links: links });
+    expect(await provider.getMandate(ids)).toMatchObject({
+      ...{ status: 'pending', mandateId: null, checkoutUrl: 'https://pay.example.test/first' },
+    });
+    answer({ id: 'tr_1', status: 'paid', mandateId: 'mdt_1' });
+    const details = { consumerName: 'A', consumerAccount: 'BE68539007547034' };
+    answer({ id: 'mdt_1', status: 'valid', method: 'directdebit', details });
+    expect(await provider.getMandate(ids)).toEqual({
+      ...{ status: 'active', mandateId: 'mdt_1', method: 'directdebit', accountHint: '7034' },
+      checkoutUrl: null,
+    });
+    expect(seen[2]?.url).toBe('/v2/customers/cst_1/mandates/mdt_1');
+  });
+
+  it('has ended when the payment failed, or when the bank or Mollie took it away', async () => {
+    for (const status of ['failed', 'canceled', 'expired']) {
+      answer({ id: 'tr_1', status });
+      expect(await provider.getMandate(ids)).toMatchObject({ status: 'ended' });
+    }
+    const known = { ...ids, mandateId: 'mdt_1' };
+    answer({ id: 'mdt_1', status: 'invalid', method: 'directdebit' });
+    expect(await provider.getMandate(known)).toMatchObject({ status: 'ended' });
+    answer({ id: 'mdt_1', status: 'valid', method: 'paypal' });
+    expect(await provider.getMandate(known)).toMatchObject({ status: 'ended' });
+    for (const status of [404, 410]) {
+      answer({ status, detail: 'Gone' }, status);
+      expect(await provider.getMandate(known)).toMatchObject({ status: 'ended' });
+    }
+    // Mollie being down says nothing about it.
+    answer(null, 503);
+    await expect(provider.getMandate(known)).rejects.toThrow('503');
+  });
+
+  it('can be taken back, also twice', async () => {
+    answer('', 204);
+    answer({ status: 410, detail: 'Gone' }, 410);
+    const mandate = { customerId: 'cst_1', mandateId: 'mdt_1' };
+    await provider.revokeMandate(mandate);
+    await provider.revokeMandate(mandate);
+    expect(seen[0]).toMatchObject({ method: 'DELETE', url: '/v2/customers/cst_1/mandates/mdt_1' });
+    answer(null, 500);
+    await expect(provider.revokeMandate(mandate)).rejects.toThrow('500');
   });
 });
