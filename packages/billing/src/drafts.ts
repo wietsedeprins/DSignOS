@@ -12,11 +12,16 @@ export function countScreens(db: Database, tenantId: string): Promise<number> {
 
 /** How much media a customer may store, by the subscription of this month. */
 export async function storageLimit(db: Database, tenantId: string, month: string): Promise<number> {
+  return ((await planOf(db, tenantId, month))?.storageGb ?? DEFAULT_STORAGE_GB) * GB;
+}
+
+/** Null for a customer without a subscription in this month. */
+export async function planOf(db: Database, tenantId: string, month: string) {
   const subscription = await db.subscription.findFirst({
     where: { tenantId, ...during(month) },
-    select: { plan: { select: { storageGb: true } } },
+    select: { plan: { select: { storageGb: true, features: true, aiRequests: true } } },
   });
-  return (subscription?.plan.storageGb ?? DEFAULT_STORAGE_GB) * GB;
+  return subscription?.plan ?? null;
 }
 
 /** What a customer has in storage. Deleted files are about to go, so those do not count. */

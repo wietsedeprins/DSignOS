@@ -41,7 +41,12 @@ import {
   ApiOkResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { CurrentTenant, RequirePermission, type TenantContext } from '../identity/access.js';
+import {
+  CurrentTenant,
+  RequirePermission,
+  type TenantContext,
+  RequireFeature,
+} from '../identity/access.js';
 import { ApiPageQuery, ApiZodBody, idPipe, pagePipe, ZodPipe } from '../validation.js';
 import { BookingsService } from './bookings.service.js';
 import { CampaignsService } from './campaigns.service.js';
@@ -85,6 +90,7 @@ export class CampaignsController {
   }
 
   @Post()
+  @RequireFeature('ads')
   @RequirePermission('ads:manage')
   @ApiZodBody(createCampaignSchema)
   @ApiCreatedResponse(DETAIL)
@@ -96,6 +102,7 @@ export class CampaignsController {
   }
 
   @Patch(':id')
+  @RequireFeature('ads')
   @RequirePermission('ads:manage')
   @ApiZodBody(updateCampaignSchema)
   @ApiOkResponse(DETAIL)
@@ -139,6 +146,7 @@ export class CampaignsController {
   }
 
   @Post(':id/creatives')
+  @RequireFeature('ads')
   @RequirePermission('ads:manage')
   @ApiZodBody(addCreativeSchema)
   @ApiCreatedResponse({ ...DETAIL, description: 'Added. It plays only after approval.' })
@@ -180,6 +188,7 @@ export class CampaignsController {
   }
 
   @Post(':id/bookings')
+  @RequireFeature('ads')
   @RequirePermission('ads:manage')
   @ApiZodBody(saveBookingSchema)
   @ApiCreatedResponse(DETAIL)
@@ -194,6 +203,7 @@ export class CampaignsController {
   }
 
   @Put(':id/bookings/:bookingId')
+  @RequireFeature('ads')
   @RequirePermission('ads:manage')
   @ApiZodBody(saveBookingSchema)
   @ApiOkResponse(DETAIL)

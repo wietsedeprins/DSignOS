@@ -21,9 +21,12 @@ test('an admin agrees on prices, and the customer sees them', async ({ page }) =
     await page.getByLabel(/^Naam/).fill(`Plan ${id}`);
     await page.getByLabel(/^Prijs per scherm/).fill('15.5');
     await page.getByLabel(/^Opslag/).fill('30');
+    await page.getByLabel(/^AI-aanvragen/).fill('25');
+    await page.getByRole('checkbox', { name: 'Schermen overnemen' }).check();
     await page.getByRole('button', { name: 'Abonnement toevoegen' }).click();
     const card = page.getByRole('listitem').filter({ hasText: `Plan ${id}` });
-    await expect(card).toContainText(/15,50 per scherm per maand, 30 GB opslag/);
+    await expect(card).toContainText(/15,50 per scherm per maand, 30 GB opslag, 25 AI-aanvragen/);
+    await expect(card).toContainText('Met Schermen overnemen.');
   });
 
   await test.step('the agreement', async () => {
@@ -42,6 +45,14 @@ test('an admin agrees on prices, and the customer sees them', async ({ page }) =
     await page.getByLabel(/^Prijs per stuk/).fill('19.99');
     await page.getByRole('button', { name: 'Verhuur vastleggen' }).click();
     await expect(page.getByText(/2 × scherm 43 inch, .*19,99 per stuk/)).toBeVisible();
+  });
+
+  await test.step('something extra for this customer', async () => {
+    const extra = page.getByRole('group', { name: 'Niet in het abonnement' });
+    await expect(extra.getByLabel('Schermen overnemen')).toHaveCount(0);
+    await extra.getByLabel('Reclame met rapport').check();
+    await page.getByRole('button', { name: 'Extra functies opslaan' }).click();
+    await expect(page.getByText('Opgeslagen.')).toBeVisible();
   });
 
   await test.step('a draft', async () => {
@@ -87,6 +98,23 @@ test('an admin agrees on prices, and the customer sees them', async ({ page }) =
   await expect(page.getByText(`Plan ${id}`)).toBeVisible();
   await expect(page.getByText(/2 × scherm 43 inch/)).toBeVisible();
   await expect(page.getByText('Er zijn nog geen facturen.')).toBeVisible();
+  await expect(page.getByText('Schermen overnemen; Reclame met rapport')).toBeVisible();
+
+  await test.step('what is in the subscription, and what is not', async () => {
+    const billing = page.url();
+    const open = (path: string) => page.goto(billing.replace('facturatie', path));
+    const note = page.getByRole('note').filter({ hasText: 'zit niet in je abonnement' });
+    await open('producten/acties');
+    await expect(note).toContainText('Acties en happy hour');
+    await expect(page.getByRole('button', { name: /toevoegen/ })).toHaveCount(0);
+    await open('apps/nieuw');
+    await expect(page.getByRole('button', { name: /^Webpagina/ })).toBeDisabled();
+    await expect(page.getByRole('button', { name: /^Klok/ })).toBeEnabled();
+    await open('planning/overnemen');
+    await expect(page.getByRole('button', { name: 'Nu overnemen' })).toBeVisible();
+    await expect(note).toHaveCount(0);
+    await page.goto(billing);
+  });
 
   await page.getByLabel('Officiële naam').fill(`${customer} BV`);
   await page.getByLabel('Ondernemingsnummer').fill('0403.170.702');

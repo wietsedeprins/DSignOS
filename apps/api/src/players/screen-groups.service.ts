@@ -17,6 +17,7 @@ import {
 import { AuditService } from '../audit/audit.service.js';
 import { DATABASE, isUniqueViolation } from '../database.js';
 import type { TenantContext } from '../identity/access.js';
+import { requireFeatures } from '../plan/features.js';
 import { toPage } from '../validation.js';
 
 const GROUP = {
@@ -62,6 +63,7 @@ export class ScreenGroupsService {
   async update(context: TenantContext, id: string, { name, sync }: UpdateScreenGroup) {
     const { tenantId } = context;
     const change = this.db.$transaction(async (tx): Promise<ScreenGroup> => {
+      if (sync && sync.mode !== 'off') await requireFeatures(tx, tenantId, ['interactive']);
       const { count } = await tx.screenGroup.updateMany({
         where: { tenantId, id },
         data: { name, ...(sync && syncColumns(sync)) },

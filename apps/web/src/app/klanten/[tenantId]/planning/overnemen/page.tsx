@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useState } from 'react';
 import { ApiForm } from '../../../../../components/api-form';
 import { ContentSelect, loadChoices } from '../../../../../components/content-select';
+import { IfInPlan } from '../../../../../components/not-in-plan';
 import { Loaded, useResource } from '../../../../../components/resource';
 import { Targets } from '../../../../../components/targets';
 import { useTenant } from '../../../../../components/tenant';
@@ -58,7 +59,9 @@ export default function TakeoverPage() {
         Toon meteen iets anders, bijvoorbeeld een snelle actie. Daarna volgen de schermen vanzelf
         weer de planning. Alleen een noodmelding gaat hier nog voor.
       </p>
-      <TakeoverForm list={list} />
+      <IfInPlan feature="takeovers">
+        <TakeoverForm list={list} />
+      </IfInPlan>
     </div>
   );
 }

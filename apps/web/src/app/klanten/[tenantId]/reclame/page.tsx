@@ -27,7 +27,7 @@ const campaignPages = pageSchema(campaignSchema);
 const advertiserPages = pageSchema(advertiserSchema);
 
 export default function CampaignsPage() {
-  const { tenant, can } = useTenant();
+  const { tenant, can, has } = useTenant();
   const base = `/klanten/${tenant.id}/reclame`;
   const resource = useResource(
     useCallback(
@@ -95,7 +95,9 @@ export default function CampaignsPage() {
                 </table>
               </div>
             )}
-            {can('ads:manage') && <NewCampaign advertisers={advertisers} base={base} />}
+            {can('ads:manage') && has('ads') && (
+              <NewCampaign advertisers={advertisers} base={base} />
+            )}
           </>
         )}
       </Loaded>

@@ -7,6 +7,7 @@ import {
   type AppFeed,
   APPS_NOT_PUBLISHED,
   CHECKED_TYPES,
+  featureOfApp,
   type AppType,
   MAX_APPS,
   type Page,
@@ -30,6 +31,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { requireCategories, requirePublishedCategories } from '../catalog/catalog-rows.js';
 import { DATABASE } from '../database.js';
 import type { TenantContext } from '../identity/access.js';
+import { requireFeatures } from '../plan/features.js';
 import { toPage } from '../validation.js';
 import { requireMedia } from './usage.js';
 
@@ -253,8 +255,10 @@ function addressOf({
   return (settings as { url: string }).url;
 }
 
-/** A menu or catalogue names categories, and music or an album names files. These must belong to this customer. */
+/** Some types need a certain plan. A menu or catalogue names categories, and music or an album names files. These must belong to this customer. */
 async function requireContents(tx: Database, tenantId: string, input: SaveApp): Promise<void> {
+  const feature = featureOfApp(input.type);
+  if (feature) await requireFeatures(tx, tenantId, [feature]);
   if (input.type === 'menu' || input.type === 'catalog') {
     await requireCategories(tx, tenantId, input.settings.categoryIds);
   }

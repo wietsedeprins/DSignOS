@@ -1,6 +1,6 @@
 'use client';
 
-import { appDetailSchema, type AppType, appTypeSchema } from '@dsignos/contracts';
+import { appDetailSchema, type AppType, appTypeSchema, featureOfApp } from '@dsignos/contracts';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
@@ -11,7 +11,7 @@ import { newDraft } from '../../../../../lib/app-forms';
 import { APP_DESCRIPTIONS, APP_LABELS } from '../../../../../lib/labels';
 
 export default function NewAppPage() {
-  const { tenant, can } = useTenant();
+  const { tenant, can, has } = useTenant();
   const router = useRouter();
   const [type, setType] = useState<AppType>();
   const made = useRef<string>(undefined);
@@ -54,14 +54,25 @@ export default function NewAppPage() {
         />
       ) : (
         <ul className="choices" aria-label="Soorten apps">
-          {appTypeSchema.options.map((option) => (
-            <li key={option}>
-              <button type="button" className="pick" onClick={() => setType(option)}>
-                <strong>{APP_LABELS[option]}</strong>
-                <small>{APP_DESCRIPTIONS[option]}</small>
-              </button>
-            </li>
-          ))}
+          {appTypeSchema.options.map((option) => {
+            const feature = featureOfApp(option);
+            const locked = feature !== null && !has(feature);
+            return (
+              <li key={option}>
+                <button
+                  type="button"
+                  className="pick"
+                  disabled={locked}
+                  onClick={() => setType(option)}
+                >
+                  <strong>{APP_LABELS[option]}</strong>
+                  <small>
+                    {locked ? 'Dit zit niet in je abonnement.' : APP_DESCRIPTIONS[option]}
+                  </small>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </>

@@ -15,7 +15,12 @@ import {
   ApiOkResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { CurrentTenant, RequirePermission, type TenantContext } from '../identity/access.js';
+import {
+  CurrentTenant,
+  RequirePermission,
+  type TenantContext,
+  RequireFeature,
+} from '../identity/access.js';
 import { ApiZodBody, idPipe, ZodPipe } from '../validation.js';
 import { ApiKeysService } from './api-keys.service.js';
 
@@ -33,6 +38,7 @@ export class ApiKeysController {
   }
 
   @Post()
+  @RequireFeature('assistants')
   @ApiZodBody(createApiKeySchema)
   @ApiCreatedResponse({
     description: 'The only answer that ever holds the key itself.',

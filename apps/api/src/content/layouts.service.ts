@@ -22,6 +22,7 @@ import {
   type ZoneAction,
   type ZoneContent,
   zoneListsOf,
+  featuresOfZones,
 } from '@dsignos/contracts';
 import { type Database, Prisma, type PrismaClient } from '@dsignos/database';
 import {
@@ -36,6 +37,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { DATABASE } from '../database.js';
 import type { TenantContext } from '../identity/access.js';
 import { MEDIA_FILES, MediaService } from '../media/media.service.js';
+import { requireFeatures } from '../plan/features.js';
 import { toPage } from '../validation.js';
 import { requireApps, requirePublishedApps, toApp, WITH_FEED } from './apps.service.js';
 import { respectsLocks } from './locks.js';
@@ -148,6 +150,9 @@ export class LayoutsService {
         where: { tenantId_id: { tenantId, id } },
         include: { zones: true },
       });
+      if (zones.some(({ action }) => action !== null)) {
+        await requireFeatures(tx, tenantId, ['interactive']);
+      }
       const { width, height, background, musicAppId, idleSeconds } = original;
       const { id: copyId } = await tx.layout.create({
         data: {
@@ -365,6 +370,7 @@ async function replaceZones(
   { id: layoutId, width, height }: { id: string; width: number; height: number },
   zones: SaveZone[],
 ): Promise<void> {
+  await requireFeatures(tx, tenantId, featuresOfZones(zones));
   if (zones.some((it) => it.x + it.width > width || it.y + it.height > height)) {
     throw new BadRequestException('A zone lies partly outside the canvas.');
   }

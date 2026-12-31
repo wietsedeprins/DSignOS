@@ -581,6 +581,22 @@
                       "type": "string",
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "features": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "promotions",
+                          "product_import",
+                          "smart_playlists",
+                          "takeovers",
+                          "live",
+                          "ads",
+                          "assistants",
+                          "interactive"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -589,7 +605,8 @@
                     "slug",
                     "status",
                     "defaultTimezone",
-                    "createdAt"
+                    "createdAt",
+                    "features"
                   ],
                   "additionalProperties": false
                 }
@@ -55716,6 +55733,27 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
+                            "features": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "promotions",
+                                  "product_import",
+                                  "smart_playlists",
+                                  "takeovers",
+                                  "live",
+                                  "ads",
+                                  "assistants",
+                                  "interactive"
+                                ]
+                              }
+                            },
+                            "aiRequests": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
                             "active": {
                               "type": "boolean"
                             }
@@ -55725,6 +55763,8 @@
                             "name",
                             "screenPriceCents",
                             "storageGb",
+                            "features",
+                            "aiRequests",
                             "active"
                           ],
                           "additionalProperties": false
@@ -56693,6 +56733,27 @@
                         "minimum": -9007199254740991,
                         "maximum": 9007199254740991
                       },
+                      "features": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "promotions",
+                            "product_import",
+                            "smart_playlists",
+                            "takeovers",
+                            "live",
+                            "ads",
+                            "assistants",
+                            "interactive"
+                          ]
+                        }
+                      },
+                      "aiRequests": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
                       "active": {
                         "type": "boolean"
                       }
@@ -56702,6 +56763,8 @@
                       "name",
                       "screenPriceCents",
                       "storageGb",
+                      "features",
+                      "aiRequests",
                       "active"
                     ],
                     "additionalProperties": false
@@ -56755,12 +56818,36 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 10000
+                  },
+                  "features": {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "promotions",
+                        "product_import",
+                        "smart_playlists",
+                        "takeovers",
+                        "live",
+                        "ads",
+                        "assistants",
+                        "interactive"
+                      ]
+                    }
+                  },
+                  "aiRequests": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
                   }
                 },
                 "required": [
                   "name",
                   "screenPriceCents",
-                  "storageGb"
+                  "storageGb",
+                  "features",
+                  "aiRequests"
                 ],
                 "additionalProperties": false
               }
@@ -56793,6 +56880,27 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "features": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "promotions",
+                          "product_import",
+                          "smart_playlists",
+                          "takeovers",
+                          "live",
+                          "ads",
+                          "assistants",
+                          "interactive"
+                        ]
+                      }
+                    },
+                    "aiRequests": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "active": {
                       "type": "boolean"
                     }
@@ -56802,6 +56910,8 @@
                     "name",
                     "screenPriceCents",
                     "storageGb",
+                    "features",
+                    "aiRequests",
                     "active"
                   ],
                   "additionalProperties": false
@@ -56855,6 +56965,28 @@
                     "minimum": 1,
                     "maximum": 10000
                   },
+                  "features": {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "promotions",
+                        "product_import",
+                        "smart_playlists",
+                        "takeovers",
+                        "live",
+                        "ads",
+                        "assistants",
+                        "interactive"
+                      ]
+                    }
+                  },
+                  "aiRequests": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
                   "active": {
                     "type": "boolean"
                   }
@@ -56890,6 +57022,27 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "features": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "promotions",
+                          "product_import",
+                          "smart_playlists",
+                          "takeovers",
+                          "live",
+                          "ads",
+                          "assistants",
+                          "interactive"
+                        ]
+                      }
+                    },
+                    "aiRequests": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "active": {
                       "type": "boolean"
                     }
@@ -56899,6 +57052,8 @@
                     "name",
                     "screenPriceCents",
                     "storageGb",
+                    "features",
+                    "aiRequests",
                     "active"
                   ],
                   "additionalProperties": false
@@ -57012,6 +57167,27 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
+                            "features": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "promotions",
+                                  "product_import",
+                                  "smart_playlists",
+                                  "takeovers",
+                                  "live",
+                                  "ads",
+                                  "assistants",
+                                  "interactive"
+                                ]
+                              }
+                            },
+                            "aiRequests": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
                             "active": {
                               "type": "boolean"
                             }
@@ -57021,6 +57197,8 @@
                             "name",
                             "screenPriceCents",
                             "storageGb",
+                            "features",
+                            "aiRequests",
                             "active"
                           ],
                           "additionalProperties": false
@@ -57208,6 +57386,22 @@
                     },
                     "remindersPaused": {
                       "type": "boolean"
+                    },
+                    "extraFeatures": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "promotions",
+                          "product_import",
+                          "smart_playlists",
+                          "takeovers",
+                          "live",
+                          "ads",
+                          "assistants",
+                          "interactive"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -57218,7 +57412,8 @@
                     "storage",
                     "collection",
                     "tenant",
-                    "remindersPaused"
+                    "remindersPaused",
+                    "extraFeatures"
                   ],
                   "additionalProperties": false
                 }
@@ -57496,6 +57691,67 @@
         ]
       }
     },
+    "/api/v1/platform/tenants/{id}/extra-features": {
+      "put": {
+        "operationId": "PlatformBillingController_setExtraFeatures",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "features": {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "promotions",
+                        "product_import",
+                        "smart_playlists",
+                        "takeovers",
+                        "live",
+                        "ads",
+                        "assistants",
+                        "interactive"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "features"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "This customer can use these, whatever its plan says."
+          }
+        },
+        "security": [
+          {
+            "dsignos_access": []
+          }
+        ],
+        "tags": [
+          "platform billing"
+        ]
+      }
+    },
     "/api/v1/platform/tenants/{id}/reminders": {
       "put": {
         "operationId": "PlatformBillingController_pauseReminders",
@@ -57622,6 +57878,27 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "features": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "promotions",
+                              "product_import",
+                              "smart_playlists",
+                              "takeovers",
+                              "live",
+                              "ads",
+                              "assistants",
+                              "interactive"
+                            ]
+                          }
+                        },
+                        "aiRequests": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "active": {
                           "type": "boolean"
                         }
@@ -57631,6 +57908,8 @@
                         "name",
                         "screenPriceCents",
                         "storageGb",
+                        "features",
+                        "aiRequests",
                         "active"
                       ],
                       "additionalProperties": false

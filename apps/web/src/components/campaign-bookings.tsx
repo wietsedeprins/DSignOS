@@ -30,11 +30,12 @@ interface Props {
 
 /** Where, when and how often a campaign plays. */
 export function CampaignBookings({ campaign, path, onChange }: Props) {
-  const { tenant, can } = useTenant();
+  const { tenant, can, has } = useTenant();
   const { status, bookings } = campaign;
   const agreed = status === 'approved' || status === 'paused';
   // What somebody approved, only somebody who may approve can change.
-  const manage = can(agreed ? 'ads:approve' : 'ads:manage');
+  const allowed = can(agreed ? 'ads:approve' : 'ads:manage');
+  const manage = allowed && has('ads');
   const inventory = useResource(
     useCallback(async (): Promise<Inventory> => {
       const [placements, players, groups] = await Promise.all([
@@ -53,7 +54,7 @@ export function CampaignBookings({ campaign, path, onChange }: Props) {
     <section>
       <h2>Boekingen</h2>
       {bookings.length === 0 && <p>Er is nog niets geboekt.</p>}
-      {agreed && !manage && can('ads:manage') && (
+      {agreed && !allowed && can('ads:manage') && (
         <p>Na goedkeuring kan alleen een eigenaar of beheerder de boekingen wijzigen.</p>
       )}
       {status === 'submitted' && manage && (

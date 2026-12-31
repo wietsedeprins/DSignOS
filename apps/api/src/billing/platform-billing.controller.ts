@@ -1,4 +1,6 @@
 import {
+  type ExtraFeatures,
+  extraFeaturesSchema,
   type BillingProfile,
   type BillingProfileInput,
   billingProfileInputSchema,
@@ -183,6 +185,18 @@ export class PlatformBillingController {
     @Param('id', idPipe) id: string,
   ): Promise<void> {
     await this.mandates.end({ userId: user.id, tenantId: id });
+  }
+
+  @Put('tenants/:id/extra-features')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiZodBody(extraFeaturesSchema)
+  @ApiNoContentResponse({ description: 'This customer can use these, whatever its plan says.' })
+  async setExtraFeatures(
+    @CurrentUserParam() user: AuthenticatedUser,
+    @Param('id', idPipe) id: string,
+    @Body(new ZodPipe(extraFeaturesSchema)) body: ExtraFeatures,
+  ): Promise<void> {
+    await this.billing.setExtraFeatures({ userId: user.id, tenantId: id }, body);
   }
 
   @Put('tenants/:id/reminders')
