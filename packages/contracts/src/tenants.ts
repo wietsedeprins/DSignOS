@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { tenantRoleSchema } from './access.js';
 import { emailSchema, idSchema, nameSchema, timezoneSchema } from './common.js';
+import { featureSchema } from './features.js';
 
 /** Names the tenant a request is about. The API checks membership; the value itself proves nothing. */
 export const TENANT_HEADER = 'X-Tenant-Id';
@@ -16,6 +17,10 @@ export const tenantSchema = z.object({
   createdAt: z.iso.datetime(),
 });
 export type Tenant = z.infer<typeof tenantSchema>;
+
+/** The customer that somebody works for, with what its subscription allows. */
+export const currentTenantSchema = tenantSchema.extend({ features: z.array(featureSchema) });
+export type CurrentTenant = z.infer<typeof currentTenantSchema>;
 
 export const createTenantSchema = z.strictObject({
   name: nameSchema,

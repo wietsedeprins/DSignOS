@@ -33,7 +33,7 @@ Voor wie een DSignOS-server beheert. Alle opdrachten geef je op de server, in de
 | `WEATHER_CONTACT`                   | Een e-mailadres of website waar MET Norway, de bron van het weer, je kan bereiken, liefst geen persoonlijk adres. Zonder blijft de weer-app leeg |
 | `PEXELS_API_KEY`                    | Gratis sleutel van [Pexels](https://www.pexels.com/api/), om foto's te zoeken. Zonder staat het zoeken uit |
 | `ANTHROPIC_API_KEY`                 | Sleutel van [Anthropic](https://platform.claude.com), voor hulp van AI bij ontwerpen en teksten. Kost geld per gebruik: stel daar ook een uitgavenlimiet in. Zonder staat die hulp uit |
-| `AI_MONTHLY_REQUESTS`               | Hoe vaak elke klant per maand iets aan de AI mag vragen. Standaard 200                           |
+| `AI_MONTHLY_REQUESTS`               | Hoe vaak een klant zonder abonnement per maand iets aan de AI mag vragen. Standaard 200          |
 | `DOCKER_DOCUMENT_CONVERTER_URL`     | Laat dit weg. Zet het op niets om Word, Excel en PowerPoint te weigeren en geheugen te sparen    |
 | `MOLLIE_API_KEY`                    | Eerst een sleutel die met `test_` begint, zie hoofdstuk 4                                        |
 

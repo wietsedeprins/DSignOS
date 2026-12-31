@@ -13,6 +13,7 @@ import { ApiForm, field } from '../../../../../components/api-form';
 import { CampaignBookings } from '../../../../../components/campaign-bookings';
 import { CampaignCreatives } from '../../../../../components/campaign-creatives';
 import { ConfirmButton } from '../../../../../components/confirm-button';
+import { NotInPlan } from '../../../../../components/not-in-plan';
 import { RejectButton } from '../../../../../components/reject-button';
 import { Loaded, useResource } from '../../../../../components/resource';
 import { useTenant } from '../../../../../components/tenant';
@@ -25,7 +26,7 @@ export default function CampaignPage() {
 }
 
 function CampaignScreen({ campaignId }: { campaignId: string }) {
-  const { tenant, can } = useTenant();
+  const { tenant, can, has } = useTenant();
   const router = useRouter();
   const path = `/ad-campaigns/${encodeURIComponent(campaignId)}`;
   const list = `/klanten/${tenant.id}/reclame`;
@@ -60,33 +61,38 @@ function CampaignScreen({ campaignId }: { campaignId: string }) {
                   </>
                 )}
               </p>
+              <NotInPlan feature="ads" />
               <Status {...parts} />
               <Warnings warnings={campaign.warnings} />
               <CampaignCreatives {...parts} />
               <CampaignBookings {...parts} />
               {can('ads:manage') && (
                 <div className="narrow">
-                  <h2>Gegevens</h2>
-                  <ApiForm
-                    submitLabel="Gegevens opslaan"
-                    onSubmit={async (data) => {
-                      const body = {
-                        name: field(data, 'name'),
-                        reference: field(data, 'reference').trim() || null,
-                      };
-                      await callApi(path, 'PATCH', body, tenant.id);
-                      resource.reload();
-                    }}
-                  >
-                    <label>
-                      Naam
-                      <input name="name" defaultValue={name} maxLength={120} required />
-                    </label>
-                    <label>
-                      Referentie (mag leeg blijven)
-                      <input name="reference" defaultValue={reference ?? ''} maxLength={120} />
-                    </label>
-                  </ApiForm>
+                  {has('ads') && (
+                    <>
+                      <h2>Gegevens</h2>
+                      <ApiForm
+                        submitLabel="Gegevens opslaan"
+                        onSubmit={async (data) => {
+                          const body = {
+                            name: field(data, 'name'),
+                            reference: field(data, 'reference').trim() || null,
+                          };
+                          await callApi(path, 'PATCH', body, tenant.id);
+                          resource.reload();
+                        }}
+                      >
+                        <label>
+                          Naam
+                          <input name="name" defaultValue={name} maxLength={120} required />
+                        </label>
+                        <label>
+                          Referentie (mag leeg blijven)
+                          <input name="reference" defaultValue={reference ?? ''} maxLength={120} />
+                        </label>
+                      </ApiForm>
+                    </>
+                  )}
                   {status !== 'approved' && plays === 0 && (
                     <>
                       <hr />

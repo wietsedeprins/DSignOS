@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { emailSchema, idSchema, nameSchema } from './common.js';
+import { featureSchema, saveFeaturesSchema } from './features.js';
 import { tenantSchema, tenantStatusSchema } from './tenants.js';
 
 /** Sent with a request that adds something, so that a repeated request does not add it twice. */
@@ -22,6 +23,9 @@ export const planInputSchema = z.strictObject({
   name: nameSchema,
   screenPriceCents: centsSchema,
   storageGb: z.number().int().min(1).max(10_000),
+  features: saveFeaturesSchema,
+  /** What a customer may ask the AI in a month. 0 leaves the AI out. */
+  aiRequests: z.number().int().min(0).max(100_000),
 });
 export type PlanInput = z.infer<typeof planInputSchema>;
 
@@ -33,6 +37,8 @@ export const planSchema = z.object({
   name: z.string(),
   screenPriceCents: z.number().int(),
   storageGb: z.number().int(),
+  features: z.array(featureSchema),
+  aiRequests: z.number().int(),
   /** Off: no longer offered. Customers who have it keep it. */
   active: z.boolean(),
 });
@@ -175,6 +181,8 @@ export const customerBillingSchema = billingOverviewSchema.extend({
   tenant: tenantSchema,
   /** No reminders go out, whatever the settings say. */
   remindersPaused: z.boolean(),
+  /** What this customer can use on top of its plan. */
+  extraFeatures: z.array(featureSchema),
 });
 export type CustomerBilling = z.infer<typeof customerBillingSchema>;
 
@@ -268,6 +276,10 @@ export const billingSettingsSchema = z.strictObject({
   mentionCosts: z.boolean(),
 });
 export type BillingSettings = z.infer<typeof billingSettingsSchema>;
+
+/** Works at once, unlike a change of plan. What it costs is agreed apart, for example as a rental. */
+export const extraFeaturesSchema = z.strictObject({ features: saveFeaturesSchema });
+export type ExtraFeatures = z.infer<typeof extraFeaturesSchema>;
 
 export const pauseRemindersSchema = z.strictObject({ paused: z.boolean() });
 export type PauseReminders = z.infer<typeof pauseRemindersSchema>;

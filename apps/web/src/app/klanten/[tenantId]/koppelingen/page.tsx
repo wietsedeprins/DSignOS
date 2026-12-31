@@ -11,6 +11,7 @@ import {
 import { useCallback, useState } from 'react';
 import { ApiForm, field } from '../../../../components/api-form';
 import { ConfirmButton } from '../../../../components/confirm-button';
+import { IfInPlan } from '../../../../components/not-in-plan';
 import { Loaded, useResource } from '../../../../components/resource';
 import { useTenant } from '../../../../components/tenant';
 import { callApi } from '../../../../lib/api';
@@ -70,7 +71,9 @@ function Connections() {
           )
         }
       </Loaded>
-      <AddKey onAdded={keys.reload} />
+      <IfInPlan feature="assistants">
+        <AddKey onAdded={keys.reload} />
+      </IfInPlan>
     </>
   );
 }

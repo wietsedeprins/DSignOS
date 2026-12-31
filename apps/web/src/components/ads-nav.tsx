@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { NotInPlan } from './not-in-plan';
 import { useTenant } from './tenant';
 
 const PAGES = [
@@ -16,16 +17,19 @@ export function AdsNav() {
   const pathname = usePathname();
   const base = `/klanten/${tenant.id}/reclame`;
   return (
-    <nav aria-label="Reclame" className="subnav">
-      {PAGES.map(([path, label]) => (
-        <Link
-          key={path}
-          href={base + path}
-          aria-current={pathname === base + path ? 'page' : undefined}
-        >
-          {label}
-        </Link>
-      ))}
-    </nav>
+    <>
+      <nav aria-label="Reclame" className="subnav">
+        {PAGES.map(([path, label]) => (
+          <Link
+            key={path}
+            href={base + path}
+            aria-current={pathname === base + path ? 'page' : undefined}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <NotInPlan feature="ads" />
+    </>
   );
 }

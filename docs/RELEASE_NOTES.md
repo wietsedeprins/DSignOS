@@ -1,5 +1,27 @@
 # Release notes
 
+## 0.21: functies per abonnement
+
+### Nieuw
+
+- Een **abonnement** bepaalt nu ook welke functies een klant krijgt en hoe vaak hij per maand iets aan de AI mag vragen. Je kiest dat bij **Facturatie**, onder **Abonnementen**.
+- **Start, Zaak en Keten** staan daar klaar, met de prijzen zonder btw: 9, 15 en 12 euro per scherm per maand. Een klant krijgt pas een abonnement als jij het kiest.
+- **Extra functies** voor één klant zet je aan bij zijn contract. Dat werkt meteen. Zo geef je bijvoorbeeld interactieve schermen, die in geen van de drie abonnementen zitten.
+- Een klant ziet bij **Facturatie** wat zijn abonnement bevat. Bij een functie die er niet in zit, staat dat op de pagina.
+- **Een scherm gaat nooit op zwart door een abonnement.** Wat een klant al gemaakt had, blijft spelen. Hij kan het bekijken en verwijderen, maar niet meer wijzigen of erbij maken. Een sleutel van een AI-assistent werkt wel meteen niet meer.
+
+### Bijwerken
+
+1. Werk bij zoals altijd. Er is één migratie. De players hoeven niet mee.
+2. Abonnementen die je al had, krijgen alle functies en 200 AI-aanvragen. Niemand verliest dus iets. Had je al een abonnement met de naam Start, Zaak of Keten, dan blijft dat zoals het was.
+3. Kijk je abonnementen na bij **Facturatie** en geef elke klant het juiste.
+
+### Bekende beperkingen
+
+- Een klant zonder abonnement kan alles gebruiken. Handig om te proberen, maar een proefperiode stopt niet vanzelf.
+- Keten is bedoeld vanaf 10 schermen. DSignOS controleert dat aantal niet.
+- De toeslag voor een interactief scherm voeg je zelf toe aan het contract, als verhuur. Eenmalige kosten, zoals de verkoop van een player, kunnen nog niet op een factuur.
+
 ## 0.20: opslaan en publiceren
 
 ### Nieuw

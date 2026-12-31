@@ -20,7 +20,7 @@ const schedulePages = pageSchema(scheduleSchema);
 const playerPages = pageSchema(playerSchema);
 
 export default function PlanningPage() {
-  const { tenant, can } = useTenant();
+  const { tenant, can, has } = useTenant();
   const base = `/klanten/${tenant.id}/planning`;
   const [version, setVersion] = useState(0);
   const planning = useResource(
@@ -41,7 +41,7 @@ export default function PlanningPage() {
           <Link href={`${base}/standaard`}>Standaardinhoud</Link>
           <Link href={`${base}/momenten`}>Volume en tv-ingang</Link>
           <Link href={`${base}/knoppen`}>Knoppen en sensoren</Link>
-          {can('schedules:manage') && (
+          {can('schedules:manage') && has('takeovers') && (
             <Link className="button secondary" href={`${base}/overnemen`}>
               Schermen overnemen
             </Link>

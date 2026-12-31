@@ -4,6 +4,7 @@ import {
   DEFAULT_APP_MS,
   DEFAULT_IMAGE_MS,
   DEFAULT_LAYOUT_MS,
+  featuresOfPlaylist,
   listsOf,
   type Page,
   type PageQuery,
@@ -28,6 +29,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { DATABASE } from '../database.js';
 import type { TenantContext } from '../identity/access.js';
 import { MEDIA_FILES, MediaService } from '../media/media.service.js';
+import { requireFeatures } from '../plan/features.js';
 import { toPage } from '../validation.js';
 import { requireApps, requirePublishedApps, toApp, WITH_FEED } from './apps.service.js';
 import { lockNesting, playlistLoop, requireSoundNesting } from './nesting.js';
@@ -147,7 +149,10 @@ export class PlaylistsService {
     await this.db.$transaction(async (tx) => {
       if (nests) await lockNesting(tx, tenantId);
       if (!(await lockPlaylist(tx, tenantId, id))) throw notFound();
-      if (items) await replaceItems(tx, tenantId, id, items);
+      if (items) {
+        await requireFeatures(tx, tenantId, featuresOfPlaylist(items));
+        await replaceItems(tx, tenantId, id, items);
+      }
       if (changes.musicAppId) await requireApps(tx, tenantId, [changes.musicAppId], 'music');
       if (nests) await requireSoundNesting(tx, tenantId);
       await tx.playlist.update({ where: key, data: changes });

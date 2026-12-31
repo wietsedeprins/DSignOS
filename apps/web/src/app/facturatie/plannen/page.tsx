@@ -4,10 +4,11 @@ import { type Plan, planSchema } from '@dsignos/contracts';
 import { useRef, useState } from 'react';
 import { ApiForm, field } from '../../../components/api-form';
 import { BillingNav } from '../../../components/billing-nav';
+import { FeatureChecks, featuresFrom } from '../../../components/feature-checks';
 import { centsFrom, PriceInput } from '../../../components/price-input';
 import { Loaded, useResource } from '../../../components/resource';
 import { callApi } from '../../../lib/api';
-import { count, euros } from '../../../lib/labels';
+import { count, euros, FEATURE_LABELS } from '../../../lib/labels';
 
 const loadPlans = async () => planSchema.array().parse(await callApi('/platform/plans'));
 
@@ -17,6 +18,8 @@ const bodyFrom = (data: FormData) => ({
   name: field(data, 'name'),
   screenPriceCents: centsFrom(data, 'price'),
   storageGb: Number(field(data, 'storageGb')),
+  features: featuresFrom(data),
+  aiRequests: Number(field(data, 'aiRequests')),
 });
 
 export default function PlansPage() {
@@ -26,8 +29,9 @@ export default function PlansPage() {
       <h1>Facturatie</h1>
       <BillingNav />
       <p>
-        Een abonnement bepaalt de prijs per scherm en hoeveel media een klant mag bewaren. Alle
-        prijzen zijn zonder btw. Klanten houden de prijs die met hen is afgesproken.
+        Een abonnement bepaalt de prijs per scherm, hoeveel media een klant mag bewaren en welke
+        functies hij krijgt. Alle prijzen zijn zonder btw. Klanten houden de prijs die met hen is
+        afgesproken, maar andere functies gelden meteen voor iedereen met dat abonnement.
       </p>
       <Loaded resource={plans}>
         {(all) => (
@@ -59,8 +63,14 @@ function PlanCard({ plan, onChanged }: { plan: Plan; onChanged: () => void }) {
         </button>
       </div>
       <p>
-        {euros(plan.screenPriceCents)} per scherm per maand, {count(plan.storageGb)} GB opslag
+        {euros(plan.screenPriceCents)} per scherm per maand, {count(plan.storageGb)} GB opslag,{' '}
+        {count(plan.aiRequests)} AI-aanvragen per maand
         {!plan.active && ', wordt niet meer aangeboden'}
+      </p>
+      <p>
+        {plan.features.length === 0
+          ? 'Alleen de basis.'
+          : `Met ${plan.features.map((feature) => FEATURE_LABELS[feature]).join('; ')}.`}
       </p>
       {editing && (
         <div className="narrow">
@@ -134,6 +144,19 @@ function PlanFields({ plan }: { plan?: Plan }) {
           required
         />
       </label>
+      <label>
+        AI-aanvragen per klant per maand
+        <input
+          name="aiRequests"
+          type="number"
+          min={0}
+          max={100_000}
+          defaultValue={plan?.aiRequests ?? 50}
+          required
+        />
+        <small>Met 0 ziet de klant geen hulp van AI.</small>
+      </label>
+      <FeatureChecks legend="Bovenop de basis" chosen={plan?.features ?? []} />
     </>
   );
 }

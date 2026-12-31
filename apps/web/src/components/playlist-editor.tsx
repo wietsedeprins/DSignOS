@@ -25,6 +25,7 @@ import { MediaThumbnail } from './media-thumbnail';
 import { MusicChoice } from './music-choice';
 import { AdPlacePicker, AppPicker, ContentPicker, TagPicker } from './playlist-pickers';
 import { PublishBar } from './publish-bar';
+import { NotInPlan } from './not-in-plan';
 import { useTenant } from './tenant';
 
 type Content =
@@ -137,7 +138,7 @@ interface Props {
 }
 
 export function PlaylistEditor({ playlist, path, screenTags, onChange }: Props) {
-  const { tenant, can } = useTenant();
+  const { tenant, can, has } = useTenant();
   const manage = can('content:manage');
   const nextKey = useRef(playlist.items.length);
   const [items, setItems] = useState<Item[]>(() =>
@@ -288,13 +289,17 @@ export function PlaylistEditor({ playlist, path, screenTags, onChange }: Props) 
                     ×
                   </button>
                 </span>
-                {opened === item.key && (
-                  <Limits
-                    item={item}
-                    screenTags={screenTags}
-                    onChange={(changes) => changeItem(item, changes)}
-                  />
+                {opened === item.key && !has('smart_playlists') && (
+                  <NotInPlan feature="smart_playlists" />
                 )}
+                {opened === item.key &&
+                  (has('smart_playlists') || item.when || item.screenTags.length > 0) && (
+                    <Limits
+                      item={item}
+                      screenTags={screenTags}
+                      onChange={(changes) => changeItem(item, changes)}
+                    />
+                  )}
               </>
             ) : (
               lengthOf(item) > 0 && <span>{playingTime(lengthOf(item))}</span>
@@ -359,16 +364,18 @@ export function PlaylistEditor({ playlist, path, screenTags, onChange }: Props) 
           ) : (
             <>
               <MediaPicker onPick={(media) => add({ type: 'media', media })} />
-              <TagPicker
-                full={tags.length >= MAX_TAG_ITEMS}
-                onPick={(name) => add({ type: 'tag', name, count: null })}
-              />
+              {has('smart_playlists') && (
+                <TagPicker
+                  full={tags.length >= MAX_TAG_ITEMS}
+                  onPick={(name) => add({ type: 'tag', name, count: null })}
+                />
+              )}
               <ContentPicker
                 playlistId={playlist.id}
                 onPick={({ type, id, name }) => add({ type, id, name })}
               />
               <AppPicker onPick={(app) => add({ type: 'app', app })} />
-              {can('ads:read') && (
+              {can('ads:read') && has('ads') && (
                 <AdPlacePicker onPick={(placement) => add({ type: 'ad', ...placement })} />
               )}
             </>

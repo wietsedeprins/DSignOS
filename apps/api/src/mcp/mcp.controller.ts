@@ -9,7 +9,12 @@ import {
   ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
 import type { Request as HttpRequest, Response as HttpResponse } from 'express';
-import { CurrentTenant, RequireApiKey, type TenantContext } from '../identity/access.js';
+import {
+  CurrentTenant,
+  RequireApiKey,
+  RequireFeature,
+  type TenantContext,
+} from '../identity/access.js';
 import { type Limit, RateLimiter } from '../identity/rate-limiter.js';
 import { MINUTE } from '../identity/tokens.js';
 import { ToolsService } from './tools.service.js';
@@ -23,6 +28,7 @@ const PER_KEY: Limit = { name: 'mcp-key', max: 120, windowMs: MINUTE };
 @ApiTags('assistant')
 @Controller('mcp')
 @RequireApiKey()
+@RequireFeature('assistants')
 export class McpController {
   private readonly logger = new Logger(McpController.name);
 

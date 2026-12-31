@@ -19,6 +19,7 @@ import { describeError } from '../../../../lib/errors';
 import {
   count,
   euros,
+  FEATURE_LABELS,
   invoiceState,
   localDate,
   monthLabel,
@@ -55,6 +56,12 @@ export default function CustomerBillingPage() {
                     <dd>{euros(subscription.screenPriceCents)}</dd>
                   </>
                 )}
+                <dt>Functies bovenop de basis</dt>
+                <dd>
+                  {tenant.features.length === 0
+                    ? 'geen'
+                    : tenant.features.map((feature) => FEATURE_LABELS[feature]).join('; ')}
+                </dd>
                 <dt>Gekoppelde schermen</dt>
                 <dd>{count(screens)}</dd>
                 <dt>Opslag voor media</dt>

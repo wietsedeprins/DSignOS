@@ -1,5 +1,6 @@
+import { monthAt, planOf } from '@dsignos/billing';
 import { AI_FAILED, AI_OFF, AI_USED_UP, type AiStatus, type AiUsage } from '@dsignos/contracts';
-import type { PrismaClient } from '@dsignos/database';
+import type { Database, PrismaClient } from '@dsignos/database';
 import { CodedException } from '@dsignos/server-kit';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { DATABASE } from '../database.js';
@@ -24,11 +25,18 @@ export class AiService {
   ) {}
 
   async status(tenantId: string): Promise<AiStatus> {
+    const monthlyLimit = await this.limitOf(this.db, tenantId);
     return {
-      available: this.provider !== null,
+      available: this.provider !== null && monthlyLimit > 0,
       usedThisMonth: await this.db.aiRequest.count({ where: usedThisMonth(tenantId) }),
-      monthlyLimit: this.env.AI_MONTHLY_REQUESTS,
+      monthlyLimit,
     };
+  }
+
+  /** Of the plan, or of the server for a customer without a subscription. */
+  private async limitOf(db: Database, tenantId: string): Promise<number> {
+    const plan = await planOf(db, tenantId, monthAt(new Date()));
+    return plan?.aiRequests ?? this.env.AI_MONTHLY_REQUESTS;
   }
 
   async ask<Answer>(
@@ -94,7 +102,7 @@ export class AiService {
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT 1 FROM tenants WHERE id = ${tenantId}::uuid FOR UPDATE`;
       const used = await tx.aiRequest.count({ where: usedThisMonth(tenantId) });
-      if (used >= this.env.AI_MONTHLY_REQUESTS) {
+      if (used >= (await this.limitOf(tx, tenantId))) {
         throw new CodedException(
           AI_USED_UP,
           'This organisation has used all its AI requests for this month.',

@@ -1,4 +1,6 @@
 import {
+  type CurrentTenant as CurrentTenantBody,
+  currentTenantSchema,
   type Tenant,
   tenantSchema,
   type UpdateTenant,
@@ -18,8 +20,8 @@ export class TenantsController {
 
   @Get()
   @RequirePermission('tenant:read')
-  @ApiOkResponse({ schema: toOpenApiSchema(tenantSchema) })
-  get(@CurrentTenant() { tenantId }: TenantContext): Promise<Tenant> {
+  @ApiOkResponse({ schema: toOpenApiSchema(currentTenantSchema) })
+  get(@CurrentTenant() { tenantId }: TenantContext): Promise<CurrentTenantBody> {
     return this.tenants.get(tenantId);
   }
 

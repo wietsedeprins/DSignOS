@@ -126,6 +126,7 @@ const newPlan = (changes: object = {}) =>
     admin
       .postOnce('/platform/plans', {
         ...{ name: `Plan ${randomUUID()}`, screenPriceCents: 1500, storageGb: 50 },
+        ...{ features: [], aiRequests: 10 },
         ...changes,
       })
       .expect(201),
@@ -194,7 +195,13 @@ const sync = (minutes: number) =>
 describe('plans', () => {
   it('are made once, however often the request arrives', async () => {
     const key = randomUUID();
-    const input = { name: `Plan ${key}`, screenPriceCents: 1500, storageGb: 50 };
+    const input = {
+      name: `Plan ${key}`,
+      screenPriceCents: 1500,
+      storageGb: 50,
+      features: [],
+      aiRequests: 10,
+    };
     const make = () => admin.postOnce('/platform/plans', input, key).expect(201);
     expect((await make()).body).toEqual((await make()).body);
     await admin.postOnce('/platform/plans', input).expect(409);

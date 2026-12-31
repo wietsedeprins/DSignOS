@@ -20,6 +20,8 @@ model Tenant {
   defaultTimezone     String    @default("Europe/Brussels") @map("default_timezone")
   /// How long a player must be silent before that is an outage.
   offlineAfterMinutes Int       @default(10) @map("offline_after_minutes")
+  /// What this customer can use on top of its plan. Set by staff.
+  extraFeatures       String[]  @default([]) @map("extra_features")
   /// When the last email about outages went out, to combine those that follow soon after.
   outageMailedAt      DateTime? @map("outage_mailed_at") @db.Timestamptz(3)
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -1191,6 +1193,10 @@ model Plan {
   /// Per screen and per month, without VAT.
   screenPriceCents Int      @map("screen_price_cents")
   storageGb        Int      @map("storage_gb")
+  /// What customers with this plan can use, next to what everybody has.
+  features         String[]
+  /// What a customer may ask the AI in a month.
+  aiRequests       Int      @map("ai_requests")
   active           Boolean  @default(true)
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)

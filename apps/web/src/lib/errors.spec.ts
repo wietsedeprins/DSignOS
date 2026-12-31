@@ -11,3 +11,10 @@ it('prefers the text of the screen, then the default, and never shows English', 
     'Er ging iets mis. Probeer het opnieuw.',
   );
 });
+
+it('says that something is not in the subscription, also when a screen has its own text', () => {
+  const refused = new ApiError(403, 'No.', 'FEATURE_NOT_IN_PLAN');
+  expect(describeError(refused, { 403: 'Vraag het een beheerder.' })).toBe(
+    'Dit zit niet in je abonnement.',
+  );
+});

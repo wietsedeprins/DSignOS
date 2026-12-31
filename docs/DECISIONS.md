@@ -392,9 +392,18 @@ Products are published all together, as one JSON document per customer in `publi
 A playlist or layout can only be published when the apps in it are, and a menu only when its categories are. The API then answers 409 with a code, so the dashboard can say what to publish first.
 The migration makes everything that is saved the first published version, so no screen changes with the update. An assistant (ADR-086) saves a price and publishes with a separate tool, `publish_products`.
 
+## ADR-099 — What a customer can use depends on its plan, and screens never do
+Decision: the product owner approved three plans on 2026-12-31: Start, Zaak and Keten. A plan now holds features and a number of AI requests per month, next to its price and storage. The features are promotions, import of products, conditions and tags for playback, takeovers, live content, advertising, assistants and interactive screens (`packages/contracts/src/features.ts`). Everything else is for everybody. What keeps a screen going, such as offline playback, outages, emergencies and opening hours, never depends on a plan.
+A missing feature means that nothing of it can be added or changed; the API answers 403 with the code `FEATURE_NOT_IN_PLAN`. What exists can be seen, goes on playing and can be ended or deleted. So a smaller plan or a mistake in a contract never makes a screen go dark. The cost is that a customer keeps what it made before. A key of an assistant is the exception: it stops at once, because it is a way to make changes.
+The API checks this where it saves, so an assistant or a script gets the same answer as the dashboard. The dashboard hides the forms and says why.
+Staff can give one customer something extra, at once. Interactive screens are in no plan and are given this way; their price goes on the contract as a rental, because a plan has one price per screen.
+A customer without a subscription can use everything, with the AI limit of the server (`AI_MONTHLY_REQUESTS`). That makes a trial possible, but it does not end by itself: also after the end of a subscription a customer has everything again until staff suspends it.
+The migration gives plans that exist every feature and 200 AI requests, so no customer loses anything with the update. It adds the three plans, except where a plan already has that name.
+Which feature belongs to which plan was approved with the prices. How the line is drawn inside a feature is a choice by Claude and awaits confirmation by the product owner: music of the customer itself, photo albums, playlists in playlists and transitions are for everybody.
+
 ## ADR-103 — The public website is plain files, apart from the dashboard
 Decision: the product owner chose the design "De straat" on 2026-12-31. `apps/site` builds it with Vite, which the renderer already uses, into HTML, CSS, drawings and fonts. It has no script, cookie, measurement or form, so its Content-Security-Policy allows nothing but its own files and it needs no cookie banner. A problem with the website cannot reach the dashboard, and it can also run at any web host.
 A demo is asked by mail. A form would need a place to store personal data, protection against spam, and a mail provider that is not chosen yet.
 What only the owner knows is in one file. While something required is missing, the page shows that, and asks search engines not to list it.
 New dependencies: `@fontsource/caprasimo` 6.0.0 and `@fontsource/figtree` 6.0.0 (fonts under OFL-1.1, from the same project as the other fonts). Loading them from Google would send the address of every visitor there.
-ADR-099 to ADR-102 are left free for work that runs beside this.
+ADR-100 to ADR-102 are left free for work that runs beside this.

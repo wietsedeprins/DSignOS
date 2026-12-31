@@ -1,4 +1,5 @@
 import {
+  type Feature,
   type Permission,
   ROLE_PERMISSIONS,
   SUPPORT_PERMISSIONS,
@@ -22,11 +23,13 @@ import { ApiKeyAccessService } from '../api-keys/api-key-access.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { DATABASE } from '../database.js';
 import { API_ENV, type ApiEnv } from '../env.js';
+import { requireFeatures } from '../plan/features.js';
 import { PlayerCredentials } from '../players/player-credentials.js';
 import { OPEN_TENANT_STATUSES } from '../tenants/tenant-status.js';
 import {
   ACCESS_POLICY,
   type AccessPolicy,
+  NEEDED_FEATURE,
   type RequestWithAccess,
   type TenantContext,
 } from './access.js';
@@ -77,6 +80,7 @@ export class AccessGuard implements CanActivate {
         throw new UnauthorizedException('This key does not exist, or not any more.');
       }
       request.tenant = tenant;
+      await this.requireFeature(tenant, targets);
       return true;
     }
 
@@ -92,8 +96,17 @@ export class AccessGuard implements CanActivate {
     }
     if (policy.kind === 'tenant') {
       request.tenant = await this.enterTenant(request, user, policy.permission);
+      await this.requireFeature(request.tenant, targets);
     }
     return true;
+  }
+
+  private async requireFeature(
+    { tenantId }: TenantContext,
+    targets: Parameters<Reflector['getAllAndOverride']>[1],
+  ): Promise<void> {
+    const feature = this.reflector.getAllAndOverride<Feature | undefined>(NEEDED_FEATURE, targets);
+    if (feature) await requireFeatures(this.db, tenantId, [feature]);
   }
 
   /**
