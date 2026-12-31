@@ -46,3 +46,11 @@ test('leads to the privacy page and back', async ({ page }) => {
   await page.getByRole('navigation').getByRole('link', { name: 'DSignOS' }).click();
   await expect(page.locator('.hero')).toBeVisible();
 });
+
+test('keeps the menu on one line and the demo button in shape', async ({ page }) => {
+  await page.goto('/');
+  const menu = await page.locator('.links').boundingBox();
+  expect(menu!.height).toBeLessThan(60);
+  const button = await page.locator('#demo .button').boundingBox();
+  expect(button!.height).toBeLessThan(60);
+});

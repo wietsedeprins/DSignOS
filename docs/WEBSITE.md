@@ -16,12 +16,18 @@ In `apps/site/site.config.ts` staat wat alleen de eigenaar weet. Alles daar is p
 
 Zolang een verplicht veld ontbreekt, staat er op die plaats "Nog in te vullen", vraagt de pagina aan zoekmachines om weg te blijven, en waarschuwt de build.
 
+Op 31 december 2026 ontbreekt alleen het ondernemingsnummer nog, omdat de zaak nog wordt opgericht. Twee adressen zijn voorlopig. Vervang ze voor je het ondernemingsnummer invult, want daarna mogen zoekmachines de site tonen:
+
+- `url` is nu `dsignos.int.duatlonhalle.be`.
+- `dashboardUrl` is nu het adres van de testserver. De link "Inloggen" werkt daardoor alleen op het eigen netwerk.
+
 Laat ook de tekst in `privacy.html` nalezen. Daarin staat dat je gegevens van mensen die geen klant worden, na een jaar verwijdert.
 
 ## Bekijken
 
 - Op je eigen computer: `pnpm --filter=@dsignos/site dev`, en dan http://localhost:3200.
 - Op een server: zet `website` bij `COMPOSE_PROFILES` in `deploy/.env` en geef in de map `deploy` `docker compose up -d --build`. De site staat op http://localhost:8090. Zet `WEBSITE_BIND=0.0.0.0` om ze ook op andere computers in je netwerk te zien.
+- Achter een eigen proxy, zoals Nginx Proxy Manager: laat de domeinnaam daar doorverwijzen naar poort 8090 van de server. `WEBSITE_ADDRESS` blijft dan leeg.
 
 ## Online zetten
 

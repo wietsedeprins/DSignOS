@@ -376,13 +376,13 @@ nav a {
   width: 26cqw;
 }
 
-.dark {
+section.dark {
   padding-block: var(--gap);
   background: var(--ink);
   color: #fff;
 }
 
-.dark h2 {
+section.dark h2 {
   max-width: 18ch;
   margin-bottom: 2.75rem;
 }
@@ -521,8 +521,9 @@ footer p {
     order: 1;
     justify-content: space-between;
     width: 100%;
-    gap: 0 1rem;
-    font-size: 1rem;
+    gap: 0 0.5rem;
+    /* Small enough to keep the menu on one line, "Inloggen" included. */
+    font-size: clamp(0.8rem, 3.7vw, 1rem);
   }
 }
 
