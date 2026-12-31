@@ -1,0 +1,42 @@
+<svg viewBox="0 0 600 500" aria-hidden="true">
+<path d="M0 0h600v500H0z" fill="#7a3024"/>
+<circle cx="300" cy="150" r="290" fill="#a84b34"/>
+<g transform="translate(0 210)">
+<g transform="translate(30 0)">
+<path d="M0 40h16v14q10 6 10 20v76h-36v-76q0-14 10-20z" fill="#2f7f8c"/>
+<path d="M12 76h8v74h-8z" fill="#fff" opacity=".25"/>
+</g>
+<g transform="translate(78 0)">
+<path d="M0 60h16v14q10 6 10 20v56h-36v-56q0-14 10-20z" fill="#c8442b"/>
+<path d="M12 96h8v54h-8z" fill="#fff" opacity=".25"/>
+</g>
+<g transform="translate(128 0)">
+<path d="M0 34h16v14q10 6 10 20v82h-36v-82q0-14 10-20z" fill="#d9a13a"/>
+<path d="M12 70h8v80h-8z" fill="#fff" opacity=".25"/>
+</g>
+<g transform="translate(178 0)">
+<path d="M0 56h16v14q10 6 10 20v60h-36v-60q0-14 10-20z" fill="#4d2a6b"/>
+<path d="M12 92h8v58h-8z" fill="#fff" opacity=".25"/>
+</g>
+<g transform="translate(500 0)">
+<path d="M0 44h16v14q10 6 10 20v72h-36v-72q0-14 10-20z" fill="#c8442b"/>
+<path d="M12 80h8v70h-8z" fill="#fff" opacity=".25"/>
+</g>
+<g transform="translate(550 0)">
+<path d="M0 62h16v14q10 6 10 20v54h-36v-54q0-14 10-20z" fill="#2f7f8c"/>
+<path d="M12 98h8v52h-8z" fill="#fff" opacity=".25"/>
+</g>
+</g>
+<path d="M0 360h600v14H0z" fill="#3a140d"/>
+<path d="M0 404h600v22H0z" fill="#d18a4e"/>
+<path d="M0 426h600v74H0z" fill="#8c4a22"/>
+<path d="M0 426h600v10H0z" fill="#000" opacity=".25"/>
+<g>
+<path d="M470 404v-62h-40v-16h110v16h-40v62z" fill="#e8d9c4"/>
+<path d="M485 404v-62h15v62z" fill="#000" opacity=".15"/>
+<path d="M440 326v-34h12v34zM515 326v-34h12v34z" fill="#24100c"/>
+</g>
+<path d="M90 404l-7-66h54l-7 66z" fill="#ffc24a"/>
+<path d="M82 334q28-22 56 0v12H82z" fill="#fff8ec"/>
+<path d="M120 346h14l-6 56h-10z" fill="#fff" opacity=".3"/>
+</svg>

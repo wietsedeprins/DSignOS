@@ -13,6 +13,7 @@ De repository bevat de technische basis (sprint 0), inloggen, klanten, rollen en
 | `apps/worker`              | Achtergrondtaken (NestJS, BullMQ). Controleert uploads, mailt over schermen die offline zijn, haalt weer en agenda's op. |
 | `apps/player-agent`        | Programma op de Raspberry Pi: koppelen, downloaden, plannen en terugmelden.                                              |
 | `apps/player-renderer`     | De pagina die het scherm vult.                                                                                           |
+| `apps/site`                | De website die DSignOS verkoopt, los van de rest. Zie [docs/WEBSITE.md](docs/WEBSITE.md).                                |
 | `packages/player-protocol` | Het ondertekende afspeelplan (manifest) tussen API en player.                                                            |
 | `packages/app-views`       | Tekent de apps, voor de player en voor het voorbeeld in het dashboard.                                                   |
 | `packages/contracts`       | Gedeelde API-schema's (zod) voor web, API en worker.                                                                     |

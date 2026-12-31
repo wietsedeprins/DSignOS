@@ -1,0 +1,534 @@
+@import '@fontsource/caprasimo/latin-400.css';
+@import '@fontsource/figtree/latin-400.css';
+@import '@fontsource/figtree/latin-700.css';
+@import '@fontsource/figtree/latin-800.css';
+
+:root {
+  color-scheme: light;
+  --ink: #0e2f3a;
+  --peach: #ffc6a3;
+  --coral: #ff7a59;
+  --light: #fff1e8;
+  --letters: Caprasimo, Georgia, serif;
+  --gap: clamp(4rem, 7vw, 6.5rem);
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--light);
+  color: var(--ink);
+  font:
+    1.125rem/1.6 Figtree,
+    system-ui,
+    sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+figure {
+  margin: 0;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+svg {
+  display: block;
+  width: 100%;
+}
+
+h1,
+h2,
+.brand,
+.price,
+.sign,
+.plan h3 {
+  font-family: var(--letters);
+  font-weight: 400;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.5rem, 5.4vw, 4.5rem);
+}
+
+h2 {
+  font-size: clamp(2rem, 3.8vw, 3.125rem);
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid currentcolor;
+  outline-offset: 3px;
+}
+
+.wide {
+  width: 100%;
+  max-width: 77.5rem;
+  margin: 0 auto;
+  padding-inline: 1.5rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.6rem;
+  border-radius: 99px;
+  background: var(--coral);
+  color: #2b0d04;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.button:hover {
+  background: #ff9175;
+}
+
+.button.dark {
+  min-height: 3.25rem;
+  background: var(--ink);
+  color: #fff;
+}
+
+.button.dark:hover {
+  background: #1b4a59;
+}
+
+/* A detail that the owner still has to give. */
+.open {
+  padding: 0.1em 0.5em;
+  border: 2px dashed currentcolor;
+  border-radius: 0.4em;
+}
+
+.hero {
+  background: linear-gradient(var(--ink), #1d5a64 40%, #8a6d7c 60%, #e58f74 80%, var(--peach));
+  color: #fff;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.9rem;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 1.1rem;
+}
+
+nav a {
+  text-decoration: none;
+}
+
+.brand {
+  font-size: 1.55rem;
+  text-decoration: none;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.9rem;
+  margin-left: auto;
+}
+
+.links a {
+  line-height: 2.75rem;
+}
+
+.links a:hover {
+  text-decoration: underline;
+}
+
+.title {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: center;
+  padding-block: clamp(1.75rem, 4vw, 3.5rem) clamp(1.25rem, 3vw, 2.5rem);
+  text-align: center;
+}
+
+.title h1 {
+  max-width: 17ch;
+}
+
+.title p {
+  max-width: 52ch;
+  font-size: clamp(1.125rem, 1.6vw, 1.3rem);
+}
+
+.hero > svg {
+  height: clamp(20rem, 45vw, 40rem);
+}
+
+.places {
+  display: grid;
+  gap: clamp(4.5rem, 9vw, 8rem);
+  padding-block: clamp(4rem, 8vw, 7.5rem);
+}
+
+.place,
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.25rem 4.5rem;
+  align-items: center;
+}
+
+.place {
+  scroll-margin-top: 2rem;
+}
+
+.place > div,
+.pair > div {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.turned > figure {
+  order: -1;
+}
+
+.place li {
+  padding: 0.75rem 0;
+  border-top: 1.5px solid currentcolor;
+}
+
+.scene {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+}
+
+.scene .tv {
+  position: absolute;
+  inset: 7% 15% auto;
+}
+
+.scene.shop {
+  background: #17505c;
+}
+
+.scene.hall {
+  background: #3a2a52;
+}
+
+.scene.shop .tv {
+  inset: 12% 34% auto;
+}
+
+.scene.hall .tv {
+  inset: 20% 21% auto;
+}
+
+/* A television. What it shows is sized in cqw, so it looks the same at every size. */
+.tv {
+  padding: 1.1%;
+  border-radius: 0.5rem;
+  background: #0c0d10;
+  box-shadow: 0 1.1rem 2.5rem rgb(0 0 0 / 28%);
+}
+
+.screen {
+  position: relative;
+  container-type: inline-size;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  line-height: 1.2;
+}
+
+.upright .screen {
+  aspect-ratio: 9 / 16;
+}
+
+.screen > * {
+  font-size: 5cqw;
+}
+
+.menu {
+  background: #1f3a34;
+  color: #fff;
+}
+
+.menu h3,
+.menu h4 {
+  color: #ffd35c;
+}
+
+.menu h3 {
+  padding-top: 5cqw;
+  font-size: 5.4cqw;
+  text-align: center;
+}
+
+.menu > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5cqw;
+  padding: 2.4cqw 5cqw;
+}
+
+.menu > div > div {
+  display: grid;
+  gap: 1.7cqw;
+}
+
+.menu h4 {
+  padding-bottom: 0.6cqw;
+  border-bottom: 0.3cqw solid;
+  font-size: 3.6cqw;
+}
+
+.menu p {
+  display: flex;
+  gap: 2cqw;
+  justify-content: space-between;
+  font-size: 3.1cqw;
+  font-weight: 700;
+}
+
+.menu small {
+  display: block;
+  font-size: 1.9cqw;
+  font-weight: 400;
+}
+
+.menu p > :last-child {
+  white-space: nowrap;
+}
+
+.menu s {
+  margin-right: 1cqw;
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+.sale {
+  display: grid;
+  align-content: center;
+  background: #b3261e;
+  color: #fff;
+  text-align: center;
+}
+
+.sale > * {
+  padding: 1.5cqw 0;
+}
+
+.sale > :first-child {
+  font-size: 7cqw;
+}
+
+.sale .off {
+  font-size: 38cqw;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.sale .on {
+  padding: 3cqw 0;
+  background: #ffd35c;
+  color: #3a0d09;
+  font-size: 8cqw;
+  font-weight: 700;
+}
+
+.way {
+  display: grid;
+  align-content: center;
+  background: #0b6b78;
+  color: #fff;
+}
+
+.way > p {
+  padding-left: 6cqw;
+}
+
+.way .off {
+  font-size: 14cqw;
+  font-weight: 800;
+}
+
+.way svg {
+  position: absolute;
+  top: 16cqw;
+  right: 6cqw;
+  width: 26cqw;
+}
+
+section.dark {
+  padding-block: var(--gap);
+  background: var(--ink);
+  color: #fff;
+}
+
+section.dark h2 {
+  max-width: 18ch;
+  margin-bottom: 2.75rem;
+}
+
+.prices {
+  padding-block: var(--gap);
+  background: var(--peach);
+}
+
+.prices > div {
+  display: grid;
+  gap: 2.25rem;
+}
+
+.plans,
+.extra {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.plan {
+  padding: 2rem;
+  border-radius: 1.25rem;
+  background: #fff;
+}
+
+.plan.best {
+  background: var(--ink);
+  color: #fff;
+}
+
+.plan h3 {
+  font-size: 1.6rem;
+}
+
+.plan .price {
+  margin-top: 1rem;
+  font-size: clamp(3.5rem, 6vw, 5rem);
+}
+
+.plan .who {
+  min-height: 4.8em;
+  margin-top: 1rem;
+  font-weight: 700;
+}
+
+.plan li {
+  padding: 0.6rem 0;
+  border-top: 1.5px solid currentcolor;
+}
+
+.extra {
+  gap: 1.25rem 2.5rem;
+}
+
+.small {
+  font-size: 1rem;
+}
+
+.demo {
+  padding-block: var(--gap);
+  background: var(--coral);
+  color: #2b0d04;
+  text-align: center;
+}
+
+.demo > div {
+  display: grid;
+  gap: 1.4rem;
+  justify-items: center;
+}
+
+.demo h2 {
+  max-width: 20ch;
+}
+
+footer {
+  padding-block: 2rem;
+  background: var(--ink);
+  color: #fff;
+}
+
+footer > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  align-items: center;
+}
+
+footer p {
+  flex: 1 1 20rem;
+  font-size: 1rem;
+}
+
+.plain {
+  background: var(--ink);
+  color: #fff;
+}
+
+.text {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 5rem;
+}
+
+.text h2 {
+  margin: 2.25rem 0 0.6rem;
+  font-size: 1.6rem;
+}
+
+.text h1 + p {
+  margin-top: 1.25rem;
+}
+
+@media (width <= 56rem) {
+  .place,
+  .pair,
+  .plans,
+  .extra {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .place > figure {
+    order: -1;
+  }
+
+  .plan .who {
+    min-height: 0;
+    margin-bottom: 1rem;
+  }
+}
+
+@media (width <= 48rem) {
+  .links {
+    order: 1;
+    justify-content: space-between;
+    width: 100%;
+    gap: 0 0.5rem;
+    /* Small enough to keep the menu on one line, "Inloggen" included. */
+    font-size: clamp(0.8rem, 3.7vw, 1rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

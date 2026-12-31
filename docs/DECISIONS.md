@@ -406,3 +406,10 @@ Decision: the product owner found "Opgeslagen." too easy to miss, and chose a co
 One notice shows at a time. They are kept outside the pages (`lib/notices.ts`), so a card is still there after removing something brings the user back to a list. `ApiForm` and `ConfirmButton` ask for the text (`done`), so a new form cannot forget it. Null is for forms where the page itself changes, such as the login.
 An error also stays next to the button, because the card can be closed and because screen readers announce that text. Where a form knows which part is wrong (`InputProblem`), it marks that part and the card leads to it.
 The card covers the bar with the search field and not the buttons of the page. No dependency was added for this.
+
+## ADR-103 — The public website is plain files, apart from the dashboard
+Decision: the product owner chose the design "De straat" on 2026-12-31. `apps/site` builds it with Vite, which the renderer already uses, into HTML, CSS, drawings and fonts. It has no script, cookie, measurement or form, so its Content-Security-Policy allows nothing but its own files and it needs no cookie banner. A problem with the website cannot reach the dashboard, and it can also run at any web host.
+A demo is asked by mail. A form would need a place to store personal data, protection against spam, and a mail provider that is not chosen yet.
+What only the owner knows is in one file. While something required is missing, the page shows that, and asks search engines not to list it.
+New dependencies: `@fontsource/caprasimo` 6.0.0 and `@fontsource/figtree` 6.0.0 (fonts under OFL-1.1, from the same project as the other fonts). Loading them from Google would send the address of every visitor there.
+ADR-100 to ADR-102 are left free for work that runs beside this.

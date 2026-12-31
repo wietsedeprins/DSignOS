@@ -310,6 +310,23 @@ services:
       start_period: 10s
     networks: [edge]
 
+  # The public website that sells DSignOS: plain files, apart from the rest. Off by default: add
+  # `website` to COMPOSE_PROFILES. See docs/WEBSITE.md.
+  website:
+    build:
+      context: ..
+      dockerfile: apps/site/Dockerfile
+    profiles: ['website']
+    restart: unless-stopped
+    ports:
+      - '${WEBSITE_BIND:-127.0.0.1}:${WEBSITE_HOST_PORT:-8090}:80'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1/']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [edge]
+
   caddy:
     image: caddy:2-alpine
     profiles: ['app']

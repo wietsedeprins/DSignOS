@@ -5,6 +5,8 @@ services:
   caddy:
     environment:
       S3_BUCKET: ${S3_BUCKET:-dsignos-media}
+      # Without a website, a name that nobody can ask for.
+      WEBSITE_ADDRESS: ${WEBSITE_ADDRESS:-http://website.invalid}
     ports: !override
       - '80:80'
       - '443:443'
