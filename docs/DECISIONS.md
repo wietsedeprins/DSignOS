@@ -391,3 +391,10 @@ An app keeps its draft in `settings` and `source`, and what screens show in colu
 Products are published all together, as one JSON document per customer in `published_catalogs`. A menu shows prices and promotions together, so publishing them one by one could show a combination that nobody meant. The cost is that one person also publishes what a colleague has saved. "Sold out" is written to both the draft and this document, and takes no other change along.
 A playlist or layout can only be published when the apps in it are, and a menu only when its categories are. The API then answers 409 with a code, so the dashboard can say what to publish first.
 The migration makes everything that is saved the first published version, so no screen changes with the update. An assistant (ADR-086) saves a price and publishes with a separate tool, `publish_products`.
+
+## ADR-103 — The public website is plain files, apart from the dashboard
+Decision: the product owner chose the design "De straat" on 2026-12-31. `apps/site` builds it with Vite, which the renderer already uses, into HTML, CSS, drawings and fonts. It has no script, cookie, measurement or form, so its Content-Security-Policy allows nothing but its own files and it needs no cookie banner. A problem with the website cannot reach the dashboard, and it can also run at any web host.
+A demo is asked by mail. A form would need a place to store personal data, protection against spam, and a mail provider that is not chosen yet.
+What only the owner knows is in one file. While something required is missing, the page shows that, and asks search engines not to list it.
+New dependencies: `@fontsource/caprasimo` 6.0.0 and `@fontsource/figtree` 6.0.0 (fonts under OFL-1.1, from the same project as the other fonts). Loading them from Google would send the address of every visitor there.
+ADR-099 to ADR-102 are left free for work that runs beside this.
