@@ -9,6 +9,7 @@ export default defineConfig({
   test: {
     include: ['test/**/*.int-spec.ts'],
     globalSetup: '../../database/test/global-setup.ts',
+    setupFiles: ['test/support/quiet-app-feeds.ts'],
     testTimeout: 30_000,
     hookTimeout: 30_000,
   },
