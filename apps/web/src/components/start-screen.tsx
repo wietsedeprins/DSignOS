@@ -25,6 +25,8 @@ export function StartScreen({ screen, locations, onChange }: Props) {
           scherm eerst een naam.
         </p>
         <ApiForm
+          done="Scherm toegevoegd"
+          about={(data) => field(data, 'name')}
           submitLabel="Verder"
           onSubmit={async (data) => {
             const body = { name: field(data, 'name'), locationId: field(data, 'locationId') };

@@ -8,6 +8,7 @@ import { ApiForm, field } from './api-form';
 import { ConfirmButton } from './confirm-button';
 import { FolderSelect } from './media-folders';
 import { useTenant } from './tenant';
+import { notifyFailed } from '../lib/notices';
 
 const MOVE_AT_ONCE = 100;
 
@@ -34,14 +35,17 @@ export function MediaSelection({ selected, folders, onDone }: Props) {
         reason = cause;
       }
     }
-    setProblem(
-      kept.length === 0
-        ? undefined
-        : `Niet verwijderd: ${kept.join(', ')}. ${describeError(reason, {
-            409: 'Dit wordt nog gebruikt. Haal het eerst overal weg en publiceer opnieuw.',
-          })}`,
-    );
     onDone();
+    if (kept.length === 0) {
+      setProblem(undefined);
+      return true;
+    }
+    const why = describeError(reason, {
+      409: 'Dit wordt nog gebruikt. Haal het eerst overal weg en publiceer opnieuw.',
+    });
+    setProblem(`Niet verwijderd: ${kept.join(', ')}. ${why}`);
+    notifyFailed('Niet verwijderd', `${kept.join(', ')}. ${why}`);
+    return false;
   }
 
   return (
@@ -54,6 +58,8 @@ export function MediaSelection({ selected, folders, onDone }: Props) {
       {selected.length > 0 && (
         <div className="actions">
           <ApiForm
+            done="Verplaatst"
+            about={amount}
             submitLabel="Verplaatsen"
             onSubmit={async (data) => {
               setProblem(undefined);
@@ -71,6 +77,8 @@ export function MediaSelection({ selected, folders, onDone }: Props) {
             </label>
           </ApiForm>
           <ConfirmButton
+            done="Verwijderd"
+            about={amount}
             label="Gekozen bestanden verwijderen"
             question={`${amount} definitief verwijderen? Dit kan niet ongedaan gemaakt worden.`}
             confirmLabel="Ja, verwijderen"

@@ -23,6 +23,7 @@ export default function LoginPage() {
     <main>
       <h1>Inloggen</h1>
       <ApiForm
+        done={null}
         submitLabel="Inloggen"
         errors={{
           401: needsCode

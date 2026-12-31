@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { callApi } from '../lib/api';
 import { describeError } from '../lib/errors';
 import { onScreens } from '../lib/labels';
+import { notifyDone, notifyFailed } from '../lib/notices';
+import { PUBLISHED } from './publish-bar';
 import { useTenant } from './tenant';
 
 interface Props {
@@ -27,8 +29,11 @@ export function CatalogPublish({ publication, onDone }: Props) {
     try {
       await callApi('/catalog/publish', 'POST', undefined, tenant.id);
       onDone();
+      notifyDone('Producten en acties gepubliceerd', PUBLISHED);
     } catch (cause) {
-      setError(describeError(cause));
+      const text = describeError(cause);
+      setError(text);
+      notifyFailed('Niet gepubliceerd', text);
     } finally {
       setBusy(false);
     }

@@ -1,7 +1,7 @@
 'use client';
 
 import { type OutageSettings, outageSettingsSchema } from '@dsignos/contracts';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { ApiForm, field } from '../../../../../components/api-form';
 import { Loaded, useResource } from '../../../../../components/resource';
 import { useTenant } from '../../../../../components/tenant';
@@ -38,18 +38,16 @@ export default function OutageSettingsPage() {
 
 function SettingsForm({ settings }: { settings: OutageSettings }) {
   const { tenant } = useTenant();
-  const [saved, setSaved] = useState(false);
   return (
     <ApiForm
+      done="Instellingen opgeslagen"
       submitLabel="Opslaan"
       onSubmit={async (data) => {
-        setSaved(false);
         const body = {
           offlineAfterMinutes: Number(field(data, 'minutes')),
           recipientIds: data.getAll('recipient'),
         };
         await callApi(PATH, 'PUT', body, tenant.id);
-        setSaved(true);
       }}
     >
       <label>
@@ -77,7 +75,6 @@ function SettingsForm({ settings }: { settings: OutageSettings }) {
           </label>
         ))}
       </fieldset>
-      {saved && <p role="status">Opgeslagen.</p>}
     </ApiForm>
   );
 }

@@ -14,6 +14,7 @@ import { ApiForm } from './api-form';
 import { Targets, Weekdays } from './targets';
 import { useTenant } from './tenant';
 import { TimezoneSelect } from './timezone-select';
+import { InputProblem } from '../lib/errors';
 
 const MIDNIGHT = '00:00';
 
@@ -60,21 +61,21 @@ export function BookingForm({ inventory, booking, onSave }: Props) {
   const [allDay, setAllDay] = useState(
     fields.startTime === MIDNIGHT && fields.endTime === MIDNIGHT,
   );
-  const [problem, setProblem] = useState<string>();
   const change = (changes: Partial<SaveBooking>) => {
     setFields((current) => ({ ...current, ...changes }));
-    setProblem(undefined);
   };
   const { startTime, endTime } = fields;
 
   async function submit() {
-    if (fields.targets.length === 0) return setProblem('Kies minstens één scherm of schermgroep.');
-    if (fields.weekdays.length === 0) return setProblem('Kies minstens één dag.');
+    if (fields.targets.length === 0)
+      throw new InputProblem('Kies minstens één scherm of schermgroep.', 'screens');
+    if (fields.weekdays.length === 0) throw new InputProblem('Kies minstens één dag.', 'when');
     await onSave(fields);
   }
 
   return (
     <ApiForm
+      done={booking ? 'Boeking opgeslagen' : 'Boeking toegevoegd'}
       submitLabel={booking ? 'Boeking opslaan' : 'Boeking toevoegen'}
       errors={{
         400: 'Controleer de datums. Een boeking kan hoogstens een jaar duren.',
@@ -99,7 +100,7 @@ export function BookingForm({ inventory, booking, onSave }: Props) {
           ))}
         </select>
       </label>
-      <fieldset>
+      <fieldset data-field="screens">
         <legend>Op welke schermen</legend>
         <Targets
           players={players}
@@ -108,7 +109,7 @@ export function BookingForm({ inventory, booking, onSave }: Props) {
           onChange={(targets) => change({ targets })}
         />
       </fieldset>
-      <fieldset>
+      <fieldset data-field="when">
         <legend>Wanneer</legend>
         <div className="columns even">
           <label>
@@ -193,7 +194,6 @@ export function BookingForm({ inventory, booking, onSave }: Props) {
           onChange={(maxPlaysPerDay) => change({ maxPlaysPerDay })}
         />
       </fieldset>
-      {problem && <p role="alert">{problem}</p>}
     </ApiForm>
   );
 }

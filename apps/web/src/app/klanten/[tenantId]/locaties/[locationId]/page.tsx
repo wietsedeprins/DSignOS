@@ -52,6 +52,8 @@ function EditLocation({ locationId }: { locationId: string }) {
           />
           <hr />
           <ConfirmButton
+            done="Locatie verwijderd"
+            about={data.name}
             label="Locatie verwijderen"
             question={`${data.name} definitief verwijderen?`}
             confirmLabel="Ja, verwijderen"

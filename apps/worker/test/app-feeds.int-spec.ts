@@ -38,8 +38,6 @@ beforeAll(async () => {
   for (const level of ['log', 'warn', 'error'] as const) {
     vi.spyOn(Logger.prototype, level).mockImplementation((...args) => void logged.push(args));
   }
-  // Only the rounds of this test may take the work.
-  vi.spyOn(AppFeeds.prototype, 'onApplicationBootstrap').mockImplementation(() => undefined);
   const QUEUE_PREFIX = `test-${randomUUID()}`;
   const env = parseEnv(workerEnvSchema, { ...process.env, CLAMD_URL: '', QUEUE_PREFIX });
   const module = await Test.createTestingModule({ imports: [WorkerModule.forRoot(env)] })

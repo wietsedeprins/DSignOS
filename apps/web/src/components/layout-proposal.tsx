@@ -34,6 +34,7 @@ export function ProposeLayout({ onUse }: { onUse: (proposal: LayoutProposal) => 
       <h2>Of beschrijf wat je wilt</h2>
       <div className="narrow">
         <ApiForm
+          done={null}
           submitLabel={proposal ? 'Ander voorstel maken' : 'Voorstel maken met AI'}
           errors={AI_ERRORS}
           onSubmit={async () => {

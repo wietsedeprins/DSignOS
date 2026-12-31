@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { callsOf, Connection, Player } from './player';
-import { login, png, unique } from './support';
+import { seeNotice, login, png, unique } from './support';
 
 const SECOND = 1_000;
 
@@ -61,7 +61,7 @@ test('televisions follow the opening hours, and a person can go against them', a
     await page.getByLabel(/alleen ’s nachts downloaden$/).check();
     await page.getByLabel('De players elke dag herstarten').check();
     await page.getByRole('button', { name: 'Uren opslaan' }).click();
-    await expect(page.getByText('Opgeslagen.')).toBeVisible();
+    await seeNotice(page, 'Openingsuren opgeslagen');
     await expect(page.getByText(/Gaat volgens de uren (aan|uit) op/)).toBeVisible();
     await page.reload();
     await expect(monday.getByText('Gesloten')).toBeVisible();
@@ -87,7 +87,7 @@ test('televisions follow the opening hours, and a person can go against them', a
 
     await expect(page.getByText('De tv staat aan.')).toBeVisible({ timeout: 30 * SECOND });
     await page.getByRole('button', { name: 'Tv uit' }).click();
-    await expect(page.getByText('Verstuurd.')).toBeVisible();
+    await seeNotice(page, 'Opdracht verstuurd');
     await expect(image).toBeHidden({ timeout: 30 * SECOND });
     expect(await order()).toMatchObject({ wanted: 'off' });
     await expect(page.getByText('De tv staat uit, omdat iemand het vroeg.')).toBeVisible({

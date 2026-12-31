@@ -90,6 +90,8 @@ function MemberRow({ member, roles, manage, onChange }: RowProps) {
       <td>
         {editable ? (
           <ApiForm
+            done="Rol opgeslagen"
+            about={`${member.displayName}: ${ROLE_LABELS[role]}`}
             submitLabel="Rol opslaan"
             hideSubmit={role === member.role}
             errors={LAST_OWNER}
@@ -119,6 +121,8 @@ function MemberRow({ member, roles, manage, onChange }: RowProps) {
         <td>
           {editable && (
             <ConfirmButton
+              done={isMe ? 'Organisatie verlaten' : 'Lid verwijderd'}
+              about={isMe ? tenant.name : member.displayName}
               label={isMe ? 'Organisatie verlaten' : 'Verwijderen'}
               question={
                 isMe
@@ -142,16 +146,15 @@ function MemberRow({ member, roles, manage, onChange }: RowProps) {
 
 function AddMember({ roles, onAdded }: { roles: TenantRole[]; onAdded: () => void }) {
   const { tenant } = useTenant();
-  const [added, setAdded] = useState<string[]>([]);
+  const [added, setAdded] = useState(0);
   return (
     <section className="narrow">
       <h2>Lid toevoegen</h2>
-      {added.length > 0 && (
-        <p role="status">{added.at(-1)} is toegevoegd. We sturen een e-mail met uitleg.</p>
-      )}
       <ApiForm
+        done="Lid toegevoegd"
+        about={(data) => `${field(data, 'email')} krijgt een e-mail met uitleg.`}
         // A new key empties the fields for the next member.
-        key={added.length}
+        key={added}
         submitLabel="Lid toevoegen"
         errors={{
           409: 'Deze persoon is al lid.',
@@ -165,7 +168,7 @@ function AddMember({ roles, onAdded }: { roles: TenantRole[]; onAdded: () => voi
             { email, displayName: field(data, 'displayName'), role: field(data, 'role') },
             tenant.id,
           );
-          setAdded((all) => [...all, email]);
+          setAdded((count) => count + 1);
           onAdded();
         }}
       >

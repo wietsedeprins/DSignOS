@@ -52,6 +52,8 @@ function Month({ provider, currentMonth }: BillingStatus) {
           <MonthSelect current={currentMonth} from={-24} to={0} value={month} onChange={setMonth} />
         </label>
         <ConfirmButton
+          done="Concepten gemaakt"
+          about={monthLabel(month)}
           harmless
           label="Ontbrekende concepten maken"
           question={`Concepten maken voor ${monthLabel(month)}? Er wordt niets verstuurd.`}

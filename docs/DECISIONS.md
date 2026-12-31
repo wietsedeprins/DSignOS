@@ -401,6 +401,12 @@ A customer without a subscription can use everything, with the AI limit of the s
 The migration gives plans that exist every feature and 200 AI requests, so no customer loses anything with the update. It adds the three plans, except where a plan already has that name.
 Which feature belongs to which plan was approved with the prices. How the line is drawn inside a feature is a choice by Claude and awaits confirmation by the product owner: music of the customer itself, photo albums, playlists in playlists and transitions are for everybody.
 
+## ADR-100 — A card in the corner says whether a change worked
+Decision: the product owner found "Opgeslagen." too easy to miss, and chose a coloured card out of four examples on 2026-12-31. It is green when something worked and goes away after six seconds, but not while somebody has the mouse or keyboard on it. It is red when something did not work, and stays until it is closed, until the next notice or until another page opens. On a phone it is at the bottom.
+One notice shows at a time. They are kept outside the pages (`lib/notices.ts`), so a card is still there after removing something brings the user back to a list. `ApiForm` and `ConfirmButton` ask for the text (`done`), so a new form cannot forget it. Null is for forms where the page itself changes, such as the login.
+An error also stays next to the button, because the card can be closed and because screen readers announce that text. Where a form knows which part is wrong (`InputProblem`), it marks that part and the card leads to it.
+The card covers the bar with the search field and not the buttons of the page. No dependency was added for this.
+
 ## ADR-103 — The public website is plain files, apart from the dashboard
 Decision: the product owner chose the design "De straat" on 2026-12-31. `apps/site` builds it with Vite, which the renderer already uses, into HTML, CSS, drawings and fonts. It has no script, cookie, measurement or form, so its Content-Security-Policy allows nothing but its own files and it needs no cookie banner. A problem with the website cannot reach the dashboard, and it can also run at any web host.
 A demo is asked by mail. A form would need a place to store personal data, protection against spam, and a mail provider that is not chosen yet.

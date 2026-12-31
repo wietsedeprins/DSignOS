@@ -1,6 +1,6 @@
 'use client';
 
-import type { CampaignDetail, Creative } from '@dsignos/contracts';
+import type { CampaignDetail, Creative, Media } from '@dsignos/contracts';
 import { useState } from 'react';
 import { callApi } from '../lib/api';
 import { describeError } from '../lib/errors';
@@ -10,6 +10,7 @@ import { MediaPicker } from './media-picker';
 import { MediaThumbnail } from './media-thumbnail';
 import { RejectButton } from './reject-button';
 import { useTenant } from './tenant';
+import { notifyDone, notifyFailed } from '../lib/notices';
 
 interface Props {
   campaign: CampaignDetail;
@@ -22,13 +23,16 @@ export function CampaignCreatives({ campaign, path, onChange }: Props) {
   const { tenant, can, has } = useTenant();
   const [error, setError] = useState<string>();
   const { creatives } = campaign;
-  const add = async (mediaId: string) => {
+  const add = async ({ id: mediaId, name }: Pick<Media, 'id' | 'name'>) => {
     setError(undefined);
     try {
       await callApi(`${path}/creatives`, 'POST', { mediaId }, tenant.id);
       onChange();
+      notifyDone('Toegevoegd aan de campagne', name);
     } catch (cause) {
-      setError(describeError(cause, { 409: 'Dit bestand zit al in de campagne.' }));
+      const text = describeError(cause, { 409: 'Dit bestand zit al in de campagne.' });
+      setError(text);
+      notifyFailed('Niet toegevoegd', text);
     }
   };
   return (
@@ -47,7 +51,7 @@ export function CampaignCreatives({ campaign, path, onChange }: Props) {
         <details open={creatives.length === 0}>
           <summary>Afbeelding of video toevoegen</summary>
           {error && <p role="alert">{error}</p>}
-          <MediaPicker onPick={({ id }) => void add(id)} />
+          <MediaPicker onPick={(media) => void add(media)} />
         </details>
       )}
     </section>
@@ -82,6 +86,8 @@ function Item({
       <div className="actions compact">
         {can('ads:approve') && status !== 'approved' && (
           <ConfirmButton
+            done="Goedgekeurd"
+            about={media.name}
             harmless
             label="Goedkeuren"
             question={`${media.name} goedkeuren? Heb je de afbeelding of video bekeken?`}
@@ -90,10 +96,16 @@ function Item({
           />
         )}
         {can('ads:approve') && status !== 'rejected' && (
-          <RejectButton onReject={(reason) => judge({ status: 'rejected', reason })} />
+          <RejectButton
+            done="Afgewezen"
+            about={media.name}
+            onReject={(reason) => judge({ status: 'rejected', reason })}
+          />
         )}
         {can('ads:manage') && plays === 0 && (
           <ConfirmButton
+            done="Uit de campagne gehaald"
+            about={media.name}
             label="Weghalen"
             question={`${media.name} uit de campagne halen? Het bestand zelf blijft bestaan.`}
             confirmLabel="Ja, weghalen"

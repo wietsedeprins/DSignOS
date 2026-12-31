@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import { callsOf, Connection, Player } from './player';
-import { login, pdf, png, unique } from './support';
+import { seeNotice, login, pdf, png, unique } from './support';
 
 async function open(page: Page, account: string, customer: string) {
   await login(page, account);
@@ -70,7 +70,7 @@ test('a design in the house style, partly locked, on a screen', async ({ page, b
     await page.getByLabel('Media zoeken').fill(`Logo ${id}`);
     await page.getByRole('button', { name: `Logo ${id}` }).click();
     await page.getByRole('button', { name: 'Huisstijl opslaan' }).click();
-    await expect(page.getByText('Opgeslagen.')).toBeVisible();
+    await seeNotice(page, 'Huisstijl opgeslagen');
 
     // A template takes over the house style. A manager locks parts and keeps it as a template.
     await tab(page, 'Schermindelingen');
@@ -195,7 +195,7 @@ test('the pages of a document in a folder become a playlist', async ({ page }) =
   await page.getByRole('button', { name: 'Klaar met kiezen' }).click();
   await page.getByRole('button', { name: 'Map verwijderen' }).click();
   await page.getByRole('button', { name: 'Ja, verwijderen' }).click();
-  await expect(page.getByText('Deze map is niet leeg.')).toBeVisible();
+  await expect(page.locator('main').getByText('Deze map is niet leeg.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Afspeellijst maken van deze map' }).click();
   await page.getByRole('button', { name: 'Ja, maken' }).click();

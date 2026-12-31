@@ -73,6 +73,7 @@ export function PhotoSearch({
         te bevelen wat je verkoopt.
       </p>
       <ApiForm
+        done={null}
         submitLabel="Foto’s zoeken"
         errors={ERRORS}
         onSubmit={async (data) => {

@@ -19,6 +19,9 @@
   --online: light-dark(#176b45, #5fd39a);
   --warning: light-dark(#8a5300, #f0b95c);
   --notice: light-dark(#fff3d1, #3b3012);
+  /* The card after a change, with white text on it. */
+  --done: light-dark(#176b45, #1b7a50);
+  --failed: light-dark(#b3261e, #b3362e);
 }
 
 *,
@@ -2003,4 +2006,111 @@ li .app-browse {
   padding: 0.75rem;
   border: 1px solid var(--line);
   border-radius: 0.5rem;
+}
+
+/* The card in the corner that says whether a change worked. */
+.notices {
+  position: fixed;
+  z-index: 10;
+  /* Over the bar with the search field, and not over the buttons of the page below it. */
+  top: 0.5rem;
+  right: 1.25rem;
+  width: min(25rem, calc(100vw - 2.5rem));
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 0.5rem 0.875rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--done);
+  box-shadow: 0 0.6rem 2rem rgb(0 0 0 / 40%);
+  color: #ffffff;
+  animation: notice-in 0.25s ease-out;
+}
+
+.notice[data-kind='failed'] {
+  background: var(--failed);
+}
+
+.notice > div {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.notice .icon {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+
+.notice p {
+  margin: 0;
+}
+
+.notice button {
+  margin-top: 0.5rem;
+  border-color: rgb(255 255 255 / 60%);
+  background: transparent;
+  color: inherit;
+}
+
+.notice .close {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 1.375rem;
+  line-height: 1;
+}
+
+.notice button:focus-visible {
+  outline-color: #ffffff;
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.75rem);
+  }
+}
+
+@media (max-width: 48rem) {
+  .notices {
+    top: auto;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    width: calc(100vw - 1.5rem);
+  }
+
+  @keyframes notice-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice {
+    animation: none;
+  }
+}
+
+/* What somebody has to fill in differently. */
+:is(input, select, textarea):user-invalid,
+form[data-wrong='screens'] [data-field='screens'],
+form[data-wrong='when'] [data-field='when'],
+form[data-wrong='price'] [data-field='price'],
+form[data-wrong='key'] [data-field='key'],
+form[data-wrong='products'] [data-field='products'] {
+  border-color: var(--danger);
+  outline: 1px solid var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+}
+
+/* An outline would run past the words in the border of a fieldset. */
+form[data-wrong] fieldset[data-field] {
+  outline: 0;
 }

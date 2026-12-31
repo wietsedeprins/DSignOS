@@ -50,7 +50,6 @@ function PlayerScreen({ playerId }: { playerId: string }) {
     support ? {} : { pollMs: PLAYER_POLL_MS },
   );
   const list = `/klanten/${tenant.id}/players`;
-  const [saved, setSaved] = useState(false);
   return (
     <>
       <p>
@@ -89,16 +88,14 @@ function PlayerScreen({ playerId }: { playerId: string }) {
                 <PlayerForm
                   player={player}
                   onSave={async (body) => {
-                    setSaved(false);
                     await callApi(path, 'PATCH', body, tenant.id);
-                    setSaved(true);
                     resource.reload();
                   }}
-                >
-                  {saved && <p role="status">Opgeslagen.</p>}
-                </PlayerForm>
+                />
                 <hr />
                 <ConfirmButton
+                  done="Player verwijderd"
+                  about={player.name}
                   label="Player verwijderen"
                   question={`${player.name} definitief verwijderen? Het toestel verliest zijn toegang.`}
                   confirmLabel="Ja, verwijderen"
@@ -206,6 +203,8 @@ function Pairing({ player, path, onChange }: PartProps) {
             Ander toestel koppelen
           </button>
           <ConfirmButton
+            done="Toegang ingetrokken"
+            about={player.name}
             label="Toegang intrekken"
             question="Toegang van dit toestel intrekken? Daarna moet je opnieuw koppelen."
             confirmLabel="Ja, intrekken"

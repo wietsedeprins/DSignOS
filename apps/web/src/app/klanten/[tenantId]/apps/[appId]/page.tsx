@@ -85,6 +85,8 @@ function AppScreen({ appId }: { appId: string }) {
                 <>
                   <hr />
                   <ConfirmButton
+                    done="App verwijderd"
+                    about={detail.name}
                     label="App verwijderen"
                     question={`${detail.name} definitief verwijderen?`}
                     confirmLabel="Ja, verwijderen"

@@ -17,6 +17,7 @@ import { ApiForm } from './api-form';
 import { type Choice, ContentSelect } from './content-select';
 import { NumberInput } from './number-input';
 import { Targets } from './targets';
+import { InputProblem } from '../lib/errors';
 
 export interface TriggerOptions {
   contents: Choice[];
@@ -42,19 +43,20 @@ export function TriggerForm({ trigger, options, onSave }: Props) {
   const [targets, setTargets] = useState<Target[]>(
     trigger?.targets.map(({ type, id }) => ({ type, id })) ?? [],
   );
-  const [problem, setProblem] = useState<string>();
   return (
     <ApiForm
+      done={trigger ? 'Knop of sensor opgeslagen' : 'Knop of sensor toegevoegd'}
+      about={name}
       submitLabel={trigger ? 'Wijzigingen opslaan' : 'Toevoegen'}
       errors={{
         400: 'Een gekozen scherm of afspeellijst bestaat niet meer. Laad de pagina opnieuw.',
         409: 'Publiceer deze inhoud eerst. Lukt het dan nog niet, dan zijn er te veel knoppen.',
       }}
       onSubmit={async () => {
-        if (!input) return setProblem('Druk eerst op de knop in het veld Toets.');
-        if (!content) return;
-        if (targets.length === 0) return setProblem('Kies minstens één scherm of schermgroep.');
-        setProblem(undefined);
+        if (!input) throw new InputProblem('Druk eerst op de knop in het veld Toets.', 'key');
+        if (!content) return false;
+        if (targets.length === 0)
+          throw new InputProblem('Kies minstens één scherm of schermgroep.', 'screens');
         await onSave({
           ...{ name, input, seconds, enabled, targets },
           content: { type: content.type, id: content.id },
@@ -127,7 +129,7 @@ export function TriggerForm({ trigger, options, onSave }: Props) {
           </small>
         </label>
       )}
-      <fieldset>
+      <fieldset data-field="screens">
         <legend>Op welke schermen</legend>
         <Targets players={players} groups={groups} value={targets} onChange={setTargets} />
         <small>
@@ -145,7 +147,6 @@ export function TriggerForm({ trigger, options, onSave }: Props) {
           Ingeschakeld
         </label>
       )}
-      {problem && <p role="alert">{problem}</p>}
     </ApiForm>
   );
 }
@@ -162,6 +163,7 @@ function KeyField({ input, onChange }: KeyProps) {
       Toets
       <input
         readOnly
+        data-field="key"
         value={input ? inputText(input) : ''}
         placeholder="Klik hier en druk op de knop"
         onKeyDown={(event) => {

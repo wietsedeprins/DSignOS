@@ -19,6 +19,7 @@ import { Loaded, useResource } from '../../../../../components/resource';
 import { Targets } from '../../../../../components/targets';
 import { useTenant } from '../../../../../components/tenant';
 import { callApi, fetchAll } from '../../../../../lib/api';
+import { InputProblem } from '../../../../../lib/errors';
 
 const playerPages = pageSchema(playerSchema);
 const groupPages = pageSchema(screenGroupSchema);
@@ -72,7 +73,6 @@ function TakeoverForm({ list }: { list: string }) {
   const [content, setContent] = useState<ContentRef | null>(null);
   const [targets, setTargets] = useState<Target[]>([]);
   const [duration, setDuration] = useState('60');
-  const [problem, setProblem] = useState<string>();
   const choices = useResource(
     useCallback(
       () =>
@@ -88,15 +88,16 @@ function TakeoverForm({ list }: { list: string }) {
     <Loaded resource={choices}>
       {([contents, players, groups]) => (
         <ApiForm
+          done="Schermen overgenomen"
           submitLabel="Nu overnemen"
           errors={{
             400: 'Een gekozen scherm of afspeellijst bestaat niet meer. Laad de pagina opnieuw.',
             409: 'Publiceer deze inhoud eerst.',
           }}
           onSubmit={async () => {
-            if (!content) return;
+            if (!content) return false;
             if (targets.length === 0) {
-              return setProblem('Kies minstens één scherm of schermgroep.');
+              throw new InputProblem('Kies minstens één scherm of schermgroep.', 'screens');
             }
             const timezone = tenant.defaultTimezone;
             const name = contents.find(({ id }) => id === content.id)?.name ?? '';
@@ -119,17 +120,9 @@ function TakeoverForm({ list }: { list: string }) {
               onChange={setContent}
             />
           </label>
-          <fieldset>
+          <fieldset data-field="screens">
             <legend>Op welke schermen</legend>
-            <Targets
-              players={players}
-              groups={groups}
-              value={targets}
-              onChange={(next) => {
-                setTargets(next);
-                setProblem(undefined);
-              }}
-            />
+            <Targets players={players} groups={groups} value={targets} onChange={setTargets} />
           </fieldset>
           <label>
             Hoelang
@@ -142,7 +135,6 @@ function TakeoverForm({ list }: { list: string }) {
             </select>
           </label>
           <small>Een scherm met internet volgt binnen een minuut.</small>
-          {problem && <p role="alert">{problem}</p>}
         </ApiForm>
       )}
     </Loaded>

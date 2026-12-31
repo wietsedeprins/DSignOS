@@ -61,6 +61,8 @@ function PlaylistScreen({ playlistId }: { playlistId: string }) {
                 <>
                   <h2>Gegevens</h2>
                   <ApiForm
+                    done="Naam opgeslagen"
+                    about={(data) => field(data, 'name')}
                     submitLabel="Naam opslaan"
                     onSubmit={async (data) => {
                       await callApi(path, 'PATCH', { name: field(data, 'name') }, tenant.id);
@@ -74,6 +76,8 @@ function PlaylistScreen({ playlistId }: { playlistId: string }) {
                   </ApiForm>
                   <hr />
                   <ConfirmButton
+                    done="Afspeellijst verwijderd"
+                    about={playlist.name}
                     label="Afspeellijst verwijderen"
                     question={`${playlist.name} definitief verwijderen? De media blijft bestaan.`}
                     confirmLabel="Ja, verwijderen"

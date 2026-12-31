@@ -151,3 +151,9 @@ export function png(width = 320, height = 180): Buffer {
     chunk('IEND', Buffer.alloc(0)),
   ]);
 }
+
+/** Waits for the card that says that something worked, and closes it, so the next one is another. */
+export async function seeNotice(page: Page, title: string) {
+  await expect(page.locator('.notice').getByText(title, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Melding sluiten' }).click();
+}

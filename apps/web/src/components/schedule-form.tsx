@@ -23,6 +23,7 @@ import { Loaded, useResource } from './resource';
 import { Targets, Weekdays } from './targets';
 import { useTenant } from './tenant';
 import { TimezoneSelect } from './timezone-select';
+import { InputProblem } from '../lib/errors';
 
 const playerPages = pageSchema(playerSchema);
 const groupPages = pageSchema(screenGroupSchema);
@@ -137,11 +138,9 @@ export function ScheduleForm({ schedule, level = 'scheduled', start, onSave }: P
   );
   /** Shown once. Submitting the same again means that the user accepts them. */
   const [warnings, setWarnings] = useState<ScheduleWarning[]>([]);
-  const [problem, setProblem] = useState<string>();
   const change = (changes: Partial<Fields>) => {
     setFields((current) => ({ ...current, ...changes }));
     setWarnings([]);
-    setProblem(undefined);
   };
   const choices = useResource(
     useCallback(
@@ -161,25 +160,33 @@ export function ScheduleForm({ schedule, level = 'scheduled', start, onSave }: P
 
   async function submit() {
     const input = toInput(fields);
-    if (!input) return;
-    if (input.targets.length === 0) return setProblem('Kies minstens één scherm of schermgroep.');
-    if (weekly && fields.weekdays.length === 0) return setProblem('Kies minstens één dag.');
+    if (!input) return false;
+    if (input.targets.length === 0)
+      throw new InputProblem('Kies minstens één scherm of schermgroep.', 'screens');
+    if (weekly && fields.weekdays.length === 0)
+      throw new InputProblem('Kies minstens één dag.', 'when');
     if (input.end !== null && input.end <= input.start) {
-      return setProblem('Het einde moet na het begin liggen.');
+      throw new InputProblem('Het einde moet na het begin liggen.', 'when');
     }
     if (warnings.length === 0) {
       const body = { ...(schedule && { id: schedule.id }), schedule: input };
       const answer = await callApi('/schedules/check', 'POST', body, tenant.id);
       const found = scheduleCheckSchema.parse(answer).warnings;
-      if (found.length > 0) return setWarnings(found);
+      if (found.length > 0) {
+        setWarnings(found);
+        return false;
+      }
     }
     await onSave(input);
+    return true;
   }
 
   return (
     <Loaded resource={choices}>
       {([contents, players, groups]) => (
         <ApiForm
+          done={emergency ? 'Noodmelding opgeslagen' : 'Planning opgeslagen'}
+          about={fields.name}
           submitLabel={
             warnings.length > 0 ? 'Toch opslaan' : emergency ? 'Noodmelding opslaan' : 'Opslaan'
           }
@@ -208,7 +215,7 @@ export function ScheduleForm({ schedule, level = 'scheduled', start, onSave }: P
               onChange={(content) => change({ content })}
             />
           </label>
-          <fieldset>
+          <fieldset data-field="screens">
             <legend>Op welke schermen</legend>
             <Targets
               players={players}
@@ -217,7 +224,7 @@ export function ScheduleForm({ schedule, level = 'scheduled', start, onSave }: P
               onChange={(targets) => change({ targets })}
             />
           </fieldset>
-          <fieldset>
+          <fieldset data-field="when">
             <legend>Wanneer</legend>
             {fields.level !== 'takeover' && (
               <label>
@@ -358,7 +365,6 @@ export function ScheduleForm({ schedule, level = 'scheduled', start, onSave }: P
             Ingeschakeld
           </label>
           <Warnings warnings={warnings} />
-          {problem && <p role="alert">{problem}</p>}
         </ApiForm>
       )}
     </Loaded>

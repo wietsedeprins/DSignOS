@@ -49,6 +49,8 @@ export default function PlacementsPage() {
         <section className="narrow">
           <h2>Reclameplaats toevoegen</h2>
           <ApiForm
+            done="Reclameplaats toegevoegd"
+            about={(data) => field(data, 'name')}
             key={added}
             submitLabel="Reclameplaats toevoegen"
             errors={TAKEN}
@@ -129,6 +131,8 @@ function Card({ placement, onChange }: { placement: AdPlacement; onChange: () =>
         <>
           {playlists.length + bookingCount === 0 && (
             <ConfirmButton
+              done="Reclameplaats verwijderd"
+              about={name}
               label="Verwijderen"
               question={`${name} definitief verwijderen?`}
               confirmLabel="Ja, verwijderen"
@@ -142,6 +146,8 @@ function Card({ placement, onChange }: { placement: AdPlacement; onChange: () =>
           <details>
             <summary>Wijzigen</summary>
             <ApiForm
+              done="Reclameplaats opgeslagen"
+              about={(data) => field(data, 'name')}
               submitLabel="Opslaan"
               errors={TAKEN}
               onSubmit={async (data) => {

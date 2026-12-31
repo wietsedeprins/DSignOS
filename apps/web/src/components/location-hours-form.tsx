@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { NEW_HOURS, openingHoursProblem } from '../lib/opening-hours';
 import { ApiForm } from './api-form';
 import { NextChange, OpeningHoursFields } from './opening-hours';
+import { InputProblem } from '../lib/errors';
 
 const NIGHT: NightHours = { startTime: '02:00', endTime: '06:00' };
 const RESTART = '05:00';
@@ -19,22 +20,19 @@ export function LocationHoursForm({ location, onSave }: Props) {
   const [hours, setHours] = useState<OpeningHours | null>(location.openingHours);
   const [night, setNight] = useState<NightHours | null>(location.downloadHours);
   const [restartAt, setRestartAt] = useState<string | null>(location.restartAt);
-  const [problem, setProblem] = useState<string>();
-  const [saved, setSaved] = useState(false);
   return (
     <ApiForm
+      done="Openingsuren opgeslagen"
+      about={location.name}
       submitLabel="Uren opslaan"
       onSubmit={async () => {
-        setSaved(false);
         const wrong =
           (hours && openingHoursProblem(hours)) ??
           (night && night.startTime === night.endTime
             ? 'Het downloaden moet op een ander uur stoppen dan het begint.'
             : undefined);
-        setProblem(wrong);
-        if (wrong) return;
+        if (wrong) throw new InputProblem(wrong);
         await onSave({ openingHours: hours, downloadHours: night, restartAt });
-        setSaved(true);
       }}
     >
       <label className="check">
@@ -116,8 +114,6 @@ export function LocationHoursForm({ location, onSave }: Props) {
           </label>
         )}
       </fieldset>
-      {problem && <p role="alert">{problem}</p>}
-      {saved && <p role="status">Opgeslagen.</p>}
     </ApiForm>
   );
 }

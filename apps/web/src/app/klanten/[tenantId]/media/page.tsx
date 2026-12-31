@@ -282,6 +282,8 @@ function PlaylistOfFolder({ folder }: { folder: MediaFolder | undefined }) {
   return (
     <div className="actions">
       <ConfirmButton
+        done="Afspeellijst gemaakt"
+        about={folder.name}
         harmless
         label="Afspeellijst maken van deze map"
         question={`Een afspeellijst maken met wat nu in ${folder.name} staat, op volgorde van naam? Je kunt ze daarna nog aanpassen.`}

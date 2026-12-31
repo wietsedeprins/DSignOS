@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { amountText, parseAmount } from '../lib/prices';
 import { ApiForm } from './api-form';
 import { HoursFields } from './hours-fields';
+import { InputProblem } from '../lib/errors';
 
 const HAPPY_HOUR: SavePromotion = {
   ...{ name: 'Happy hour', discount: { type: 'percent', percent: 20 }, enabled: true },
@@ -47,10 +48,8 @@ export function PromotionForm({ catalog, promotion, onSave }: Props) {
   const [fields, setFields] = useState(() => (promotion ? fieldsOf(promotion) : HAPPY_HOUR));
   const [type, setType] = useState(fields.discount.type);
   const [value, setValue] = useState(valueOf(fields.discount));
-  const [problem, setProblem] = useState<string>();
   const change = (changes: Partial<SavePromotion>) => {
     setFields((current) => ({ ...current, ...changes }));
-    setProblem(undefined);
   };
   const { categoryIds, productIds } = fields;
   const toggle = (ids: string[], id: string, on: boolean) =>
@@ -59,21 +58,24 @@ export function PromotionForm({ catalog, promotion, onSave }: Props) {
   async function submit() {
     const discount = toDiscount(type, value);
     if (!discount) {
-      return setProblem(
+      throw new InputProblem(
         type === 'percent'
           ? 'Kies een korting van 1 tot 100 procent.'
           : 'Schrijf een bedrag zoals 3,50.',
+        'price',
       );
     }
-    if (fields.weekdays.length === 0) return setProblem('Kies minstens één dag.');
+    if (fields.weekdays.length === 0) throw new InputProblem('Kies minstens één dag.', 'when');
     if (categoryIds.length + productIds.length === 0) {
-      return setProblem('Kies minstens één categorie of product.');
+      throw new InputProblem('Kies minstens één categorie of product.', 'products');
     }
     await onSave({ ...fields, discount });
   }
 
   return (
     <ApiForm
+      done={promotion ? 'Actie opgeslagen' : 'Actie toegevoegd'}
+      about={fields.name}
       submitLabel={promotion ? 'Actie opslaan' : 'Actie toevoegen'}
       errors={{
         400: 'Controleer de datums. Of een gekozen product is intussen verwijderd.',
@@ -98,7 +100,6 @@ export function PromotionForm({ catalog, promotion, onSave }: Props) {
             onChange={({ target }) => {
               setType(target.value as Discount['type']);
               setValue('');
-              setProblem(undefined);
             }}
           >
             <option value="percent">Percentage</option>
@@ -111,18 +112,18 @@ export function PromotionForm({ catalog, promotion, onSave }: Props) {
           <label>
             {type === 'percent' ? 'Procent' : 'Bedrag in euro'}
             <input
+              data-field="price"
               value={value}
               inputMode={type === 'percent' ? 'numeric' : 'decimal'}
               required
               onChange={({ target }) => {
                 setValue(target.value);
-                setProblem(undefined);
               }}
             />
           </label>
         )}
       </div>
-      <fieldset>
+      <fieldset data-field="products">
         <legend>Waarvoor</legend>
         {catalog.categories.map(({ id, name, products }) => {
           const whole = categoryIds.includes(id);
@@ -166,7 +167,7 @@ export function PromotionForm({ catalog, promotion, onSave }: Props) {
           );
         })}
       </fieldset>
-      <fieldset>
+      <fieldset data-field="when">
         <legend>Wanneer</legend>
         <HoursFields value={fields} onChange={change} />
       </fieldset>
@@ -178,7 +179,6 @@ export function PromotionForm({ catalog, promotion, onSave }: Props) {
         />
         Deze actie staat aan
       </label>
-      {problem && <p role="alert">{problem}</p>}
     </ApiForm>
   );
 }

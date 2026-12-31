@@ -1,7 +1,6 @@
 'use client';
 
 import { type BillingSettings, billingSettingsSchema } from '@dsignos/contracts';
-import { useState } from 'react';
 import { ApiForm, field } from '../../../components/api-form';
 import { BillingNav } from '../../../components/billing-nav';
 import { ConfirmButton } from '../../../components/confirm-button';
@@ -25,15 +24,13 @@ export default function AutomaticPage() {
 }
 
 function Settings({ settings }: { settings: BillingSettings }) {
-  const [saved, setSaved] = useState(false);
-  const [mailed, setMailed] = useState(false);
   return (
     <div className="narrow">
       <ApiForm
+        done="Instellingen opgeslagen"
         submitLabel="Opslaan"
         errors={{ 400: 'Elke herinnering moet later komen dan de vorige.' }}
         onSubmit={async (data) => {
-          setSaved(false);
           await callApi(PATH, 'PUT', {
             autoSend: data.has('autoSend'),
             autoSendDay: Number(field(data, 'autoSendDay')),
@@ -41,7 +38,6 @@ function Settings({ settings }: { settings: BillingSettings }) {
             reminderDays: NAMES.map((_, index) => Number(field(data, `days${index}`))),
             mentionCosts: data.has('mentionCosts'),
           });
-          setSaved(true);
         }}
       >
         <h2>Facturen</h2>
@@ -97,24 +93,22 @@ function Settings({ settings }: { settings: BillingSettings }) {
           of jurist.
         </small>
         <p>Facturen en herinneringen vertrekken op weekdagen tussen 9 en 17 uur.</p>
-        {saved && <p role="status">Opgeslagen.</p>}
       </ApiForm>
 
       <h2>Voorbeeld</h2>
       <p>Bekijk de drie herinneringen in je eigen mailbox, zoals ze nu zijn opgeslagen.</p>
       <ConfirmButton
+        done="Voorbeelden verstuurd"
+        about="Je vindt ze in je eigen mailbox."
         harmless
         label="Mail mij een voorbeeld"
         question="De drie herinneringen als voorbeeld naar je eigen adres sturen?"
         confirmLabel="Ja, stuur"
         errors={{ 502: 'De mailserver nam de mail niet aan. Kijk de mailinstellingen na.' }}
         onConfirm={async () => {
-          setMailed(false);
           await callApi(`${PATH}/examples`, 'POST');
-          setMailed(true);
         }}
       />
-      {mailed && <p role="status">Verstuurd.</p>}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { appCode, choosePassword, login, loginAsPlatformAdmin, unique } from './support';
+import { seeNotice, appCode, choosePassword, login, loginAsPlatformAdmin, unique } from './support';
 
 test('a new customer gets an owner, who manages locations and members', async ({ page }) => {
   const id = unique();
@@ -29,7 +29,7 @@ test('a new customer gets an owner, who manages locations and members', async ({
     await page.getByRole('link', { name: 'Gegevens' }).click();
     await page.getByLabel('Naam', { exact: true }).fill(`${customer} BV`);
     await page.getByRole('button', { name: 'Wijzigingen opslaan' }).click();
-    await expect(page.getByText('Opgeslagen.')).toBeVisible();
+    await seeNotice(page, 'Gegevens opgeslagen');
     await expect(page.getByText(`${customer} BV`, { exact: true })).toBeVisible();
   });
 
@@ -75,7 +75,7 @@ test('a new customer gets an owner, who manages locations and members', async ({
     await expect(row).toContainText('Heeft nog geen wachtwoord gekozen');
     await expect(page.getByLabel('E-mailadres')).toHaveValue('');
     await add();
-    await expect(page.getByText('Deze persoon is al lid.')).toBeVisible();
+    await expect(page.locator('main').getByText('Deze persoon is al lid.')).toBeVisible();
 
     const role = page.getByLabel('Rol van Cas Collega');
     await expect(role).toHaveValue('editor');
@@ -86,7 +86,7 @@ test('a new customer gets an owner, who manages locations and members', async ({
 
     await page.getByRole('button', { name: 'Organisatie verlaten' }).click();
     await page.getByRole('button', { name: 'Ja, verlaten' }).click();
-    await expect(page.getByText(/heeft minstens één eigenaar nodig/)).toBeVisible();
+    await expect(page.locator('main').getByText(/heeft minstens één eigenaar nodig/)).toBeVisible();
 
     await row.getByRole('button', { name: 'Verwijderen' }).click();
     await page.getByRole('button', { name: 'Ja, verwijderen' }).click();

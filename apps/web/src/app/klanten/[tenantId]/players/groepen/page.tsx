@@ -74,6 +74,8 @@ export default function ScreenGroupsPage() {
         <section className="narrow">
           <h2>Schermgroep toevoegen</h2>
           <ApiForm
+            done="Schermgroep toegevoegd"
+            about={(data) => field(data, 'name')}
             // A new key empties the field for the next group.
             key={added}
             submitLabel="Schermgroep toevoegen"
@@ -110,6 +112,8 @@ function GroupRow({ group, manage, onChange }: RowProps) {
       <td>
         {manage ? (
           <ApiForm
+            done="Naam opgeslagen"
+            about={name}
             submitLabel="Naam opslaan"
             hideSubmit={name === group.name}
             errors={TAKEN}
@@ -134,6 +138,8 @@ function GroupRow({ group, manage, onChange }: RowProps) {
       {manage && (
         <td>
           <ConfirmButton
+            done="Schermgroep verwijderd"
+            about={group.name}
             label="Verwijderen"
             question={`${group.name} verwijderen? De players blijven bestaan.`}
             confirmLabel="Ja, verwijderen"

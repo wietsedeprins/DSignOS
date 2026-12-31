@@ -16,6 +16,8 @@ export function LocationForm({ location, defaultTimezone, onSave }: Props) {
   const address = location?.address ?? { country: 'BE' };
   return (
     <ApiForm
+      done={location ? 'Locatie opgeslagen' : 'Locatie toegevoegd'}
+      about={(data) => field(data, 'name')}
       submitLabel={location ? 'Wijzigingen opslaan' : 'Locatie toevoegen'}
       onSubmit={(data) => {
         const parts = ['street', 'postalCode', 'city', 'country'].map((name) => [

@@ -64,6 +64,8 @@ export function PlatformInvoiceCard({ invoice, canSend, testMode, onChanged, sho
       <div className="actions">
         {draft && canSend && hasProfile && totalCents > 0 && (
           <ConfirmButton
+            done="Factuur verstuurd"
+            about={tenant.name}
             harmless
             label="Versturen"
             question={
@@ -81,6 +83,8 @@ export function PlatformInvoiceCard({ invoice, canSend, testMode, onChanged, sho
         )}
         {draft && (
           <ConfirmButton
+            done="Concept opnieuw geteld"
+            about={tenant.name}
             harmless
             label="Opnieuw tellen"
             question="Het concept opnieuw maken met de schermen en contracten van nu?"
@@ -90,6 +94,8 @@ export function PlatformInvoiceCard({ invoice, canSend, testMode, onChanged, sho
         )}
         {test && status !== 'sending' && (
           <ConfirmButton
+            done="Testfactuur verwijderd"
+            about={tenant.name}
             label="Testfactuur verwijderen"
             question="Deze testfactuur verwijderen? Daarna kan er een nieuw concept komen."
             confirmLabel="Ja, verwijderen"

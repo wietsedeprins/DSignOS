@@ -91,7 +91,9 @@ test('a new customer goes step by step from the mail to a working screen', async
       await expect(page.getByRole('heading', { name: 'Je eerste scherm werkt' })).toBeVisible({
         timeout: 60_000,
       });
-      await expect(page.getByRole('status')).toContainText('Aan de toog toont Dagschotel');
+      await expect(page.locator('main').getByRole('status')).toContainText(
+        'Aan de toog toont Dagschotel',
+      );
     });
 
     await page.getByRole('link', { name: 'Naar het overzicht' }).click();

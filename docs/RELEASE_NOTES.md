@@ -1,5 +1,22 @@
 # Release notes
 
+## 0.22: duidelijke meldingen
+
+### Nieuw
+
+- Na elke wijziging verschijnt rechtsboven een **kaartje**, op een gsm onderaan. Groen betekent gelukt en verdwijnt na zes seconden. Rood betekent niet gelukt en blijft staan tot je het sluit of naar een andere pagina gaat.
+- Je ziet het ook waar vroeger niets kwam, zoals na het verwijderen van een locatie of het opslaan van een product.
+- Vergeet je iets in te vullen, dan kleurt dat deel rood. Met **Toon het veld** ga je er meteen naartoe.
+
+### Bijwerken
+
+Werk de server bij zoals altijd. Er is geen migratie, en de players hoeven niet mee.
+
+### Bekende beperkingen
+
+- Er staat één kaartje tegelijk. Een nieuwe melding vervangt de vorige.
+- Bestanden uploaden houdt zijn eigen lijst met de voortgang per bestand.
+
 ## 0.21: functies per abonnement
 
 ### Nieuw

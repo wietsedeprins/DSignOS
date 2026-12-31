@@ -3,8 +3,14 @@
 import { useState } from 'react';
 import { ApiForm, field } from './api-form';
 
+interface Props {
+  done: string;
+  about: string;
+  onReject: (reason: string) => Promise<void>;
+}
+
 /** Asks why, so that the person who made it knows what to change. */
-export function RejectButton({ onReject }: { onReject: (reason: string) => Promise<void> }) {
+export function RejectButton({ done, about, onReject }: Props) {
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
@@ -15,6 +21,8 @@ export function RejectButton({ onReject }: { onReject: (reason: string) => Promi
   }
   return (
     <ApiForm
+      done={done}
+      about={about}
       submitLabel="Afwijzen met deze reden"
       onSubmit={async (data) => {
         await onReject(field(data, 'reason'));

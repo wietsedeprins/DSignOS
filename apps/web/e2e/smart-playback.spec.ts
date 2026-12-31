@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import { callsOf, Connection, Player } from './player';
-import { login, png, unique } from './support';
+import { seeNotice, login, png, unique } from './support';
 
 const SECOND = 1_000;
 
@@ -120,7 +120,7 @@ test('a screen plays lists in lists, tags, layouts and limits, and is taken over
     await choose.selectOption(`Hoofdlijst ${id}`);
     await page.getByRole('button', { name: 'Aan de lijst toevoegen' }).click();
     await page.getByRole('button', { name: 'Opslaan', exact: true }).click();
-    await expect(page.getByText(/Zo zou ze nooit eindigen/)).toBeVisible();
+    await expect(page.locator('main').getByText(/Zo zou ze nooit eindigen/)).toBeVisible();
 
     await api.send('PUT', '/default-content', {
       scope: { type: 'player', id: playerId },
@@ -146,7 +146,7 @@ test('a screen plays lists in lists, tags, layouts and limits, and is taken over
     await page.goto(`${base}/media/${terrace}`);
     await page.getByLabel(/^Tags/).fill(`zomer-${id}`);
     await page.getByRole('button', { name: 'Wijzigingen opslaan' }).click();
-    await expect(page.getByText('Opgeslagen.')).toBeVisible();
+    await seeNotice(page, 'Gegevens opgeslagen');
     await watch(screen, [202]);
     expect([...(await watch(screen, [202, 203, 204]))]).not.toContain(201);
 

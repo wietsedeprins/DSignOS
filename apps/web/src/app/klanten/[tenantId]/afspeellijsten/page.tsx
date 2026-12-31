@@ -58,6 +58,8 @@ export default function PlaylistsPage() {
         <section className="narrow">
           <h2>Afspeellijst maken</h2>
           <ApiForm
+            done="Afspeellijst gemaakt"
+            about={(data) => field(data, 'name')}
             submitLabel="Afspeellijst maken"
             onSubmit={async (data) => {
               const { id } = playlistSchema.parse(

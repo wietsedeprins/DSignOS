@@ -4,6 +4,7 @@ import type { Publication } from '@dsignos/contracts';
 import { useEffect, useState } from 'react';
 import { describeError, type ErrorTexts } from '../lib/errors';
 import { onScreens } from '../lib/labels';
+import { failedTitle, notifyDone, notifyFailed } from '../lib/notices';
 
 interface Props {
   publication: Publication;
@@ -18,6 +19,9 @@ interface Props {
   /** Only to make layouts from, so it is never published. */
   isTemplate?: boolean;
 }
+
+const SAVED = 'Je schermen veranderen pas als je publiceert.';
+export const PUBLISHED = 'Je schermen volgen binnen een minuut.';
 
 /** Saving keeps changes for later. Only publishing changes what screens show. */
 export function PublishBar(props: Props) {
@@ -36,6 +40,7 @@ export function PublishBar(props: Props) {
   }, [dirty]);
 
   async function run(publish: boolean) {
+    const done = publish ? 'Gepubliceerd' : 'Opgeslagen';
     setBusy(true);
     setError(undefined);
     try {
@@ -45,8 +50,11 @@ export function PublishBar(props: Props) {
       }
       if (publish) await onPublish();
       onDone();
+      notifyDone(done, isTemplate ? undefined : publish ? PUBLISHED : SAVED);
     } catch (cause) {
-      setError(describeError(cause, errors));
+      const text = describeError(cause, errors);
+      setError(text);
+      notifyFailed(failedTitle(done), text);
     } finally {
       setBusy(false);
     }

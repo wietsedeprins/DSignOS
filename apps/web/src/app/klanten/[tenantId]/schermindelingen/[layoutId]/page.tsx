@@ -95,6 +95,8 @@ function Copies({ layout, path, list }: Omit<ManageProps, 'onChange'>) {
           : 'De kopie bevat wat je het laatst hebt opgeslagen.'}
       </p>
       <ApiForm
+        done={layout.isTemplate ? 'Schermindeling gemaakt' : 'Kopie gemaakt'}
+        about={(data) => field(data, 'copyName')}
         submitLabel={layout.isTemplate ? 'Schermindeling maken' : 'Kopie maken'}
         onSubmit={async (data) => copy(field(data, 'copyName'), field(data, 'isTemplate') === 'on')}
       >
@@ -132,6 +134,8 @@ function Manage({ layout, path, list, onChange }: ManageProps) {
     <>
       <h2>Gegevens</h2>
       <ApiForm
+        done="Naam opgeslagen"
+        about={(data) => field(data, 'name')}
         submitLabel="Naam opslaan"
         onSubmit={async (data) => {
           await callApi(path, 'PATCH', { name: field(data, 'name') }, tenant.id);
@@ -145,6 +149,8 @@ function Manage({ layout, path, list, onChange }: ManageProps) {
       </ApiForm>
       <hr />
       <ConfirmButton
+        done={layout.isTemplate ? 'Sjabloon verwijderd' : 'Schermindeling verwijderd'}
+        about={layout.name}
         label={layout.isTemplate ? 'Sjabloon verwijderen' : 'Schermindeling verwijderen'}
         question={`${layout.name} definitief verwijderen? Media en afspeellijsten blijven bestaan.`}
         confirmLabel="Ja, verwijderen"

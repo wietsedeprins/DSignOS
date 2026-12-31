@@ -32,6 +32,7 @@ import {
 import { MenuSettings } from './menu-settings';
 import { PlaceSearch } from './place-search';
 import { TimezoneSelect } from './timezone-select';
+import { InputProblem } from '../lib/errors';
 
 const LANGUAGES: Record<AppLanguage, string> = {
   nl: 'Nederlands',
@@ -52,14 +53,12 @@ interface Props {
 /** The settings of one app, with beside it how it looks on a screen. */
 export function AppForm({ initial, feed, publication, onSave }: Props) {
   const [draft, setDraft] = useState(initial);
-  const [problem, setProblem] = useState<string>();
   const [dirty, setDirty] = useState(publication === null);
   const [published, setPublished] = useState(false);
   const change = (changes: Partial<AppDraft>) => {
     setDraft({ ...draft, ...changes });
     setDirty(true);
     setPublished(false);
-    setProblem(undefined);
   };
   const set = (changes: object) =>
     change({
@@ -70,6 +69,8 @@ export function AppForm({ initial, feed, publication, onSave }: Props) {
   return (
     <div className="editor">
       <ApiForm
+        done={(data) => (data.has('publish') ? 'Gepubliceerd' : 'Opgeslagen')}
+        about={draft.name}
         errors={{
           PRODUCTS_NOT_PUBLISHED:
             'Je wijzigingen zijn opgeslagen, maar nog niet gepubliceerd. Publiceer eerst je producten: een van deze categorieën staat nog niet op de schermen.',
@@ -85,7 +86,6 @@ export function AppForm({ initial, feed, publication, onSave }: Props) {
                   : onScreens({ ...publication, hasChanges: publication.hasChanges && !dirty })}
               {publication && dirty && ' Je wijzigingen zijn nog niet opgeslagen.'}
             </p>
-            {problem && <p role="alert">{problem}</p>}
             <div className="actions">
               <button type="submit" className="secondary" disabled={busy || !dirty}>
                 Opslaan
@@ -103,10 +103,7 @@ export function AppForm({ initial, feed, publication, onSave }: Props) {
         )}
         onSubmit={async (data) => {
           const body = toSaveApp(draft);
-          if (typeof body === 'string') {
-            setProblem(body);
-            return;
-          }
+          if (typeof body === 'string') throw new InputProblem(body);
           const publish = data.has('publish');
           await onSave(body, publish);
           setDirty(false);

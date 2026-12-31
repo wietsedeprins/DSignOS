@@ -167,14 +167,18 @@ test('an editor proposes a campaign, and an owner says no', async ({ page, brows
   await api.send('POST', '/ad-placements', placement);
   await newCampaign(page, `Actie ${id}`, `Bakker ${id}`);
   await confirm(page, 'Indienen ter goedkeuring', 'Ja, indienen');
-  await expect(page.getByText('Voeg eerst een afbeelding of video toe')).toBeVisible();
+  await expect(
+    page.locator('main').getByText('Voeg eerst een afbeelding of video toe'),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Annuleren' }).click();
   await page.getByLabel('Media zoeken').fill(`Poster ${id}`);
   await page.getByRole('button', { name: `Poster ${id}` }).click();
   await expect(page.getByRole('list', { name: 'Advertenties' })).toContainText(`Poster ${id}`);
   await page.getByLabel('Reclameplaats').selectOption({ label: `Plaats ${id} (liggend, 5 s)` });
   await page.getByRole('button', { name: 'Boeking toevoegen' }).click();
-  await expect(page.getByText('Kies minstens één scherm of schermgroep.')).toBeVisible();
+  await expect(
+    page.locator('main').getByText('Kies minstens één scherm of schermgroep.'),
+  ).toBeVisible();
   await page.getByRole('checkbox', { name: `Raam ${id}` }).check();
   await page.getByRole('button', { name: 'Boeking toevoegen' }).click();
   await expect(page.getByRole('list', { name: 'Boekingen' })).toContainText(`Raam ${id}`);

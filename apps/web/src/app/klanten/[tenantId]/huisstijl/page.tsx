@@ -31,7 +31,6 @@ const CHECKING_POLL_MS = 2_000;
 export default function BrandPage() {
   const { can } = useTenant();
   const brand = useBrand();
-  const [saved, setSaved] = useState(false);
   return (
     <>
       <h1>Huisstijl</h1>
@@ -51,12 +50,7 @@ export default function BrandPage() {
                 style.bodyFont,
               ])}
               brand={style}
-              saved={saved}
-              onChange={() => setSaved(false)}
-              onSaved={() => {
-                setSaved(true);
-                brand.reload();
-              }}
+              onSaved={brand.reload}
             />
             {can('design:manage') && <Fonts known={style.fonts.length} onChange={brand.reload} />}
           </>
@@ -68,13 +62,10 @@ export default function BrandPage() {
 
 interface StyleProps {
   brand: Brand;
-  /** Whether what is shown was just saved. */
-  saved: boolean;
-  onChange: () => void;
   onSaved: () => void;
 }
 
-function Style({ brand, saved, onChange, onSaved }: StyleProps) {
+function Style({ brand, onSaved }: StyleProps) {
   const { tenant, can } = useTenant();
   const manages = can('design:manage');
   const [colors, setColors] = useState(brand.colors);
@@ -87,6 +78,7 @@ function Style({ brand, saved, onChange, onSaved }: StyleProps) {
   return (
     <div className="editor">
       <ApiForm
+        done="Huisstijl opgeslagen"
         submitLabel="Huisstijl opslaan"
         hideSubmit={!manages}
         errors={{
@@ -98,7 +90,7 @@ function Style({ brand, saved, onChange, onSaved }: StyleProps) {
           onSaved();
         }}
       >
-        <fieldset disabled={!manages} onChange={onChange}>
+        <fieldset disabled={!manages}>
           <legend>Kleuren</legend>
           <p>De eerste is je hoofdkleur, de tweede valt op.</p>
           <ul className="palette" aria-label="Kleuren">
@@ -182,7 +174,6 @@ function Style({ brand, saved, onChange, onSaved }: StyleProps) {
             onChange={setBodyFont}
           />
         </fieldset>
-        {saved && <p role="status">Opgeslagen.</p>}
       </ApiForm>
       <section className="beside" aria-label="Voorbeeld">
         <h2>Voorbeeld</h2>
@@ -252,6 +243,8 @@ function Fonts({ known, onChange }: { known: number; onChange: () => void }) {
                       </small>
                     )}
                     <ConfirmButton
+                      done="Lettertype verwijderd"
+                      about={font.name}
                       label="Verwijderen"
                       question={`Het lettertype ${font.name} verwijderen?`}
                       confirmLabel="Ja, verwijderen"

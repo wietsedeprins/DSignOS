@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { ApiForm } from './api-form';
 import { ALWAYS, HoursFields, hoursProblem } from './hours-fields';
 import { Targets } from './targets';
+import { InputProblem } from '../lib/errors';
 
 export interface MomentOptions {
   players: Player[];
@@ -38,20 +39,22 @@ export function MomentForm({ moment, options, onSave }: Props) {
   const [targets, setTargets] = useState<Target[]>(
     moment?.targets.map(({ type, id }) => ({ type, id })) ?? [],
   );
-  const [problem, setProblem] = useState<string>();
   return (
     <ApiForm
+      done={moment ? 'Moment opgeslagen' : 'Moment toegevoegd'}
+      about={name}
       submitLabel={moment ? 'Wijzigingen opslaan' : 'Toevoegen'}
       errors={{
         400: 'Een gekozen scherm bestaat niet meer. Laad de pagina opnieuw.',
         409: 'Er zijn te veel momenten. Verwijder er eerst een paar.',
       }}
       onSubmit={async () => {
-        const wrong =
-          hoursProblem(when) ??
-          (targets.length === 0 ? 'Kies minstens één scherm of schermgroep.' : undefined);
-        setProblem(wrong);
-        if (!wrong) await onSave({ name, action, when, enabled, targets });
+        const wrong = hoursProblem(when);
+        if (wrong) throw new InputProblem(wrong, 'when');
+        if (targets.length === 0) {
+          throw new InputProblem('Kies minstens één scherm of schermgroep.', 'screens');
+        }
+        await onSave({ name, action, when, enabled, targets });
       }}
     >
       <label>
@@ -113,7 +116,7 @@ export function MomentForm({ moment, options, onSave }: Props) {
         </label>
       )}
       <HoursFields value={when} onChange={(changes) => setWhen({ ...when, ...changes })} />
-      <fieldset>
+      <fieldset data-field="screens">
         <legend>Op welke schermen</legend>
         <Targets {...options} value={targets} onChange={setTargets} />
       </fieldset>
@@ -127,7 +130,6 @@ export function MomentForm({ moment, options, onSave }: Props) {
           Ingeschakeld
         </label>
       )}
-      {problem && <p role="alert">{problem}</p>}
     </ApiForm>
   );
 }

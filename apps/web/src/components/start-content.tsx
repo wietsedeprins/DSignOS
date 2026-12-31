@@ -111,6 +111,7 @@ function Fill({
   return (
     <div className="editor">
       <ApiForm
+        done="Ontwerp opgeslagen"
         submitLabel="Dit tonen op mijn schermen"
         hideSubmit={asksPhoto && !photo}
         onSubmit={show}

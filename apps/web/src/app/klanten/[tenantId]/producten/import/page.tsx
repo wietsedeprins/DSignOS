@@ -22,6 +22,7 @@ import {
   SpreadsheetError,
   type SpreadsheetProblem,
 } from '../../../../../lib/spreadsheet';
+import { notifyDone } from '../../../../../lib/notices';
 
 const PROBLEMS: Record<SpreadsheetProblem, string> = {
   too_large: 'Dit bestand is te groot. Hou alleen de lijst met producten over.',
@@ -109,6 +110,7 @@ export default function ImportPage() {
       const reply = await callApi('/catalog/import', 'POST', { rows }, tenant.id);
       setResult(importResultSchema.parse(reply));
       setPlan(undefined);
+      notifyDone('Producten ingelezen', 'Publiceer ze om ze op je schermen te zetten.');
     });
 
   return (

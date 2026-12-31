@@ -38,6 +38,8 @@ export function GroupSyncForm({ group, onChange }: Props) {
   );
   return (
     <ApiForm
+      done="Instellingen opgeslagen"
+      about={group.name}
       submitLabel="Opslaan"
       hideSubmit={JSON.stringify(sync) === JSON.stringify(group.sync)}
       errors={{

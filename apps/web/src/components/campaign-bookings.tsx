@@ -138,6 +138,8 @@ function Item({ booking, inventory, manage, onSave, onRemove }: ItemProps) {
           </button>
           {plays === 0 && (
             <ConfirmButton
+              done="Boeking verwijderd"
+              about={placement.name}
               label="Verwijderen"
               question={`De boeking voor ${placement.name} verwijderen?`}
               confirmLabel="Ja, verwijderen"
