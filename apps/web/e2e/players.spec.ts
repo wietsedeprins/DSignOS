@@ -75,6 +75,7 @@ test('an owner pairs a player, gives it a command and revokes its access', async
     const stopped = new Promise((resolve) => device.on('exit', resolve));
     await page.getByRole('button', { name: 'Toegang intrekken' }).click();
     await page.getByRole('button', { name: 'Ja, intrekken' }).click();
+    await seeNotice(page, 'Toegang ingetrokken');
     await expect(page.getByText('toegang ingetrokken')).toBeVisible();
     expect(await stopped).toBe(2);
   } finally {
