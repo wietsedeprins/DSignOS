@@ -413,3 +413,11 @@ A demo is asked by mail. A form would need a place to store personal data, prote
 What only the owner knows is in one file. While something required is missing, the page shows that, and asks search engines not to list it.
 New dependencies: `@fontsource/caprasimo` 6.0.0 and `@fontsource/figtree` 6.0.0 (fonts under OFL-1.1, from the same project as the other fonts). Loading them from Google would send the address of every visitor there.
 ADR-100 to ADR-102 are left free for work that runs beside this.
+
+## ADR-104 — Visits to the website are counted, and visitors are not followed
+Decision: the product owner asked for numbers on 2026-12-31 that only they can see. The website sends one small message for each page that is opened and each click on the mail address or phone number (`apps/site/src/visit.ts`). This replaces what ADR-103 says about no script and no measurement; there is still no cookie and nothing from other companies.
+The API adds one to a number per day (`website_counts`) and stores nothing about a single visit. The web server of the website removes the address of the visitor before it passes a message on, and the browser sends only the name of the previous website. So there is nothing personal to keep, to leak or to ask permission for, and the privacy page can say exactly what is counted. The cost: only visits are known and not how many different people, because recognising somebody needs a cookie or a fingerprint.
+Matomo, Umami and Plausible were not chosen: each is one more service with a login and a database to maintain, for more than was asked.
+The numbers are in the dashboard, for platform admins only and after the second step of the login. Support staff and customers get 403.
+Anybody can send a message, so numbers can be inflated. There is a limit of 600 messages a minute for everybody together, the pages are a fixed list, and at most 100 websites are kept as source per day. The numbers are an indication and nothing is decided or billed on them.
+Days are those of Belgium, unlike other times, which are stored in UTC: a day of numbers cannot be moved to another time zone afterwards.

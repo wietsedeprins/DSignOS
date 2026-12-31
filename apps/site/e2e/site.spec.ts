@@ -1,4 +1,17 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
+
+/** What the website sends to be counted. The API is not there in these tests. */
+async function counted(page: Page): Promise<unknown[]> {
+  const events: unknown[] = [];
+  await page.route('**/tellen', async (route) => {
+    events.push(route.request().postDataJSON());
+    await route.fulfill({ status: 204 });
+  });
+  return events;
+}
+test.beforeEach(async ({ page }) => {
+  await counted(page);
+});
 
 for (const path of ['/', '/privacy.html']) {
   test(`${path} fits the screen and loads nothing from others`, async ({ page, context }) => {
@@ -53,4 +66,39 @@ test('keeps the menu on one line and the demo button in shape', async ({ page })
   expect(menu!.height).toBeLessThan(60);
   const button = await page.locator('#demo .button').boundingBox();
   expect(button!.height).toBeLessThan(60);
+});
+
+test('counts a visit once, with only the name of the website before it', async ({ page }) => {
+  const events = await counted(page);
+  await page.goto('/', { referer: 'https://www.voorbeeld.be/zoek?q=geheim' });
+  const visit = { type: 'view', page: '/', source: 'www.voorbeeld.be' };
+  await expect.poll(() => events).toEqual([visit]);
+  await page.reload();
+  await page.getByRole('link', { name: 'Privacy' }).click();
+  const second = { type: 'view', page: '/privacy.html', source: null };
+  await expect.poll(() => events).toEqual([visit, second]);
+});
+
+test('counts a click to ask for a demo', async ({ page }) => {
+  const events = await counted(page);
+  await page.goto('/');
+  // Without the mail program of the computer.
+  await page.evaluate(() => addEventListener('click', (event) => event.preventDefault()));
+  await page.getByRole('link', { name: 'Vraag een demo' }).click();
+  await expect
+    .poll(() => events)
+    .toEqual([
+      { type: 'view', page: '/', source: '' },
+      { type: 'demo', way: 'mail' },
+    ]);
+});
+
+test('works when nothing can be counted', async ({ page }) => {
+  await page.route('**/tellen', (route) => route.abort());
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Privacy' }).click();
+  await expect(page.getByRole('heading', { name: 'Privacy', level: 1 })).toBeVisible();
+  expect(errors).toEqual([]);
 });

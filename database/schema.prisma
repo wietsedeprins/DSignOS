@@ -1534,3 +1534,17 @@ model AiRequest {
   @@index([createdAt])
   @@map("ai_requests")
 }
+
+/// How often something happened on the public website on one day. Belongs to DSignOS and not to a
+/// customer, and holds only numbers: nothing about who visited.
+model WebsiteCount {
+  /// In Belgium.
+  day   DateTime @db.Date
+  /// source and device count visits, page counts views, demo counts clicks.
+  kind  String
+  value String
+  count Int
+
+  @@id([day, kind, value])
+  @@map("website_counts")
+}

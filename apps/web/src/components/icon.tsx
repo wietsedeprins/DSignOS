@@ -101,6 +101,11 @@ const ICONS = {
       <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" />
     </>
   ),
+  chart: (
+    <>
+      <path d="M4 4v16h16M8 16v-4M12 16V8M16 16v-6" />
+    </>
+  ),
   search: (
     <>
       <circle cx="11" cy="11" r="6.5" />

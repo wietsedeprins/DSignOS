@@ -18,10 +18,23 @@ interface Props {
   scale?: number[];
   /** With its unit. */
   format: (value: number) => string;
+  /** How to write the moment of a point. */
+  moment?: (at: number) => string;
 }
 
+const dateAndTime = (at: number) => dateTime(new Date(at).toISOString());
+
 /** One measurement over time. Point at it, or use the arrow keys, to read a value. */
-export function LineChart({ title, points, from, to, stepMs, scale, format }: Props) {
+export function LineChart({
+  title,
+  points,
+  from,
+  to,
+  stepMs,
+  scale,
+  format,
+  moment = dateAndTime,
+}: Props) {
   const [chosen, setChosen] = useState<number>();
   const runs = segments(points, stepMs);
   const known = runs.flat();
@@ -116,7 +129,7 @@ export function LineChart({ title, points, from, to, stepMs, scale, format }: Pr
                 : { right: `${100 - (x(active.at) / WIDTH) * 100 + 2}%` }
             }
           >
-            <strong>{format(active.value)}</strong> {dateTime(new Date(active.at).toISOString())}
+            <strong>{format(active.value)}</strong> {moment(active.at)}
           </p>
         )}
       </div>

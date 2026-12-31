@@ -40,7 +40,8 @@ export function valueTicks(values: number[]): number[] {
 export function timeTicks(from: number, to: number): { at: number; label: string }[] {
   // The first step begins a little before the period does.
   const hours = Math.floor((to - from) / HOUR);
-  const everyHours = hours <= 24 ? 6 : hours <= 168 ? 24 : 24 * 6;
+  const everyHours =
+    hours <= 24 ? 6 : hours <= 168 ? 24 : 24 * Math.max(6, Math.ceil(hours / 24 / 6));
   const next = new Date(from);
   next.setHours(hours <= 24 ? next.getHours() + 1 : 24, 0, 0, 0);
   while (hours <= 24 && next.getHours() % everyHours !== 0) next.setHours(next.getHours() + 1);

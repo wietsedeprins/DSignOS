@@ -46,6 +46,8 @@ describe('chart', () => {
     expect(week).toHaveLength(7);
     expect(week[0]?.label).toBe('30/12');
     expect(timeTicks(from, from + 720 * HOUR)).toHaveLength(5);
+    expect(timeTicks(from, from + 90 * 24 * HOUR)).toHaveLength(6);
+    expect(timeTicks(from, from + 365 * 24 * HOUR)).toHaveLength(6);
   });
 
   it('finds the closest point', () => {

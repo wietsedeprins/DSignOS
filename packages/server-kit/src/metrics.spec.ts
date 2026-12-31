@@ -29,7 +29,7 @@ afterAll(() => app.close());
 
 describe('requests', () => {
   it('are counted and logged by route, without ids, query or address', async () => {
-    const answer = await request(app.getHttpServer()).get('/things/secret-id?token=abc');
+    const answer = await request(app.getHttpServer()).get('/things/secret-id?token=secret-token');
     await request(app.getHttpServer()).get('/nowhere/secret-id');
     const { text } = await request(app.getHttpServer()).get('/metrics').expect(200);
     expect(text).toMatch(/_count\{method="GET",route="\/things\/:id",status="404"\} 1/);
@@ -43,6 +43,7 @@ describe('requests', () => {
       { route: 'unmatched' },
     ]);
     expect(lines[0]).toMatchObject({ requestId: answer.headers['x-request-id'] });
-    expect(JSON.stringify(lines) + text).not.toMatch(/secret-id|abc/);
+    // Words that cannot occur in the random id of a request.
+    expect(JSON.stringify(lines) + text).not.toMatch(/secret-id|secret-token/);
   });
 });

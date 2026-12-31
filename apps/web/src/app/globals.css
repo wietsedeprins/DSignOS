@@ -1248,6 +1248,7 @@ section h3 {
 }
 
 .chart {
+  max-width: 48rem;
   margin: 1.5rem 0;
 }
 
@@ -1971,7 +1972,7 @@ li .app-browse {
   gap: 0.5rem;
 }
 
-.periods {
+.opening-day {
   display: grid;
   grid-template-columns: 6.5rem 1fr;
   align-items: start;
@@ -1980,22 +1981,22 @@ li .app-browse {
   border-bottom: 1px solid var(--line);
 }
 
-.periods > * {
+.opening-day > * {
   min-height: 2.5rem;
   align-content: center;
 }
 
-.periods > div {
+.opening-day > div {
   display: grid;
   justify-items: start;
   gap: 0.5rem;
 }
 
-.periods .inline {
+.opening-day .inline {
   flex-wrap: wrap;
 }
 
-.periods input {
+.opening-day input {
   width: 7.5rem;
 }
 
