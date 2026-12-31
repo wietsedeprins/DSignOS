@@ -6,9 +6,11 @@ const NAME = { select: { id: true, name: true } } as const;
 
 export const WITH_CONTENT = { playlist: NAME, layout: NAME } as const;
 
+export const TARGETS = { include: { player: NAME, screenGroup: NAME } } as const;
+
 export const SCHEDULE = {
   ...WITH_CONTENT,
-  targets: { include: { player: NAME, screenGroup: NAME } },
+  targets: TARGETS,
 } satisfies Prisma.ScheduleInclude;
 
 export type ScheduleRow = Prisma.ScheduleGetPayload<{ include: typeof SCHEDULE }>;

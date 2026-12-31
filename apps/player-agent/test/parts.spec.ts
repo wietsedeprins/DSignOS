@@ -3,7 +3,13 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type { PlaybackEvent } from '@dsignos/contracts';
-import type { AdOffer, Manifest, OpenedContent, ScreenState } from '@dsignos/player-protocol';
+import type {
+  AdOffer,
+  Manifest,
+  OpenedContent,
+  ScreenState,
+  TvOrder,
+} from '@dsignos/player-protocol';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Clock } from '../src/clock.js';
 import { readConfig } from '../src/config.js';
@@ -20,8 +26,9 @@ describe('configuration', () => {
     expect(() => readConfig({})).toThrow('DSIGNOS_SERVER');
   });
 
-  it('never restarts a device unless that was switched on', () => {
-    expect(readConfig({ DSIGNOS_SERVER: 'https://a.test' }).allowReboot).toBe(false);
+  it('never restarts a device or changes its network unless that was switched on', () => {
+    const { allowReboot, wifiSetup } = readConfig({ DSIGNOS_SERVER: 'https://a.test' });
+    expect([allowReboot, wifiSetup]).toEqual([false, false]);
   });
 });
 
@@ -376,6 +383,10 @@ describe('local server', () => {
   const offer = { eventId: 'one' } as AdOffer;
   const CONTENT = { type: 'layout', id: '0a5a8d5e-7f1c-4f0e-9d5c-1a2b3c4d5e6f' } as const;
   const opened = { manifestVersion: 3 } as OpenedContent;
+  const order: TvOrder = {
+    ...{ wanted: 'off', how: 'cec', hdmi: null, controlled: true, revision: 1 },
+  };
+  const answers: (string | null)[] = [];
   const sha256 = 'c'.repeat(64);
 
   beforeAll(async () => {
@@ -391,6 +402,8 @@ describe('local server', () => {
         pulse: () => undefined,
         silence: () => null,
         played: (event) => played.push(event),
+        tv: () => order,
+        tvAnswer: (answer) => answers.push(answer),
         ad: ({ zone }) => (zone === 0 ? offer : null),
         open: ({ id }) => (id === CONTENT.id ? opened : null),
       },
@@ -410,6 +423,19 @@ describe('local server', () => {
     for (const other of ['/secret.db', '/..%2fsecret.db', '/none.js', '/media/x', '/api/none']) {
       expect((await fetch(address + other)).status).toBe(404);
     }
+  });
+
+  it('tells what the television must do, and hears what it says', async () => {
+    expect(await (await fetch(`${address}/api/tv`)).json()).toEqual(order);
+    const tell = async (answer: string) =>
+      (
+        await fetch(`${address}/api/tv`, {
+          ...{ method: 'POST', headers: { 'Content-Type': 'application/json' } },
+          body: JSON.stringify({ answer }),
+        })
+      ).status;
+    expect([await tell('off'), await tell('perhaps')]).toEqual([204, 400]);
+    expect(answers).toEqual(['off']);
   });
 
   it('answers its own page, and never a web page that is shown inside it', async () => {

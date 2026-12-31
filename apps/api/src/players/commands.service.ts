@@ -12,6 +12,9 @@ const GROUP_COMMANDS_PER_TENANT: Limit = { name: 'command-group', max: 60, windo
 /** A player that returns after a day must not suddenly restart because of an old command. */
 const COMMAND_TTL = 15 * MINUTE;
 
+/** Of these, only the last choice counts. */
+const ONE_CHOICE: CommandType[][] = [['set_volume'], ['tv_on', 'tv_off', 'tv_auto']];
+
 type CommandRow = Prisma.PlayerCommandGetPayload<object>;
 
 /** What people ask of players. A player gets it with its next heartbeat. */
@@ -81,9 +84,12 @@ export class CommandsService {
       ...{ tenantId, playerId: { in: ids }, commandType },
       ...{ status: { in: ['queued', 'sent'] }, expiresAt: { gt: new Date() } },
     } satisfies Prisma.PlayerCommandWhereInput;
-    if (commandType === 'set_volume') {
-      // Only the last choice counts.
-      await tx.playerCommand.updateMany({ where: open, data: { status: 'expired' } });
+    const replaces = ONE_CHOICE.find((types) => types.includes(commandType));
+    if (replaces) {
+      await tx.playerCommand.updateMany({
+        where: { ...open, commandType: { in: replaces } },
+        data: { status: 'expired' },
+      });
     }
     const waiting = await tx.playerCommand.findMany({ where: open, select: { playerId: true } });
     const busy = new Set(waiting.map(({ playerId }) => playerId));

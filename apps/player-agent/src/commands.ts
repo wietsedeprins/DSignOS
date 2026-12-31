@@ -11,6 +11,8 @@ export interface Actions {
   /** Null when this device may not be restarted from a distance. */
   reboot: (() => Promise<void>) | null;
   setVolume: (volume: number) => void;
+  /** Null to follow the opening hours again. */
+  switchTv: (power: 'on' | 'off' | null) => void;
   /** A JPEG of what the page shows. Rejects when the page does not respond. */
   screenshot: () => Promise<Buffer>;
 }
@@ -98,6 +100,10 @@ export class Commands {
     }
     if (type === 'set_volume' && volume !== undefined) {
       this.actions.setVolume(volume);
+      return { result: 'done', error: null };
+    }
+    if (type === 'tv_on' || type === 'tv_off' || type === 'tv_auto') {
+      this.actions.switchTv(type === 'tv_auto' ? null : type === 'tv_on' ? 'on' : 'off');
       return { result: 'done', error: null };
     }
     return { result: 'failed', error: 'This player software cannot do that yet.' };

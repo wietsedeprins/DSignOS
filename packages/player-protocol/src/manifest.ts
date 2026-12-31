@@ -10,7 +10,9 @@ import {
   mediaSnapshotSchema,
   playlistSnapshotSchema,
   programLevelSchema,
+  tvOffSchema,
   weeklySchema,
+  whenSchema,
 } from '@dsignos/contracts';
 import { z } from 'zod';
 
@@ -72,6 +74,41 @@ const adBookingSchema = z.object({
 });
 export type ManifestAd = z.infer<typeof adBookingSchema>;
 
+const periodFields = { startTime: z.string(), endTime: z.string() };
+
+/** What applies at once, also while the files of a new manifest are still on their way. */
+export const deviceSettingsSchema = z.object({
+  /** When the television is on, for `isOpenAt` in @dsignos/scheduling. Null for always. */
+  hours: z
+    .object({
+      week: z.array(z.object({ weekdays: z.array(z.number().int()), ...periodFields })),
+      holidays: z.enum(['usual', 'closed']),
+      exceptions: z.array(
+        z.object({
+          ...{ firstDate: z.string(), lastDate: z.string() },
+          periods: z.array(z.object(periodFields)),
+        }),
+      ),
+    })
+    .nullable(),
+  tvOff: tvOffSchema,
+  /**
+   * Hours with another volume or HDMI input, the oldest first. Of what runs at the same time, the
+   * last counts. The action is any data, so that a player goes on when a newer server has a new kind.
+   */
+  moments: z.array(z.object({ id: idSchema, action: z.json(), when: whenSchema })),
+  /** When large files may be downloaded. Null for always. */
+  downloadHours: z.object(periodFields).nullable(),
+  /** The clock time at which the device restarts every day. */
+  restartAt: z.string().nullable(),
+});
+export type DeviceSettings = z.infer<typeof deviceSettingsSchema>;
+
+/** For a manifest without them. */
+export const PLAIN_DEVICE: DeviceSettings = {
+  ...{ hours: null, tvOff: 'cec', moments: [], downloadHours: null, restartAt: null },
+};
+
 /** What the API freezes together for one player. */
 export const manifestContentSchema = z.object({
   schemaVersion: z.literal(1),
@@ -118,6 +155,8 @@ export const manifestContentSchema = z.object({
         .nullable(),
     })
     .optional(),
+  /** Everything about the television and the device itself. Left out when nothing is special. */
+  device: deviceSettingsSchema.optional(),
   /** Left out when there are none. */
   ads: z.array(adBookingSchema).min(1).optional(),
 });

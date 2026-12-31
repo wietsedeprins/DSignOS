@@ -1,5 +1,6 @@
 import type { AppOf, DrawnApp } from '@dsignos/contracts';
 import { type AppMoment, describeApp, tickerText } from './describe.js';
+import { qrCode } from './drawings.js';
 import { box, type Drawing, isDrawing, type Node } from './node.js';
 
 export interface AppHost {
@@ -105,6 +106,10 @@ export function draw(
   }
   return svg;
 }
+
+/** For a phone to scan. The page around it decides how large it is. */
+export const drawCode = (text: string): SVGSVGElement =>
+  draw(qrCode(text), { settings: { color: '#000000', accent: '#000000' } });
 
 /** The largest size of the letters with which everything fits. All other sizes follow from it. */
 function fit(root: HTMLElement, content: HTMLElement, largest: number): void {

@@ -15,6 +15,7 @@
 - Addresses that a customer types are only fetched from the public internet (ADR-057).
 - Web pages of a customer run in a sandbox on the player, without access to the player, its network, a camera or a microphone, and never for advertisements (ADR-074).
 - Office files are read in a container without secrets, internet or access to other services (ADR-071).
+- A player without a network offers its own for a short time, with a random password that only its screen shows. The page on it can only choose a wifi network (ADR-097).
 - Remote support through VPN/zero-trust access; no public SSH on players.
 
 ## GDPR principles
