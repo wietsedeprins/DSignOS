@@ -131,6 +131,31 @@ export const createRentalSchema = z
   });
 export type CreateRental = z.infer<typeof createRentalSchema>;
 
+/** Which text a customer agreed to when it gave permission to collect. Raise it when that changes. */
+export const MANDATE_TERMS_VERSION = 1;
+
+export const mandateSchema = z.object({
+  /** Pending until the first small payment has succeeded. */
+  status: z.enum(['pending', 'active']),
+  /** As the payment provider calls it, such as directdebit or creditcard. */
+  method: z.string().nullable(),
+  /** The last four characters of the account or the card. */
+  accountHint: z.string().nullable(),
+  acceptedAt: z.iso.datetime(),
+});
+export type Mandate = z.infer<typeof mandateSchema>;
+
+export const startMandateSchema = z.strictObject({
+  /** The customer agrees that invoices are collected, and is told so in this version of the text. */
+  accept: z.literal(true),
+  termsVersion: z.literal(MANDATE_TERMS_VERSION),
+});
+export type StartMandate = z.infer<typeof startMandateSchema>;
+
+/** Where the customer makes the first payment, which gives the permission. */
+export const mandateCheckoutSchema = z.object({ checkoutUrl: z.url({ protocol: /^https$/ }) });
+export type MandateCheckout = z.infer<typeof mandateCheckoutSchema>;
+
 /** What a customer pays for, and what they use. */
 export const billingOverviewSchema = z.object({
   profile: billingProfileSchema.nullable(),
@@ -141,10 +166,16 @@ export const billingOverviewSchema = z.object({
   /** Paired screens now. The number on the 1st of the month counts for the invoice. */
   screens: z.number().int(),
   storage: z.object({ usedBytes: z.number().int(), limitBytes: z.number().int() }),
+  /** Automatic collection. Not available while no payment provider is set up. */
+  collection: z.object({ available: z.boolean(), mandate: mandateSchema.nullable() }),
 });
 export type BillingOverview = z.infer<typeof billingOverviewSchema>;
 
-export const customerBillingSchema = billingOverviewSchema.extend({ tenant: tenantSchema });
+export const customerBillingSchema = billingOverviewSchema.extend({
+  tenant: tenantSchema,
+  /** No reminders go out, whatever the settings say. */
+  remindersPaused: z.boolean(),
+});
 export type CustomerBilling = z.infer<typeof customerBillingSchema>;
 
 export const invoiceStatusSchema = z.enum([
@@ -192,6 +223,12 @@ export const invoiceSchema = z.object({
   issuedAt: z.iso.datetime().nullable(),
   dueAt: z.iso.datetime().nullable(),
   paidAt: z.iso.datetime().nullable(),
+  /** Collected by itself. */
+  automatic: z.boolean(),
+  /** When a payment did not arrive after all, or was taken back. */
+  paymentFailedAt: z.iso.datetime().nullable(),
+  /** When a reminder went out, the first one first. */
+  remindedAt: z.array(z.iso.datetime()),
 });
 export type Invoice = z.infer<typeof invoiceSchema>;
 
@@ -207,6 +244,33 @@ export const platformInvoiceSchema = invoiceSchema.extend({
   test: z.boolean(),
 });
 export type PlatformInvoice = z.infer<typeof platformInvoiceSchema>;
+
+/** Invoices that are waiting for money. */
+export const UNPAID_STATUSES = ['open', 'overdue', 'reversed'] as const satisfies InvoiceStatus[];
+
+export const REMINDERS = 3;
+
+/** What DSignOS does by itself. */
+export const billingSettingsSchema = z.strictObject({
+  /** Off: a person sends every invoice. */
+  autoSend: z.boolean(),
+  /** Drafts go out from this day of the month on, on working days. */
+  autoSendDay: z.number().int().min(1).max(20),
+  reminders: z.boolean(),
+  /** How many days after the due date each reminder goes out. */
+  reminderDays: z
+    .array(z.number().int().min(1).max(90))
+    .length(REMINDERS)
+    .refine((days) => days.every((day, index) => index === 0 || day > (days[index - 1] ?? 0)), {
+      message: 'Each reminder must come after the one before',
+    }),
+  /** Names in the last reminder which costs the law allows. DSignOS never charges them itself. */
+  mentionCosts: z.boolean(),
+});
+export type BillingSettings = z.infer<typeof billingSettingsSchema>;
+
+export const pauseRemindersSchema = z.strictObject({ paused: z.boolean() });
+export type PauseReminders = z.infer<typeof pauseRemindersSchema>;
 
 /** Addresses at the payment provider. They can expire, so ask for them at the last moment. */
 export const invoiceLinksSchema = z.object({

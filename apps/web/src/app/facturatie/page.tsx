@@ -1,26 +1,14 @@
 'use client';
 
-import {
-  type BillingStatus,
-  billingStatusSchema,
-  type PlatformInvoice,
-  platformInvoiceSchema,
-} from '@dsignos/contracts';
-import Link from 'next/link';
+import { type BillingStatus, billingStatusSchema, platformInvoiceSchema } from '@dsignos/contracts';
 import { type ReactNode, useCallback, useState } from 'react';
 import { BillingNav } from '../../components/billing-nav';
 import { ConfirmButton } from '../../components/confirm-button';
-import { InvoiceLines } from '../../components/invoice-lines';
 import { MonthSelect } from '../../components/month-select';
+import { PlatformInvoiceCard } from '../../components/platform-invoice-card';
 import { Loaded, useResource } from '../../components/resource';
 import { callApi } from '../../lib/api';
-import {
-  euros,
-  INVOICE_STATUS_LABELS,
-  localDate,
-  monthLabel,
-  PEPPOL_LABELS,
-} from '../../lib/labels';
+import { monthLabel } from '../../lib/labels';
 
 const loadStatus = async () => billingStatusSchema.parse(await callApi('/platform/billing'));
 
@@ -76,7 +64,8 @@ function Month({ provider, currentMonth }: BillingStatus) {
       </div>
       <p>
         Op de eerste dag van de maand telt DSignOS de gekoppelde schermen en maakt het voor elke
-        klant met een contract een concept. Jij kijkt het na en verstuurt het.
+        klant met een contract een concept. Jij kijkt het na en verstuurt het, of je laat dat over
+        aan DSignOS bij “Automatisch versturen”.
       </p>
       <Loaded resource={invoices}>
         {(all) =>
@@ -86,7 +75,7 @@ function Month({ provider, currentMonth }: BillingStatus) {
             <ul className="cards">
               {all.map((invoice) => (
                 <li key={invoice.id}>
-                  <Card
+                  <PlatformInvoiceCard
                     invoice={invoice}
                     canSend={provider !== null}
                     testMode={provider?.mode === 'test'}
@@ -107,91 +96,5 @@ function Notice({ children }: { children: ReactNode }) {
     <aside className="banner">
       <p>{children}</p>
     </aside>
-  );
-}
-
-interface CardProps {
-  invoice: PlatformInvoice;
-  canSend: boolean;
-  testMode: boolean;
-  onChanged: () => void;
-}
-
-function Card({ invoice, canSend, testMode, onChanged }: CardProps) {
-  const { id, tenant, status, number, totalCents, dueAt, error, hasProfile, test } = invoice;
-  const draft = status === 'draft';
-  const act =
-    (path: string, method = 'POST') =>
-    async () => {
-      try {
-        await callApi(`/platform/invoices/${id}${path}`, method);
-      } finally {
-        onChanged();
-      }
-    };
-  return (
-    <>
-      <div className="heading">
-        <h2>
-          <Link href={`/facturatie/klanten/${tenant.id}`}>{tenant.name}</Link>
-        </h2>
-        <strong>{euros(totalCents)}</strong>
-      </div>
-      <p>
-        {[
-          INVOICE_STATUS_LABELS[status],
-          number,
-          dueAt && status !== 'paid' && `vervalt op ${localDate(dueAt)}`,
-          invoice.peppolStatus && PEPPOL_LABELS[invoice.peppolStatus],
-          test && 'testfactuur',
-        ]
-          .filter(Boolean)
-          .join(', ')}
-      </p>
-      {error && <p role="alert">{error}</p>}
-      {status === 'sending' && (
-        <p>Mollie heeft nog niet bevestigd. DSignOS kijkt dat binnen enkele minuten na.</p>
-      )}
-      <InvoiceLines {...invoice} />
-      {draft && !hasProfile && (
-        <p className="problem">
-          Vul eerst de factuurgegevens in bij{' '}
-          <Link href={`/facturatie/klanten/${tenant.id}`}>het contract van deze klant</Link>.
-        </p>
-      )}
-      <div className="actions">
-        {draft && canSend && hasProfile && totalCents > 0 && (
-          <ConfirmButton
-            harmless
-            label="Versturen"
-            question={
-              testMode
-                ? `Testfactuur van ${euros(totalCents)} versturen?`
-                : `Factuur van ${euros(totalCents)} versturen naar ${tenant.name}? Dit kun je niet terugdraaien.`
-            }
-            confirmLabel="Ja, versturen"
-            errors={{ 409: 'Deze factuur is al verstuurd, of er ontbreekt iets.' }}
-            onConfirm={act('/send')}
-          />
-        )}
-        {draft && (
-          <ConfirmButton
-            harmless
-            label="Opnieuw tellen"
-            question="Het concept opnieuw maken met de schermen en contracten van nu?"
-            confirmLabel="Ja, opnieuw tellen"
-            onConfirm={act('/renew')}
-          />
-        )}
-        {test && status !== 'sending' && (
-          <ConfirmButton
-            label="Testfactuur verwijderen"
-            question="Deze testfactuur verwijderen? Daarna kan er een nieuw concept komen."
-            confirmLabel="Ja, verwijderen"
-            onConfirm={act('', 'DELETE')}
-          />
-        )}
-      </div>
-    </>
   );
 }

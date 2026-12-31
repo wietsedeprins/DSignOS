@@ -26,6 +26,30 @@
 - Een wifi waar je je op een webpagina moet aanmelden of een gebruikersnaam nodig hebt, werkt niet.
 - Een eigen opstartlogo zit er nog niet in.
 
+## 0.17: automatisch betalen en herinneringen
+
+### Nieuw
+
+- **Automatisch betalen**: een klant geeft bij Facturatie toestemming om facturen te innen. Die betaalt één keer 2 cent om de rekening te bevestigen, en daarna int Mollie elke nieuwe factuur. De klant en jij kunnen dit altijd stopzetten.
+- **Facturen automatisch versturen**, vanaf een dag van de maand die jij kiest. Je zet dit zelf aan bij Facturatie, onder **Automatisch versturen**.
+- **Drie herinneringen** voor wie te laat is, standaard 3, 10 en 20 dagen na de vervaldag, met een link om te betalen. Ook dit zet je zelf aan. Je kunt jezelf eerst een voorbeeld mailen.
+- **Openstaand** toont alle onbetaalde facturen van alle maanden samen.
+- Herinneringen pauzeren voor één klant, bijvoorbeeld tijdens een afbetaling.
+- Wijzig je een contract, dan wordt het concept van deze maand meteen opnieuw geteld.
+
+### Bijwerken van 0.16
+
+1. Werk bij zoals altijd. Er is één migratie. Er zijn geen nieuwe instellingen in `.env`, en de players hoeven niet mee.
+2. Er gaat na het bijwerken niets vanzelf weg. Facturen en herinneringen zet je apart aan.
+3. Zet in Mollie **SEPA-domiciliëring** aan bij de betaalmethodes, en ook Bancontact of een andere methode voor de eerste betaling. Laat de herinneringen van Mollie zelf uit, anders krijgt een klant er twee.
+
+### Bekende beperkingen
+
+- Nog niet getest met een echte Mollie-account. Probeer het eerst met een testsleutel, zie [PILOT.md](PILOT.md), hoofdstuk 4.
+- DSignOS rekent geen interest of kosten aan, en schort niemand vanzelf op.
+- Lukt innen niet, dan betaalt de klant die factuur zelf. De volgende worden pas weer geïnd als die betaald is.
+- Er wordt geen rekening gehouden met feestdagen.
+
 ## 0.16: nieuwe indeling van het dashboard
 
 ### Nieuw

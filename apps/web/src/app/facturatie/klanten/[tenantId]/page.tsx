@@ -16,6 +16,7 @@ import { useCallback, useRef, useState } from 'react';
 import { ApiForm, field } from '../../../../components/api-form';
 import { BillingNav } from '../../../../components/billing-nav';
 import { BillingProfileForm } from '../../../../components/billing-profile-form';
+import { ConfirmButton } from '../../../../components/confirm-button';
 import { MonthSelect } from '../../../../components/month-select';
 import { centsFrom, PriceInput } from '../../../../components/price-input';
 import { Loaded, useResource } from '../../../../components/resource';
@@ -23,6 +24,7 @@ import { callApi } from '../../../../lib/api';
 import {
   count,
   euros,
+  mandateText,
   monthLabel,
   periodText,
   STATUS_LABELS,
@@ -78,11 +80,13 @@ export default function AgreementPage() {
               </p>
               <SubscriptionPart {...part} />
               <Rentals {...part} />
+              <Payment {...part} />
               <h2>Factuurgegevens</h2>
               <BillingProfileForm
                 profile={profile}
                 onSave={async (body) => {
                   await callApi(`${base}/billing-profile`, 'PUT', body);
+                  if (!profile) resource.reload();
                 }}
               />
               <TenantStatus {...part} />
@@ -250,6 +254,57 @@ function EndForm({ title, currentMonth, onEnd }: EndFormProps) {
         <small>Kies {monthLabel(currentMonth)} om aan het einde van deze maand te stoppen.</small>
       </ApiForm>
     </details>
+  );
+}
+
+function Payment({ customer, base, reload }: PartProps) {
+  const { collection, remindersPaused, profile } = customer;
+  const { mandate } = collection;
+  return (
+    <section>
+      <h2>Betalen en herinneringen</h2>
+      <p>
+        {mandate?.status === 'active'
+          ? `Facturen worden automatisch geïnd van de ${mandateText(mandate)}.`
+          : mandate
+            ? 'De klant is automatisch betalen aan het instellen, maar heeft de eerste betaling nog niet gedaan.'
+            : 'De klant betaalt elke factuur zelf. Alleen de klant kan automatisch betalen instellen, bij Facturatie.'}
+      </p>
+      {mandate && (
+        <ConfirmButton
+          label="Automatisch betalen stopzetten"
+          question="Automatisch betalen stopzetten voor deze klant? Alleen de klant kan het opnieuw instellen."
+          confirmLabel="Ja, stopzetten"
+          onConfirm={async () => {
+            await callApi(`${base}/mandate`, 'DELETE');
+            reload();
+          }}
+        />
+      )}
+      {profile && (
+        <>
+          <p>
+            {remindersPaused
+              ? 'Deze klant krijgt geen herinneringen.'
+              : 'Deze klant krijgt herinneringen als die aanstaan bij “Automatisch versturen”.'}
+          </p>
+          <ConfirmButton
+            harmless
+            label={remindersPaused ? 'Herinneringen hervatten' : 'Herinneringen pauzeren'}
+            question={
+              remindersPaused
+                ? 'Weer herinneringen sturen naar deze klant?'
+                : 'Geen herinneringen meer sturen naar deze klant, bijvoorbeeld tijdens een afbetaling?'
+            }
+            confirmLabel={remindersPaused ? 'Ja, hervatten' : 'Ja, pauzeren'}
+            onConfirm={async () => {
+              await callApi(`${base}/reminders`, 'PUT', { paused: !remindersPaused });
+              reload();
+            }}
+          />
+        </>
+      )}
+    </section>
   );
 }
 

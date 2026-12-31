@@ -45,6 +45,7 @@ describe('migrations on an empty database', () => {
     // A new table without tenant_id must be added here on purpose.
     expect(rows.map((row) => row.table_name)).toEqual([
       '_prisma_migrations',
+      'billing_settings',
       'mfa_recovery_codes',
       'pairing_requests',
       'password_reset_tokens',
@@ -87,6 +88,31 @@ describe('migrations on an empty database', () => {
     await expect(pool.query(change, invoice)).rejects.toThrow();
     await pool.query(`UPDATE invoices SET status = 'cancelled' WHERE id = $1`, invoice);
     await add('draft');
+  });
+
+  it('keep one permission to collect per customer, and never a whole account number', async () => {
+    await pool.query(`INSERT INTO tenants (name, slug) VALUES ('Collected', 'collected')`);
+    const add = (hint: string | null, provider = 'mollie') =>
+      pool.query(
+        `INSERT INTO payment_mandates
+           (tenant_id, provider, customer_id, payment_id, account_hint, terms_version)
+         SELECT id, $2, 'c', 'p', $1, 1 FROM tenants WHERE slug = 'collected'`,
+        [hint, provider],
+      );
+    await expect(add('BE68539007547034')).rejects.toThrow('payment_mandates_account_hint_check');
+    await add('7034');
+    await add('7034', 'mollie-test');
+    await expect(add(null)).rejects.toThrow('payment_mandates_one_running');
+    await expect(pool.query(`UPDATE payment_mandates SET status = 'active'`)).rejects.toThrow(
+      'payment_mandates_status_check',
+    );
+    await pool.query(`UPDATE payment_mandates SET status = 'ended', ended_at = now()`);
+    await add(null);
+    const settings = await pool.query('SELECT auto_send, reminders FROM billing_settings');
+    expect(settings.rows).toEqual([{ auto_send: false, reminders: false }]);
+    await expect(pool.query('INSERT INTO billing_settings (id) VALUES (2)')).rejects.toThrow(
+      'billing_settings_values_check',
+    );
   });
 
   it('refuse unknown roles and statuses', async () => {

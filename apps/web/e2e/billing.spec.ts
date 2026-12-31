@@ -54,6 +54,31 @@ test('an admin agrees on prices, and the customer sees them', async ({ page }) =
     await expect(card).toContainText('Vul eerst de factuurgegevens in');
   });
 
+  await test.step('what goes out by itself', async () => {
+    await page.getByRole('link', { name: 'Openstaand' }).click();
+    await expect(page.getByRole('heading', { name: 'Openstaande facturen' })).toBeVisible();
+    await page.getByRole('link', { name: 'Automatisch versturen' }).click();
+    const reminders = page.getByLabel(/^Herinneringen sturen/);
+    const second = page.getByLabel(/^Tweede herinnering/);
+    const save = async () => {
+      await page.getByRole('button', { name: 'Opslaan' }).click();
+      await expect(page.getByText('Opgeslagen.')).toBeVisible();
+    };
+    await expect(reminders).not.toBeChecked();
+    await reminders.check();
+    await second.fill('2');
+    await page.getByRole('button', { name: 'Opslaan' }).click();
+    await expect(page.getByText('Elke herinnering moet later komen dan de vorige.')).toBeVisible();
+    await second.fill('12');
+    await save();
+    await page.reload();
+    await expect(reminders).toBeChecked();
+    await expect(second).toHaveValue('12');
+    await reminders.uncheck();
+    await second.fill('10');
+    await save();
+  });
+
   await page.getByRole('button', { name: 'Uitloggen' }).click();
   await choosePassword(page, owner, password);
   await login(page, owner, password);
