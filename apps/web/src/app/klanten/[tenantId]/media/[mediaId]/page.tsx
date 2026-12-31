@@ -7,6 +7,7 @@ import { useCallback, useState } from 'react';
 import { ApiForm, field } from '../../../../../components/api-form';
 import { ConfirmButton } from '../../../../../components/confirm-button';
 import { ALWAYS, HoursFields, hoursProblem } from '../../../../../components/hours-fields';
+import { NotInPlan } from '../../../../../components/not-in-plan';
 import { Loaded, useResource } from '../../../../../components/resource';
 import { useTenant } from '../../../../../components/tenant';
 import { UsedIn } from '../../../../../components/used-in';
@@ -226,7 +227,7 @@ interface ManageProps {
 }
 
 function Manage({ media, path, onChange, onDeleted }: ManageProps) {
-  const { tenant } = useTenant();
+  const { tenant, has } = useTenant();
   const change = async (body: object) => {
     await callApi(path, 'PATCH', body, tenant.id);
     onChange();
@@ -266,12 +267,16 @@ function Manage({ media, path, onChange, onDeleted }: ManageProps) {
       ) : (
         <>
           <h2>Wanneer mag dit te zien zijn</h2>
-          <Hours
-            // Starts again from what was saved.
-            key={JSON.stringify(media.when)}
-            when={media.when}
-            onSave={(when) => change({ when })}
-          />
+          {!has('smart_playlists') && !media.when ? (
+            <NotInPlan feature="smart_playlists" />
+          ) : (
+            <Hours
+              // Starts again from what was saved.
+              key={JSON.stringify(media.when)}
+              when={media.when}
+              onSave={(when) => change({ when })}
+            />
+          )}
         </>
       )}
       <hr />

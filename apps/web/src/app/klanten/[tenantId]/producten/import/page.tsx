@@ -9,6 +9,7 @@ import {
 import Link from 'next/link';
 import { useState } from 'react';
 import { fetchCatalog } from '../../../../../components/menu-data';
+import { NotInPlan } from '../../../../../components/not-in-plan';
 import { ProductsNav } from '../../../../../components/products-nav';
 import { useTenant } from '../../../../../components/tenant';
 import { callApi } from '../../../../../lib/api';
@@ -69,7 +70,7 @@ function download(name: string, catalog: Pick<Catalog, 'categories'>) {
 }
 
 export default function ImportPage() {
-  const { tenant, can } = useTenant();
+  const { tenant, can, has } = useTenant();
   const [plan, setPlan] = useState<ImportPlan>();
   const [result, setResult] = useState<ImportResult>();
   const [error, setError] = useState<string>();
@@ -139,7 +140,8 @@ export default function ImportPage() {
           Mijn producten downloaden
         </button>
       </div>
-      {can('content:manage') && (
+      <NotInPlan feature="product_import" />
+      {can('content:manage') && has('product_import') && (
         <section>
           <h2>Bestand kiezen</h2>
           <label className="drop">

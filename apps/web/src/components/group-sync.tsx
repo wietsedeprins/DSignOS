@@ -13,6 +13,7 @@ import { callApi, fetchAll } from '../lib/api';
 import { byName } from '../lib/labels';
 import { ApiForm } from './api-form';
 import { NumberInput } from './number-input';
+import { NotInPlan } from './not-in-plan';
 import { Loaded, useResource } from './resource';
 import { useTenant } from './tenant';
 
@@ -29,7 +30,8 @@ interface Props {
 
 /** Whether the screens of a group play the same at the same moment, or are one large picture. */
 export function GroupSyncForm({ group, onChange }: Props) {
-  const { tenant } = useTenant();
+  const { tenant, has } = useTenant();
+  const locked = !has('interactive');
   const [sync, setSync] = useState(group.sync);
   const players = useResource(
     useCallback(() => fetchAll('/players', playerPages, tenant.id), [tenant.id]),
@@ -58,10 +60,15 @@ export function GroupSyncForm({ group, onChange }: Props) {
           }}
         >
           <option value="off">Elk voor zich</option>
-          <option value="together">Gelijk: hetzelfde op hetzelfde moment</option>
-          <option value="wall">Als videomuur: samen één groot beeld</option>
+          <option value="together" disabled={locked}>
+            Gelijk: hetzelfde op hetzelfde moment
+          </option>
+          <option value="wall" disabled={locked}>
+            Als videomuur: samen één groot beeld
+          </option>
         </select>
       </label>
+      <NotInPlan feature="interactive" />
       {sync.mode !== 'off' && (
         <small>
           Plan dezelfde inhoud voor de hele groep. In deze schermen speelt geen reclame, en een

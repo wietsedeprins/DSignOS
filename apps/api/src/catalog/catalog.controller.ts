@@ -37,7 +37,12 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { z } from 'zod';
-import { CurrentTenant, RequirePermission, type TenantContext } from '../identity/access.js';
+import {
+  CurrentTenant,
+  RequirePermission,
+  type TenantContext,
+  RequireFeature,
+} from '../identity/access.js';
 import { ApiZodBody, idPipe, ZodPipe } from '../validation.js';
 import { CatalogService } from './catalog.service.js';
 import { PromotionsService } from './promotions.service.js';
@@ -73,6 +78,7 @@ export class CatalogController {
   }
 
   @Post('import')
+  @RequireFeature('product_import')
   @RequirePermission('content:manage')
   @HttpCode(HttpStatus.OK)
   @ApiZodBody(importProductsSchema)
@@ -206,6 +212,7 @@ export class CatalogController {
   }
 
   @Post('promotions')
+  @RequireFeature('promotions')
   @RequirePermission('content:manage')
   @ApiZodBody(savePromotionSchema)
   @ApiCreatedResponse({ schema: toOpenApiSchema(createdSchema) })
@@ -218,6 +225,7 @@ export class CatalogController {
   }
 
   @Put('promotions/:id')
+  @RequireFeature('promotions')
   @RequirePermission('content:manage')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiZodBody(savePromotionSchema)

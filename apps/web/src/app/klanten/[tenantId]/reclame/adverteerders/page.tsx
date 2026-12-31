@@ -14,7 +14,7 @@ const advertiserPages = pageSchema(advertiserSchema);
 const TAKEN = { 409: 'Er is al een adverteerder met deze naam.' };
 
 export default function AdvertisersPage() {
-  const { tenant, can } = useTenant();
+  const { tenant, can, has } = useTenant();
   const [added, setAdded] = useState(0);
   const advertisers = useResource(
     useCallback(() => fetchAll('/advertisers', advertiserPages, tenant.id), [tenant.id]),
@@ -40,7 +40,7 @@ export default function AdvertisersPage() {
           )
         }
       </Loaded>
-      {can('ads:manage') && (
+      {can('ads:manage') && has('ads') && (
         <section className="narrow">
           <h2>Adverteerder toevoegen</h2>
           {!can('ads:approve') && (

@@ -20,7 +20,7 @@ interface Props {
 
 /** The images and videos of a campaign. A screen gets only those that somebody has approved. */
 export function CampaignCreatives({ campaign, path, onChange }: Props) {
-  const { tenant, can } = useTenant();
+  const { tenant, can, has } = useTenant();
   const [error, setError] = useState<string>();
   const { creatives } = campaign;
   const add = async ({ id: mediaId, name }: Pick<Media, 'id' | 'name'>) => {
@@ -47,7 +47,7 @@ export function CampaignCreatives({ campaign, path, onChange }: Props) {
           ))}
         </ul>
       )}
-      {can('ads:manage') && (
+      {can('ads:manage') && has('ads') && (
         <details open={creatives.length === 0}>
           <summary>Afbeelding of video toevoegen</summary>
           {error && <p role="alert">{error}</p>}

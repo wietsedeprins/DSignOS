@@ -85,6 +85,7 @@ De browser stuurt een bestand rechtstreeks naar de mediaopslag. Daarna bekijkt d
 - **Gratis foto's** zoekt bij [Pexels](https://www.pexels.com). Zet daarvoor `PEXELS_API_KEY` in `deploy/.env`.
 - Een taak die mislukt, wordt nog drie keer geprobeerd. Daarna staat de media op "controle mislukt" en kan een gebruiker het opnieuw proberen.
 - Elke klant heeft een opslaglimiet, uit zijn abonnement. Zonder abonnement is dat 20 GB.
+- Het abonnement bepaalt ook de functies. Wat er niet in zit, kan een klant niet toevoegen of wijzigen, maar wat er al is blijft spelen. Zonder abonnement kan een klant alles.
 - Virusscan: zie [docs/PILOT.md](docs/PILOT.md). Zonder scanner staat bij elk bestand dat er niet gescand is.
 
 ### Ontwerpen
@@ -102,7 +103,7 @@ Zet `ANTHROPIC_API_KEY` in `deploy/.env`. Zonder sleutel toont het dashboard er 
 
 - Bij een nieuwe schermindeling kun je beschrijven wat je wilt. Je krijgt een voorstel dat je eerst bekijkt.
 - Bij teksten staat **Hulp van AI**: verbeteren, inkorten of vertalen. Niets verandert voor je het overneemt.
-- Elke klant mag `AI_MONTHLY_REQUESTS` keer per maand iets vragen. Het verbruik staat bij **Facturatie**, onder **AI-verbruik**.
+- Hoe vaak een klant per maand iets mag vragen, staat in zijn abonnement. Zonder abonnement is dat `AI_MONTHLY_REQUESTS`. Het verbruik staat bij **Facturatie**, onder **AI-verbruik**.
 
 Los daarvan kan een klant zijn eigen AI-assistent schermen laten bedienen. Een eigenaar of beheerder maakt daarvoor een sleutel bij **Koppelingen**. Het adres is `/api/v1/mcp` (Model Context Protocol). Daarvoor is geen sleutel van Anthropic nodig.
 
@@ -179,7 +180,7 @@ Elke klant verkoopt en keurt zijn eigen reclame. Zo komt een advertentie op een 
 
 Alleen voor platformbeheerders, onder **Facturatie**. Eigenaars en beheerders van een klant zien hun eigen contract en facturen.
 
-1. Maak een abonnement met een prijs per scherm per maand en een opslaglimiet.
+1. Kies een abonnement: Start, Zaak en Keten staan klaar. Je kunt de prijs per scherm, de opslag, de functies en het aantal AI-aanvragen aanpassen.
 2. Open bij een klant het contract: geef het abonnement, voeg verhuurde hardware toe en vul de factuurgegevens in.
 3. Op de eerste dag van de maand staat er voor elke klant een concept klaar. Kijk het na en verstuur het.
 

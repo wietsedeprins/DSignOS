@@ -12,6 +12,7 @@ const tenant = {
   status: 'active',
   defaultTimezone: 'Europe/Brussels',
   createdAt: now,
+  features: ['live'],
 };
 const support = { id: OTHER, tenantId: TENANT, reason: 'Vraag', expiresAt: now, createdAt: now };
 

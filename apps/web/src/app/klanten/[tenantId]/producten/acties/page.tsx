@@ -8,13 +8,14 @@ import { ConfirmButton } from '../../../../../components/confirm-button';
 import { fetchCatalog } from '../../../../../components/menu-data';
 import { ProductsNav } from '../../../../../components/products-nav';
 import { PromotionForm } from '../../../../../components/promotion-form';
+import { NotInPlan } from '../../../../../components/not-in-plan';
 import { Loaded, useResource } from '../../../../../components/resource';
 import { useTenant } from '../../../../../components/tenant';
 import { callApi } from '../../../../../lib/api';
 import { discountText, hoursText } from '../../../../../lib/labels';
 
 export default function PromotionsPage() {
-  const { tenant, can } = useTenant();
+  const { tenant, can, has } = useTenant();
   const [added, setAdded] = useState(0);
   const catalog = useResource(useCallback(() => fetchCatalog(tenant.id), [tenant.id]));
   return (
@@ -26,6 +27,7 @@ export default function PromotionsPage() {
         tegelijk, dan telt de laagste prijs. Kortingen worden nooit opgeteld. Wat je hier opslaat,
         komt pas op je schermen als je publiceert, samen met je producten.
       </p>
+      <NotInPlan feature="promotions" />
       <Loaded resource={catalog}>
         {(loaded) => (
           <>
@@ -42,7 +44,7 @@ export default function PromotionsPage() {
                 ))}
               </ul>
             )}
-            {can('content:manage') && (
+            {can('content:manage') && has('promotions') && (
               <section className="narrow">
                 <h2>Actie toevoegen</h2>
                 {loaded.categories.length === 0 ? (
@@ -74,7 +76,7 @@ interface CardProps {
 }
 
 function Card({ promotion, catalog, onChange }: CardProps) {
-  const { tenant, can } = useTenant();
+  const { tenant, can, has } = useTenant();
   const { id, name, discount, enabled, categoryIds, productIds } = promotion;
   const path = `/catalog/promotions/${id}`;
   const targets = catalog.categories.flatMap((category) =>
@@ -108,16 +110,18 @@ function Card({ promotion, catalog, onChange }: CardProps) {
               onChange();
             }}
           />
-          <details>
-            <summary>Wijzigen</summary>
-            <PromotionForm
-              {...{ catalog, promotion }}
-              onSave={async (body) => {
-                await callApi(path, 'PUT', body, tenant.id);
-                onChange();
-              }}
-            />
-          </details>
+          {has('promotions') && (
+            <details>
+              <summary>Wijzigen</summary>
+              <PromotionForm
+                {...{ catalog, promotion }}
+                onSave={async (body) => {
+                  await callApi(path, 'PUT', body, tenant.id);
+                  onChange();
+                }}
+              />
+            </details>
+          )}
         </>
       )}
     </li>

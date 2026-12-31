@@ -1,17 +1,17 @@
 import {
+  type CurrentTenant,
+  currentTenantSchema,
   type CurrentUser,
   type Permission,
   SUPPORT_PERMISSIONS,
   type SupportSession,
   supportSessionSchema,
-  type Tenant,
   type TenantRole,
-  tenantSchema,
 } from '@dsignos/contracts';
 import { ApiError, callApi } from './api';
 
 export interface TenantAccess {
-  tenant: Tenant;
+  tenant: CurrentTenant;
   permissions: readonly Permission[];
   /** Null in support mode, because staff are not members. */
   role: TenantRole | null;
@@ -41,6 +41,6 @@ export async function openTenant(
   return { tenant: await fetchTenant(tenantId), role: null, permissions, support };
 }
 
-async function fetchTenant(tenantId: string): Promise<Tenant> {
-  return tenantSchema.parse(await callApi('/tenants/current', 'GET', undefined, tenantId));
+async function fetchTenant(tenantId: string): Promise<CurrentTenant> {
+  return currentTenantSchema.parse(await callApi('/tenants/current', 'GET', undefined, tenantId));
 }

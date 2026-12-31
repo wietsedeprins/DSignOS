@@ -29,7 +29,12 @@ import {
   ApiOkResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { CurrentTenant, RequirePermission, type TenantContext } from '../identity/access.js';
+import {
+  CurrentTenant,
+  RequirePermission,
+  type TenantContext,
+  RequireFeature,
+} from '../identity/access.js';
 import { ApiPageQuery, ApiZodBody, idPipe, pagePipe, ZodPipe } from '../validation.js';
 import { PlacementsService } from './placements.service.js';
 
@@ -50,6 +55,7 @@ export class PlacementsController {
   }
 
   @Post()
+  @RequireFeature('ads')
   @RequirePermission('ads:manage')
   @ApiZodBody(createAdPlacementSchema)
   @ApiCreatedResponse({ schema: toOpenApiSchema(adPlacementSchema) })
@@ -62,6 +68,7 @@ export class PlacementsController {
   }
 
   @Patch(':id')
+  @RequireFeature('ads')
   @RequirePermission('ads:manage')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiZodBody(updateAdPlacementSchema)

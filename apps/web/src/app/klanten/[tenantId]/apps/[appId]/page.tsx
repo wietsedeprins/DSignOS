@@ -1,12 +1,13 @@
 'use client';
 
-import { appDetailSchema } from '@dsignos/contracts';
+import { appDetailSchema, type AppType, featureOfApp } from '@dsignos/contracts';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 import { AppForm } from '../../../../../components/app-form';
 import { AppView } from '../../../../../components/app-view';
 import { ConfirmButton } from '../../../../../components/confirm-button';
+import { NotInPlan } from '../../../../../components/not-in-plan';
 import { Loaded, useResource } from '../../../../../components/resource';
 import { useTenant } from '../../../../../components/tenant';
 import { UsedIn } from '../../../../../components/used-in';
@@ -22,7 +23,11 @@ export default function AppPage() {
 }
 
 function AppScreen({ appId }: { appId: string }) {
-  const { tenant, can, support } = useTenant();
+  const { tenant, can, has, support } = useTenant();
+  const mayChange = (type: AppType) => {
+    const feature = featureOfApp(type);
+    return can('content:manage') && (feature === null || has(feature));
+  };
   const router = useRouter();
   const path = `/apps/${encodeURIComponent(appId)}`;
   const list = `/klanten/${tenant.id}/apps`;
@@ -53,7 +58,8 @@ function AppScreen({ appId }: { appId: string }) {
                 detail.feed.fetchedAt &&
                 `, gegevens van ${dateTime(detail.feed.fetchedAt)}`}
             </p>
-            {can('content:manage') ? (
+            <LockedApp type={detail.app.type} />
+            {mayChange(detail.app.type) ? (
               <AppForm
                 initial={draftOf(detail)}
                 feed={detail.feed}
@@ -100,4 +106,9 @@ function AppScreen({ appId }: { appId: string }) {
       </Loaded>
     </>
   );
+}
+
+function LockedApp({ type }: { type: AppType }) {
+  const feature = featureOfApp(type);
+  return feature && <NotInPlan feature={feature} />;
 }

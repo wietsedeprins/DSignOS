@@ -43,6 +43,7 @@ import { mediaUsage, toWhen, whenColumn } from '../content/usage.js';
 import type { TenantContext } from '../identity/access.js';
 import { type Limit, RateLimiter } from '../identity/rate-limiter.js';
 import { HOUR } from '../identity/tokens.js';
+import { requireFeatures } from '../plan/features.js';
 import { toPage } from '../validation.js';
 import { requireFolder } from './folders.service.js';
 
@@ -265,6 +266,7 @@ export class MediaService {
   ): Promise<Media> {
     const { tenantId } = context;
     await this.db.$transaction(async (tx) => {
+      if (when) await requireFeatures(tx, tenantId, ['smart_playlists']);
       const { count } = await tx.mediaAsset.updateMany({
         where: { tenantId, id, ...changeableBy(context) },
         data: {

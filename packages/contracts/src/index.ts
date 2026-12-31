@@ -12,6 +12,7 @@ export * from './colors.js';
 export * from './common.js';
 export * from './content.js';
 export * from './error.js';
+export * from './features.js';
 export * from './folders.js';
 export * from './health.js';
 export * from './hours.js';
