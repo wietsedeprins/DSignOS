@@ -17,7 +17,7 @@ Installing one is described in Dutch in `PLAYER_INSTALLATIE.md`. The reasons beh
 - Logs are in the journal and not in `/var/log/dsignos`: persistent, at most 100 MB. `journalctl -t dsignos-agent -t dsignos-renderer`.
 
 ## systemd services
-Two services with two users, so that the browser cannot read the credential. Neither is root. The agent has no writable path but its state directory. A polkit rule lets it restart the device and nothing more.
+Two services with two users, so that the browser cannot read the credential. Neither is root. The agent has no writable path but its state directory. Two polkit rules let it restart the device and choose a wifi network, and nothing more.
 
 What recovers from what:
 
@@ -51,6 +51,7 @@ The schemas are in `packages/contracts/src/players.ts`. The agent implements it 
 3. **Commands** come with the answer to a heartbeat and are repeated until acknowledged at `POST /api/v1/players/commands/:id/ack`. Remember handled ids on disk and acknowledge a reboot before rebooting, or the device keeps restarting.
    - `screenshot`: first `PUT /api/v1/players/commands/:id/screenshot` with a JPEG (`image/jpeg`, at most 2 MB), and then acknowledge. When only the connection fails, leave the command open: it comes again.
    - `set_volume` has a `volume` from 0 to 100. Keep it on disk.
+   - `tv_on` and `tv_off` last until the place opens or closes, `tv_auto` ends them (ADR-093).
 4. **Rotate**: when the answer says `rotateCredential`, call `POST /api/v1/players/credential`, store the new credential, then use it. The old one works until the new one is used, so a lost answer does no harm.
 5. **401** means that access was revoked or the tenant is suspended. Keep playing cached content and keep the credential, because a suspension can end; show a new pairing code, but replace the stored credential only once the new one works.
 6. **Manifest**: pairing also gives `manifestKey`, the public Ed25519 key that the device trusts from then on. `GET /api/v1/players/manifest?have=<version>` after every heartbeat gives `manifest: null` when nothing changed. Otherwise `payload` is the exact text that `signature` covers, after the prefix `dsignos manifest v1` and a line feed. `downloads` has a signed address per SHA-256 that works for about a quarter of an hour; ask again when one has expired. The schemas and `openManifest` are in `@dsignos/player-protocol`.
@@ -111,8 +112,22 @@ The code is in `timeline.ts`, `stage.ts` and `media.ts` of the page, and `clock.
 - The agent looks at the schedule at every whole second, so that a new schedule also starts together.
 - Two players show the same only when they have the same version of the content. After publishing, they can differ until both have downloaded it.
 
+## Opening hours and the television
+The rules are in `rules.ts` of the agent, what happens on the cable is in `tv.ts`, and the kiosk program carries it out. The reasons are in ADR-093 to ADR-096.
+
+- `device` in the manifest has the hours, how the television goes off, the moments, the hours for downloading and the time of the restart. It counts as soon as the manifest arrives, and is kept on disk.
+- What goes before what: an emergency, then somebody who pressed a button, then a moment with another input, then the hours.
+- The kiosk asks `GET /api/tv` every two seconds and reports what the television says with `POST /api/tv`. It looks after ten seconds whether it listened, asks three times at most, and then looks every minute.
+- `cec-ctl` uses every `/dev/cec*` with something at the other end. A Raspberry Pi 5 has two.
+- Try it by hand: `sudo cec-ctl -d /dev/cec0 --playback --to 0 --give-device-power-status`.
+
+## Wifi with a phone
+The code is in `wifi.ts` of the agent, the reasons in ADR-097. Only the systemd unit switches it on (`DSIGNOS_WIFI_SETUP=1`). The page is on port 8751 of the player's own network, and nowhere else. The chosen network becomes the connection `dsignos-wifi`; one from the installation of the card stays.
+
+While the program `nmcli` runs, the chosen password is in its arguments, which other users of the device can see. There are none but the services of the player.
+
 ## Playback events
-One event per item that was on the screen: event id, manifest version, playlist or layout, media, start, end, outcome (`completed`, `interrupted` or `failed`) and an error code. The queue keeps the newest 300,000 events, which is over a month of ten-second images. The event says what the browser played. It does not say whether the television was on.
+One event per item that was on the screen: event id, manifest version, playlist or layout, media, start, end, outcome (`completed`, `interrupted` or `failed`) and an error code. The queue keeps the newest 300,000 events, which is over a month of ten-second images. The event says what the browser played. It does not say whether the television was on, but nothing plays while the player wants it off.
 
 An advertisement adds `ad`: the booking, the campaign and the creative.
 
@@ -167,6 +182,20 @@ Pass: `NRestarts` only goes up through what you did, memory after the first hour
 - Set the volume to 0, 50 and 100, and restart the device in between.
 - Go back to an earlier version and forward again.
 
+### Television and opening hours
+- For each brand of television: off, on, and to HDMI 2 and back. Note the brand and whether CEC had to be switched on in its menu.
+- Is the television off within half a minute after closing time, and does it stay off? Does the player go on after the television comes back?
+- A television that turns off its HDMI port when it sleeps: does the browser survive that?
+- A monitor with "no signal": does it sleep, and does the picture come back?
+- Turn the television on with the remote control after closing time: it must stay on.
+- The volume at the start and the end of a moment.
+- A new video in the afternoon with downloading at night: it must play the next morning.
+
+### Wifi with a phone
+- A new player without a cable: do both codes work with an iPhone and with an Android phone? A phone can warn that this network has no internet, and must stay on it.
+- A wrong password, and then the right one.
+- Pull the plug of the router and the player, and put both back: the player must find the known network by itself.
+
 ### Other
 - Pi 5 with 4 GB and 8 GB, microSD and NVMe.
 - Full disk and a damaged file in the cache.
@@ -202,5 +231,8 @@ Pass: `NRestarts` only goes up through what you did, memory after the first hour
 - Videos have sound only in a playlist that fills the screen, and without background music. In a zone, only a stream or camera can have sound.
 - A screenshot is drawn by the page itself. It does not show whether the television is on (ADR-038).
 - Without a connection, an advertisement that was withdrawn plays on until the connection returns or the booking ends.
-- HDMI-CEC and updating the player from the dashboard do not exist yet.
+- Opening hours, control of the television, moments, downloading at night and wifi with a phone need 0.19. Older players are always on.
+- Nothing knows about holidays outside Belgium.
+- The server divides an advertisement over screens without looking at their opening hours. A player that is on for a short time tries to do its share in that time.
+- Updating the player from the dashboard does not exist yet.
 - When `MANIFEST_SIGNING_SECRET` changes, every player has to be paired again. Until then they keep playing what they have.

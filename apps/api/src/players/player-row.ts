@@ -3,8 +3,10 @@ import {
   OFFLINE_AFTER_SECONDS,
   type Player,
   type PlayerStatus,
+  screenHoursSchema,
   telemetrySchema,
   type Telemetry,
+  tvOffSchema,
 } from '@dsignos/contracts';
 import type { Database, Prisma } from '@dsignos/database';
 
@@ -71,6 +73,10 @@ export async function toPlayers(
       heldVersion: row.hold?.fromVersion ?? null,
       outageAlerts: row.outageAlerts,
       tags: row.tags,
+      screenHours: screenHoursSchema.parse(row.screenHours),
+      tvOff: tvOffSchema.parse(row.tvOff),
+      tv: telemetry?.tv ?? null,
+      waitsForNight: telemetry?.waitsForNight ?? false,
       createdAt: row.createdAt.toISOString(),
     };
   });

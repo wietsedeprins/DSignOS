@@ -7,7 +7,14 @@ import { PLAYER_POLL_MS, PlayerStatus } from '../../../../components/player-stat
 import { Loaded, useResource } from '../../../../components/resource';
 import { useTenant } from '../../../../components/tenant';
 import { fetchAll } from '../../../../lib/api';
-import { byName, dateTime, overviewText, problemText, updateText } from '../../../../lib/labels';
+import {
+  byName,
+  dateTime,
+  overviewText,
+  playingText,
+  problemText,
+  updateText,
+} from '../../../../lib/labels';
 
 const playerPages = pageSchema(playerSchema);
 
@@ -81,9 +88,9 @@ export default function PlayersPage() {
 
 /** Of a player that is offline this is the last that is known, so it says so. */
 function Playing({ player }: { player: Player }) {
-  const { playing, status } = player;
+  const { status } = player;
   if (status !== 'online' && status !== 'offline') return null;
-  const name = playing ? (playing.name ?? 'Verwijderde inhoud') : 'Niets';
+  const name = playingText(player);
   return (
     <>
       {status === 'offline' ? <small>laatst bekend: {name}</small> : name}

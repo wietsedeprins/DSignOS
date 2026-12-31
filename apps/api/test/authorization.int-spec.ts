@@ -100,6 +100,14 @@ async function furnished(harness: Harness) {
     ...{ content: schedule.content, targets: schedule.targets },
   };
   const button = await make('/triggers', trigger);
+  const moment = {
+    ...{ name: 'M', action: { type: 'volume', volume: 40 }, enabled: true },
+    when: {
+      ...{ weekdays: [5], startTime: '20:00', endTime: '23:00', firstDate: null, lastDate: null },
+    },
+    targets: schedule.targets,
+  };
+  const louder = await make('/moments', moment);
   const placement = await make<AdPlacement>('/ad-placements', {
     ...{ name: 'R', orientation: 'landscape', durationMs: 10_000 },
   });
@@ -140,6 +148,7 @@ async function furnished(harness: Harness) {
     layouts: layout.id,
     schedules: planned.id,
     triggers: button.id,
+    moments: louder.id,
     'ad-placements': placement.id,
     advertisers: advertiser.id,
     'ad-campaigns': campaign.id,
@@ -154,6 +163,7 @@ async function furnished(harness: Harness) {
     ids,
     schedule,
     trigger,
+    moment,
     booking,
     dish,
     offer,
@@ -181,7 +191,7 @@ beforeAll(async () => {
   [victim, attacker] = [await furnished(harness), await furnished(harness)];
   const { code } = await offerFor(harness);
   // Valid, and with ids of the attacker, so that only the id in the address is wrong.
-  const { booking, schedule, trigger, dish, offer, mediaId } = attacker;
+  const { booking, schedule, trigger, moment, dish, offer, mediaId } = attacker;
   bodies = {
     'patch /members/{userId}': { role: 'admin' },
     'patch /locations/{id}': { name: 'X' },
@@ -204,6 +214,7 @@ beforeAll(async () => {
     'post /layouts/{id}/copy': { name: 'X' },
     'patch /schedules/{id}': schedule,
     'put /triggers/{id}': trigger,
+    'put /moments/{id}': moment,
     'patch /ad-placements/{id}': { name: 'X' },
     'patch /advertisers/{id}': { name: 'X' },
     'put /advertisers/{id}/status': { status: 'approved' },
@@ -307,7 +318,7 @@ describe('the owner of another customer', () => {
   });
 
   it('cannot use anything of the customer in something new', async () => {
-    const { owner, schedule, trigger, dish, booking, ids } = attacker;
+    const { owner, schedule, trigger, moment, dish, booking, ids } = attacker;
     const theirs = victim.ids;
     const zone = { name: 'Z', x: 0, y: 0, width: 100, height: 100, fit: 'cover' };
     const canvas = { name: 'X', width: 1920, height: 1080 };
@@ -353,6 +364,12 @@ describe('the owner of another customer', () => {
       ]),
       ['post', '/triggers', { ...trigger, content: { type: 'playlist', id: theirs.playlists } }],
       ['post', '/triggers', { ...trigger, targets: [{ type: 'player', id: theirs.players }] }],
+      ['post', '/moments', { ...moment, targets: [{ type: 'player', id: theirs.players }] }],
+      [
+        'put',
+        `/moments/${ids.moments}`,
+        { ...moment, targets: [{ type: 'screen_group', id: theirs['screen-groups'] }] },
+      ],
       ['put', `/catalog/products/${ids.products}`, { ...dish, photoId: victim.mediaId }],
       [
         'patch',

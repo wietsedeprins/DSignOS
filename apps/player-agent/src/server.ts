@@ -11,6 +11,8 @@ import {
   MAX_SCREENSHOT_BYTES,
   type PlaybackEvent,
   playbackEventSchema,
+  type TvState,
+  tvStateSchema,
 } from '@dsignos/contracts';
 import type {
   AdOffer,
@@ -18,6 +20,7 @@ import type {
   OpenedContent,
   Pulse,
   ScreenState,
+  TvOrder,
 } from '@dsignos/player-protocol';
 import { z } from 'zod';
 
@@ -52,6 +55,8 @@ const adRequestSchema = z.object({
   zone: z.number().int().min(0),
 }) satisfies z.ZodType<AdRequest>;
 
+const tvAnswerSchema = tvStateSchema.pick({ answer: true });
+
 export interface ScreenHost {
   state: () => ScreenState;
   /** The type of a file that a manifest holds, and where it is. Null for anything else. */
@@ -62,6 +67,9 @@ export interface ScreenHost {
   played: (event: PlaybackEvent) => void;
   /** What a touch or a button shows. Null when there is no such content. */
   open: (ref: ContentRef) => OpenedContent | null;
+  tv: () => TvOrder;
+  /** Whether the television says that it is on. Null when it says nothing. */
+  tvAnswer: (answer: TvState['answer']) => void;
   /** Null when the place stays empty. */
   ad: (request: AdRequest) => AdOffer | null;
 }
@@ -158,7 +166,9 @@ export class ScreenServer {
     }
     if (request.method === 'POST') {
       if (pathname === '/api/pulse') this.host.pulse(await readBody(request, pulseSchema));
-      else if (pathname === '/api/playback') {
+      else if (pathname === '/api/tv') {
+        this.host.tvAnswer((await readBody(request, tvAnswerSchema)).answer);
+      } else if (pathname === '/api/playback') {
         this.host.played(await readBody(request, playbackEventSchema));
       } else if (pathname.startsWith('/api/screenshot/')) {
         const receive = this.screenshots.get(pathname.slice('/api/screenshot/'.length));
@@ -173,6 +183,7 @@ export class ScreenServer {
     if (pathname === '/api/health') {
       return sendJson(response, { silenceMs: this.host.silence() });
     }
+    if (pathname === '/api/tv') return sendJson(response, this.host.tv());
     if (pathname.startsWith('/media/')) return this.sendMedia(request, response, pathname.slice(7));
     return this.sendPage(response, pathname);
   }

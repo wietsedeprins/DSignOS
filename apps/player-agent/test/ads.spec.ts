@@ -4,7 +4,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { PlaybackEvent } from '@dsignos/contracts';
-import type { AdOffer, Manifest, ManifestAd } from '@dsignos/player-protocol';
+import {
+  type AdOffer,
+  type Manifest,
+  type ManifestAd,
+  PLAIN_DEVICE,
+} from '@dsignos/player-protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Ads } from '../src/ads.js';
 import { Program } from '../src/program.js';
@@ -260,4 +265,20 @@ it('keeps everything when the software of an earlier version is replaced', () =>
   expect(store.pending).toEqual({ credential: 'secret', manifestKey: 'key' });
   store.countAd('booking', '2027-01-04', MONDAY);
   expect(store.adCounts('booking', '2027-01-04', 0)).toEqual({ total: 1, today: 1 });
+});
+
+describe('a share on a screen with opening hours', () => {
+  it('is spread over the hours in which it is on, so nothing piles up while it is off', () => {
+    // Booked from nine to five, and open from one: half of every booked day.
+    const device = {
+      ...PLAIN_DEVICE,
+      hours: {
+        week: [{ weekdays: [1, 2, 3, 4, 5, 6, 7], startTime: '13:00', endTime: '22:00' }],
+        ...{ holidays: 'usual' as const, exceptions: [] },
+      },
+    };
+    const [ad] = programWith([booking({ share: share(700) })], { device }).ads;
+    const allowed = [9, 13, 15, 17, 24 + 13].map((hour) => ad?.allowedAt(MONDAY + hour * HOUR));
+    expect(allowed).toEqual([0, 0, 50, 100, 100]);
+  });
 });
