@@ -19,7 +19,7 @@ Zolang een verplicht veld ontbreekt, staat er op die plaats "Nog in te vullen", 
 Op 31 december 2026 ontbreekt alleen het ondernemingsnummer nog, omdat de zaak nog wordt opgericht. Twee adressen zijn voorlopig. Vervang ze voor je het ondernemingsnummer invult, want daarna mogen zoekmachines de site tonen:
 
 - `url` is nu `dsignos.int.duatlonhalle.be`.
-- `dashboardUrl` is nu het adres van de testserver. De link "Inloggen" werkt daardoor alleen op het eigen netwerk.
+- `dashboardUrl` is nu `dsignos-app.int.duatlonhalle.be`, het dashboard op de testserver. De link "Inloggen" werkt daardoor alleen op het eigen netwerk.
 
 Laat ook de tekst in `privacy.html` nalezen. Daarin staat dat je gegevens van mensen die geen klant worden, na een jaar verwijdert.
 
