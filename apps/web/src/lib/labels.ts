@@ -41,6 +41,9 @@ import type {
   TriggerInput,
   UploadMimeType,
   When,
+  MomentAction,
+  TvOff,
+  TvState,
 } from '@dsignos/contracts';
 import { extensionOf } from '@dsignos/contracts';
 import { weekdayOf } from '@dsignos/scheduling';
@@ -137,6 +140,15 @@ export const COMMAND_LABELS: Record<CommandType, string> = {
   reboot: 'herstarten',
   screenshot: 'schermafdruk',
   set_volume: 'volume',
+  tv_on: 'tv aan',
+  tv_off: 'tv uit',
+  tv_auto: 'tv volgt de uren',
+};
+
+export const TV_OFF_LABELS: Record<TvOff, string> = {
+  cec: 'Over de HDMI-kabel, zoals met de afstandsbediening',
+  signal: 'Geen beeld meer sturen, voor een monitor',
+  black: 'Alleen een zwart beeld',
 };
 
 /** What the player software says, which is in English. */
@@ -176,10 +188,40 @@ const PLAYBACK_ERRORS: Record<string, string> = {
 export const playbackErrorText = (code: string | null): string =>
   PLAYBACK_ERRORS[code ?? ''] ?? 'onbekende fout';
 
+/** What is on the television, for a list of screens. */
+export function playingText({ playing, tv }: Pick<Player, 'playing' | 'tv'>): string {
+  if (tv?.wanted === 'off') return 'Tv uit';
+  if (tv?.wanted === 'input') return 'Tv toont een ander toestel';
+  return playing ? (playing.name ?? 'Verwijderde inhoud') : 'Niets';
+}
+
+/** What the player asks of the television, and what that says itself. */
+export function tvText(tv: TvState): string {
+  const wanted = { on: 'aan', off: 'uit', input: 'toont een ander toestel' }[tv.wanted];
+  const byHand = tv.byHand ? ', omdat iemand het vroeg' : '';
+  const isWrong = tv.answer !== null && tv.answer !== (tv.wanted === 'off' ? 'off' : 'on');
+  const answer = isWrong
+    ? `. De tv zegt zelf dat ze ${tv.answer === 'on' ? 'aan' : 'uit'} staat`
+    : '';
+  return `${wanted}${byHand}${answer}`;
+}
+
+export const momentText = (action: MomentAction): string =>
+  action.type === 'volume' ? `Volume ${action.volume}%` : `Tv op HDMI ${action.hdmi}`;
+
 /** Whether the screen already shows what it should. Null while the player never asked. */
-export function updateText({ heldVersion, manifest }: Pick<Player, 'heldVersion' | 'manifest'>) {
+export function updateText({
+  heldVersion,
+  manifest,
+  waitsForNight = false,
+}: Pick<Player, 'heldVersion' | 'manifest'> & Partial<Pick<Player, 'waitsForNight'>>) {
   if (manifest.latest === null) return null;
-  const text = manifest.active === manifest.latest ? 'bijgewerkt' : 'nieuwe inhoud nog niet actief';
+  const text =
+    manifest.active === manifest.latest
+      ? 'bijgewerkt'
+      : waitsForNight
+        ? 'nieuwe inhoud wacht op de nacht'
+        : 'nieuwe inhoud nog niet actief';
   return heldVersion === null ? text : `teruggezet naar versie ${heldVersion}, ${text}`;
 }
 
@@ -470,6 +512,9 @@ const monthDay = new Intl.DateTimeFormat('nl-BE', {
   month: 'long',
   timeZone: 'UTC',
 });
+
+/** "25 december", for a date such as 2027-12-25. */
+export const dayText = (date: string): string => monthDay.format(new Date(date));
 
 /** "elke ma, wo", "elke maand op de tweede dinsdag" or "elk jaar op 1 december". */
 export function repeatText(recurrence: Recurrence, start: string): string {

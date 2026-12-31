@@ -6,6 +6,7 @@ import type {
   Pulse,
   ScreenState,
 } from '@dsignos/player-protocol';
+import { drawCode, wifiCode } from '@dsignos/app-views';
 import '@dsignos/app-views/fonts.css';
 import '@dsignos/app-views/style.css';
 import { countFrames, setVolume } from './media';
@@ -31,6 +32,7 @@ const byId = (id: string): HTMLElement => {
   return element;
 };
 const [screen, notice, pairing] = [byId('screen'), byId('notice'), byId('pairing')];
+const wifi = byId('wifi');
 
 let state: ScreenState | undefined;
 const now = () => Date.now() + (state?.clockOffsetMs ?? 0);
@@ -115,7 +117,7 @@ function apply(next: ScreenState): void {
   screen.classList.toggle('sideways', next.rotation % 180 !== 0);
 
   setVolume(next.volume / 100);
-  stage.show(next.playing);
+  stage.show(next.playing, next.off);
   music.play(next.playing?.music ?? null);
   if (next.playing) lastVersion = next.playing.manifestVersion;
 
@@ -124,15 +126,50 @@ function apply(next: ScreenState): void {
   notice.textContent = message;
   notice.hidden = message === '';
   showPairing(next);
+  showWifi(next);
 }
 
-function showPairing({ pairing: wanted, playing }: ScreenState): void {
+const line = (tag: string, text: string) =>
+  Object.assign(document.createElement(tag), { textContent: text });
+
+/** How to bring this device on a wifi network with a phone. In a corner while something plays. */
+function showWifi({ wifi: help, playing, off }: ScreenState): void {
+  wifi.hidden = !help || off;
+  if (!help || wifi.hidden) return;
+  wifi.classList.toggle('corner', playing !== null);
+  if (help.joining !== null) {
+    wifi.replaceChildren(line('p', `Verbinden met ${help.joining}…`));
+    return;
+  }
+  const step = (title: string, code: string, ...lines: string[]) => {
+    const box = document.createElement('div');
+    box.append(line('h2', title), drawCode(code), ...lines.map((text) => line('p', text)));
+    return box;
+  };
+  const { ssid, password, url, failed } = help;
+  const join = { ssid, password, security: 'wpa' as const, hidden: false };
+  const steps = document.createElement('div');
+  steps.className = 'steps';
+  steps.append(
+    step('1. Verbind je telefoon', wifiCode(join), `Netwerk ${ssid}`, `Wachtwoord ${password}`),
+    step('2. Kies je wifi', url, url.replace('http://', '')),
+  );
+  wifi.replaceChildren(
+    line('h1', 'Dit scherm heeft geen internet'),
+    ...(failed === null
+      ? []
+      : [line('p', `Verbinden met ${failed} lukte niet. Kijk het wachtwoord na.`)]),
+    steps,
+    line('p', 'Of steek een netwerkkabel in het toestel.'),
+  );
+}
+
+function showPairing({ pairing: wanted, playing, off, wifi }: ScreenState): void {
   // Without a code there is nothing to do at the screen, so content stays undisturbed.
-  pairing.hidden = !wanted || (playing !== null && wanted.code === null);
+  const hasNothingToAsk = wanted?.code === null && (playing !== null || wifi !== null);
+  pairing.hidden = !wanted || off || hasNothingToAsk;
   if (!wanted || pairing.hidden) return;
   pairing.classList.toggle('corner', playing !== null);
-  const line = (tag: string, text: string) =>
-    Object.assign(document.createElement(tag), { textContent: text });
   if (wanted.code === null) {
     pairing.replaceChildren(line('p', 'Geen verbinding met DSignOS. Controleer het netwerk.'));
   } else if (playing) {

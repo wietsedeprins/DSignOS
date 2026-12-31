@@ -166,3 +166,63 @@ body {
 #pairing.corner strong {
   font-size: 4cqmin;
 }
+
+#wifi {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 3cqmin;
+  padding: 4cqmin;
+  background: #101418;
+  text-align: center;
+  font-size: 2.6cqmin;
+}
+
+#wifi h1 {
+  font-size: 5cqmin;
+}
+
+#wifi h2 {
+  margin-bottom: 1.6cqmin;
+  font-size: 3cqmin;
+}
+
+#wifi .steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4cqmin 10cqmin;
+}
+
+#wifi svg {
+  display: block;
+  width: 34cqmin;
+  height: 34cqmin;
+  margin: 0 auto 1.6cqmin;
+}
+
+/* Content keeps playing. Large enough for the camera of a phone. */
+#wifi.corner {
+  inset: auto 2cqmin 2cqmin auto;
+  gap: 1cqmin;
+  padding: 1.6cqmin;
+  border-radius: 1cqmin;
+  font-size: 1.6cqmin;
+}
+
+#wifi.corner h1,
+#wifi.corner h2 {
+  margin: 0 0 0.6cqmin;
+  font-size: 1.8cqmin;
+}
+
+#wifi.corner .steps {
+  gap: 3cqmin;
+}
+
+#wifi.corner svg {
+  width: 16cqmin;
+  height: 16cqmin;
+}

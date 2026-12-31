@@ -17,7 +17,7 @@ import { Loaded, useResource } from '../../../components/resource';
 import { useTenant } from '../../../components/tenant';
 import { callApi, fetchAll } from '../../../lib/api';
 import { clock, planOf } from '../../../lib/calendar';
-import { dateTime, namesText, problemText, shortDateTime } from '../../../lib/labels';
+import { dateTime, namesText, playingText, problemText, shortDateTime } from '../../../lib/labels';
 import { attentionFirst, countPlayers, needsAttention } from '../../../lib/overview';
 import { isStarting, START_PERMISSIONS } from '../../../lib/start';
 
@@ -148,7 +148,7 @@ function Screens({ players }: { players: Player[] }) {
           <tbody>
             {shown.map((player) => {
               const { id, name, status, problem, playing, location, lastSeenAt } = player;
-              const content = playing ? (playing.name ?? 'Verwijderde inhoud') : 'Niets';
+              const content = playingText(player);
               return (
                 <tr key={id} data-status={status}>
                   <td>

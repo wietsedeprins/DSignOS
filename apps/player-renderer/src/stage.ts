@@ -105,6 +105,8 @@ export type Playing = NonNullable<ScreenState['playing']>;
  */
 export class Stage {
   private current: Scene | null = null;
+  /** The television is off or shows another device. */
+  private isOff = false;
   /** What is planned now. */
   private base: Playing | null = null;
   private visit: Visit | null = null;
@@ -134,8 +136,9 @@ export class Stage {
     setInterval(() => this.look(), LOOK_EVERY);
   }
 
-  show(playing: Playing | null): void {
+  show(playing: Playing | null, isOff: boolean): void {
     this.base = playing;
+    this.isOff = isOff;
     const wall = playing?.sync?.wall ?? null;
     this.box.classList.toggle('wall', wall !== null);
     placeWall(this.box, wall);
@@ -159,8 +162,9 @@ export class Stage {
     if (!isHeld) void this.open(trigger.content, trigger);
   }
 
-  /** Nobody can leave an emergency, or a picture that is larger than this screen. */
+  /** Nobody can leave an emergency, a television that is off, or a picture that is larger than this screen. */
   private get isBlocked(): boolean {
+    if (this.isOff) return true;
     return this.base !== null && (this.base.urgent || this.base.sync?.wall != null);
   }
 

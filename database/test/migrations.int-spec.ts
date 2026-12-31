@@ -631,3 +631,65 @@ describe('keys and AI requests', () => {
     }
   });
 });
+
+describe('the migration to opening hours', () => {
+  it('leaves every screen always on, and refuses what cannot be', async () => {
+    const old = await createTemporaryDatabase();
+    const client = new pg.Client({ connectionString: old.url });
+    await client.connect();
+    try {
+      const directory = new URL('../migrations/', import.meta.url);
+      const names = (await readdir(directory)).filter((name) => /^\d/.test(name)).sort();
+      const run = async (name: string) =>
+        client.query(await readFile(new URL(`${name}/migration.sql`, directory), 'utf8'));
+      const last = names.findIndex((name) => name.endsWith('_opening_hours_and_tv'));
+      for (const name of names.slice(0, last)) await run(name);
+      await client.query(`
+        INSERT INTO tenants (name, slug) VALUES ('A', 'a'), ('B', 'b');
+        INSERT INTO locations (tenant_id, name, timezone, location_type)
+          SELECT id, 'L', 'Europe/Brussels', 'permanent' FROM tenants;
+        INSERT INTO players (tenant_id, name) SELECT id, 'S' FROM tenants;
+        INSERT INTO player_commands (tenant_id, player_id, command_type, expires_at)
+          SELECT tenant_id, id, 'reboot', now() FROM players`);
+      for (const name of names.slice(last)) await run(name);
+
+      const { rows } = await client.query(
+        `SELECT DISTINCT l.opening_hours AS open, l.download_hours AS night, l.restart_at AS restart,
+           p.screen_hours AS hours, p.tv_off AS off
+         FROM locations l JOIN players p USING (tenant_id)`,
+      );
+      expect(rows).toEqual([
+        { open: null, night: null, restart: null, hours: { mode: 'location' }, off: 'cec' },
+      ]);
+      const change = async (sql: string, problem: string) =>
+        expect(client.query(sql)).rejects.toThrow(problem);
+      await change(`UPDATE locations SET restart_at = '24:00'`, 'locations_restart_at_check');
+      await change(`UPDATE locations SET opening_hours = '[]'`, 'locations_opening_hours_check');
+      await change(`UPDATE players SET screen_hours = '{}'`, 'players_screen_hours_check');
+      await change(`UPDATE players SET tv_off = 'throw'`, 'players_tv_off_check');
+      await change(
+        `UPDATE player_commands SET command_type = 'explode'`,
+        'player_commands_command_type_check',
+      );
+      await client.query(`UPDATE player_commands SET command_type = 'tv_off'`);
+      const moment = `INSERT INTO moments (tenant_id, name, action, active_when)
+        SELECT id, 'M', '{"type": "volume", "volume": 40}', '{}' FROM tenants`;
+      await change(moment.replace('"volume",', '"dance",'), 'moments_action_check');
+      await client.query(moment);
+      const target = `INSERT INTO moment_targets (tenant_id, moment_id, player_id)
+        SELECT m.tenant_id, m.id, p.id FROM moments m JOIN players p`;
+      // A screen of another customer.
+      await change(
+        `${target} ON p.tenant_id <> m.tenant_id`,
+        'moment_targets_tenant_id_player_id_fkey',
+      );
+      await client.query(`${target} USING (tenant_id)`);
+      await change('UPDATE moment_targets SET player_id = NULL', 'moment_targets_one_check');
+      await client.query('DELETE FROM tenants');
+      expect((await client.query('SELECT 1 FROM moment_targets')).rowCount).toBe(0);
+    } finally {
+      await client.end();
+      await old.drop();
+    }
+  });
+});

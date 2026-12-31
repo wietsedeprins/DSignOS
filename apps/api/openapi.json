@@ -1157,6 +1157,135 @@
                               "mobile"
                             ]
                           },
+                          "openingHours": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "week": {
+                                "maxItems": 28,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "weekdays": {
+                                      "minItems": 1,
+                                      "maxItems": 7,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 7
+                                      }
+                                    },
+                                    "startTime": {
+                                      "type": "string",
+                                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                    },
+                                    "endTime": {
+                                      "type": "string",
+                                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                    }
+                                  },
+                                  "required": [
+                                    "weekdays",
+                                    "startTime",
+                                    "endTime"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "holidays": {
+                                "type": "string",
+                                "enum": [
+                                  "usual",
+                                  "closed"
+                                ]
+                              },
+                              "exceptions": {
+                                "maxItems": 100,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "default": "",
+                                      "type": "string",
+                                      "maxLength": 120
+                                    },
+                                    "firstDate": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "lastDate": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "periods": {
+                                      "maxItems": 4,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "startTime": {
+                                            "type": "string",
+                                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                          },
+                                          "endTime": {
+                                            "type": "string",
+                                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                          }
+                                        },
+                                        "required": [
+                                          "startTime",
+                                          "endTime"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "firstDate",
+                                    "lastDate",
+                                    "periods"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "week",
+                              "holidays",
+                              "exceptions"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "downloadHours": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "startTime": {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              "endTime": {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              }
+                            },
+                            "required": [
+                              "startTime",
+                              "endTime"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "restartAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
@@ -1169,6 +1298,9 @@
                           "address",
                           "timezone",
                           "locationType",
+                          "openingHours",
+                          "downloadHours",
+                          "restartAt",
                           "createdAt"
                         ],
                         "additionalProperties": false
@@ -1317,6 +1449,135 @@
                         "mobile"
                       ]
                     },
+                    "openingHours": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "week": {
+                          "maxItems": 28,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "weekdays": {
+                                "minItems": 1,
+                                "maxItems": 7,
+                                "type": "array",
+                                "items": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 7
+                                }
+                              },
+                              "startTime": {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              "endTime": {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              }
+                            },
+                            "required": [
+                              "weekdays",
+                              "startTime",
+                              "endTime"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "holidays": {
+                          "type": "string",
+                          "enum": [
+                            "usual",
+                            "closed"
+                          ]
+                        },
+                        "exceptions": {
+                          "maxItems": 100,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 120
+                              },
+                              "firstDate": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "lastDate": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "periods": {
+                                "maxItems": 4,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "startTime": {
+                                      "type": "string",
+                                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                    },
+                                    "endTime": {
+                                      "type": "string",
+                                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                    }
+                                  },
+                                  "required": [
+                                    "startTime",
+                                    "endTime"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "firstDate",
+                              "lastDate",
+                              "periods"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "week",
+                        "holidays",
+                        "exceptions"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "downloadHours": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "startTime": {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                        },
+                        "endTime": {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                        }
+                      },
+                      "required": [
+                        "startTime",
+                        "endTime"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "restartAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -1329,6 +1590,9 @@
                     "address",
                     "timezone",
                     "locationType",
+                    "openingHours",
+                    "downloadHours",
+                    "restartAt",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -1418,6 +1682,135 @@
                         "mobile"
                       ]
                     },
+                    "openingHours": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "week": {
+                          "maxItems": 28,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "weekdays": {
+                                "minItems": 1,
+                                "maxItems": 7,
+                                "type": "array",
+                                "items": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 7
+                                }
+                              },
+                              "startTime": {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              "endTime": {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              }
+                            },
+                            "required": [
+                              "weekdays",
+                              "startTime",
+                              "endTime"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "holidays": {
+                          "type": "string",
+                          "enum": [
+                            "usual",
+                            "closed"
+                          ]
+                        },
+                        "exceptions": {
+                          "maxItems": 100,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 120
+                              },
+                              "firstDate": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "lastDate": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "periods": {
+                                "maxItems": 4,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "startTime": {
+                                      "type": "string",
+                                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                    },
+                                    "endTime": {
+                                      "type": "string",
+                                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                    }
+                                  },
+                                  "required": [
+                                    "startTime",
+                                    "endTime"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "firstDate",
+                              "lastDate",
+                              "periods"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "week",
+                        "holidays",
+                        "exceptions"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "downloadHours": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "startTime": {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                        },
+                        "endTime": {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                        }
+                      },
+                      "required": [
+                        "startTime",
+                        "endTime"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "restartAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -1430,6 +1823,9 @@
                     "address",
                     "timezone",
                     "locationType",
+                    "openingHours",
+                    "downloadHours",
+                    "restartAt",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -1513,6 +1909,134 @@
                       "event",
                       "mobile"
                     ]
+                  },
+                  "openingHours": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "week": {
+                        "maxItems": 28,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "weekdays": {
+                              "minItems": 1,
+                              "maxItems": 7,
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 7
+                              }
+                            },
+                            "startTime": {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                            },
+                            "endTime": {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                            }
+                          },
+                          "required": [
+                            "weekdays",
+                            "startTime",
+                            "endTime"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "holidays": {
+                        "type": "string",
+                        "enum": [
+                          "usual",
+                          "closed"
+                        ]
+                      },
+                      "exceptions": {
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "firstDate": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            "lastDate": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            "periods": {
+                              "maxItems": 4,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "startTime": {
+                                    "type": "string",
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                  },
+                                  "endTime": {
+                                    "type": "string",
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                  }
+                                },
+                                "required": [
+                                  "startTime",
+                                  "endTime"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "firstDate",
+                            "lastDate",
+                            "periods"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "week",
+                      "holidays",
+                      "exceptions"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "downloadHours": {
+                    "nullable": true,
+                    "type": "object",
+                    "properties": {
+                      "startTime": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      "endTime": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      }
+                    },
+                    "required": [
+                      "startTime",
+                      "endTime"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "restartAt": {
+                    "nullable": true,
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
                   }
                 },
                 "additionalProperties": false
@@ -1569,6 +2093,135 @@
                         "mobile"
                       ]
                     },
+                    "openingHours": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "week": {
+                          "maxItems": 28,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "weekdays": {
+                                "minItems": 1,
+                                "maxItems": 7,
+                                "type": "array",
+                                "items": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 7
+                                }
+                              },
+                              "startTime": {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              "endTime": {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              }
+                            },
+                            "required": [
+                              "weekdays",
+                              "startTime",
+                              "endTime"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "holidays": {
+                          "type": "string",
+                          "enum": [
+                            "usual",
+                            "closed"
+                          ]
+                        },
+                        "exceptions": {
+                          "maxItems": 100,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 120
+                              },
+                              "firstDate": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "lastDate": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "periods": {
+                                "maxItems": 4,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "startTime": {
+                                      "type": "string",
+                                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                    },
+                                    "endTime": {
+                                      "type": "string",
+                                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                    }
+                                  },
+                                  "required": [
+                                    "startTime",
+                                    "endTime"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "firstDate",
+                              "lastDate",
+                              "periods"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "week",
+                        "holidays",
+                        "exceptions"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "downloadHours": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "startTime": {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                        },
+                        "endTime": {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                        }
+                      },
+                      "required": [
+                        "startTime",
+                        "endTime"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "restartAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -1581,6 +2234,9 @@
                     "address",
                     "timezone",
                     "locationType",
+                    "openingHours",
+                    "downloadHours",
+                    "restartAt",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -2403,7 +3059,10 @@
                         "enum": [
                           "refresh",
                           "reboot",
-                          "screenshot"
+                          "screenshot",
+                          "tv_on",
+                          "tv_off",
+                          "tv_auto"
                         ]
                       }
                     },
@@ -2653,6 +3312,38 @@
                     "type": "string",
                     "pattern": "^[a-z_]{1,50}$"
                   },
+                  "tv": {
+                    "type": "object",
+                    "properties": {
+                      "wanted": {
+                        "type": "string",
+                        "enum": [
+                          "on",
+                          "off",
+                          "input"
+                        ]
+                      },
+                      "byHand": {
+                        "type": "boolean"
+                      },
+                      "answer": {
+                        "nullable": true,
+                        "type": "string",
+                        "enum": [
+                          "on",
+                          "off"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "wanted",
+                      "byHand",
+                      "answer"
+                    ]
+                  },
+                  "waitsForNight": {
+                    "type": "boolean"
+                  },
                   "sentAt": {
                     "type": "string",
                     "format": "date-time",
@@ -2710,7 +3401,10 @@
                               "refresh",
                               "reboot",
                               "screenshot",
-                              "set_volume"
+                              "set_volume",
+                              "tv_on",
+                              "tv_off",
+                              "tv_auto"
                             ]
                           },
                           "volume": {
@@ -3399,6 +4093,202 @@
                               "type": "string"
                             }
                           },
+                          "screenHours": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "mode": {
+                                    "type": "string",
+                                    "enum": [
+                                      "location"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "mode"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "mode": {
+                                    "type": "string",
+                                    "enum": [
+                                      "always"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "mode"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "mode": {
+                                    "type": "string",
+                                    "enum": [
+                                      "own"
+                                    ]
+                                  },
+                                  "hours": {
+                                    "type": "object",
+                                    "properties": {
+                                      "week": {
+                                        "maxItems": 28,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "weekdays": {
+                                              "minItems": 1,
+                                              "maxItems": 7,
+                                              "type": "array",
+                                              "items": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 7
+                                              }
+                                            },
+                                            "startTime": {
+                                              "type": "string",
+                                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                            },
+                                            "endTime": {
+                                              "type": "string",
+                                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                            }
+                                          },
+                                          "required": [
+                                            "weekdays",
+                                            "startTime",
+                                            "endTime"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "holidays": {
+                                        "type": "string",
+                                        "enum": [
+                                          "usual",
+                                          "closed"
+                                        ]
+                                      },
+                                      "exceptions": {
+                                        "maxItems": 100,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "name": {
+                                              "default": "",
+                                              "type": "string",
+                                              "maxLength": 120
+                                            },
+                                            "firstDate": {
+                                              "type": "string",
+                                              "format": "date",
+                                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                            },
+                                            "lastDate": {
+                                              "type": "string",
+                                              "format": "date",
+                                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                            },
+                                            "periods": {
+                                              "maxItems": 4,
+                                              "type": "array",
+                                              "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "startTime": {
+                                                    "type": "string",
+                                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                                  },
+                                                  "endTime": {
+                                                    "type": "string",
+                                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "startTime",
+                                                  "endTime"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "name",
+                                            "firstDate",
+                                            "lastDate",
+                                            "periods"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "week",
+                                      "holidays",
+                                      "exceptions"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "mode",
+                                  "hours"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "tvOff": {
+                            "type": "string",
+                            "enum": [
+                              "cec",
+                              "signal",
+                              "black"
+                            ]
+                          },
+                          "tv": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "wanted": {
+                                "type": "string",
+                                "enum": [
+                                  "on",
+                                  "off",
+                                  "input"
+                                ]
+                              },
+                              "byHand": {
+                                "type": "boolean"
+                              },
+                              "answer": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "on",
+                                  "off"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "wanted",
+                              "byHand",
+                              "answer"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "waitsForNight": {
+                            "type": "boolean"
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
@@ -3420,6 +4310,10 @@
                           "heldVersion",
                           "outageAlerts",
                           "tags",
+                          "screenHours",
+                          "tvOff",
+                          "tv",
+                          "waitsForNight",
                           "createdAt"
                         ],
                         "additionalProperties": false
@@ -3653,6 +4547,202 @@
                         "type": "string"
                       }
                     },
+                    "screenHours": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "location"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "mode"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "always"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "mode"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "own"
+                              ]
+                            },
+                            "hours": {
+                              "type": "object",
+                              "properties": {
+                                "week": {
+                                  "maxItems": 28,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "weekdays": {
+                                        "minItems": 1,
+                                        "maxItems": 7,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 7
+                                        }
+                                      },
+                                      "startTime": {
+                                        "type": "string",
+                                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                      },
+                                      "endTime": {
+                                        "type": "string",
+                                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                      }
+                                    },
+                                    "required": [
+                                      "weekdays",
+                                      "startTime",
+                                      "endTime"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "holidays": {
+                                  "type": "string",
+                                  "enum": [
+                                    "usual",
+                                    "closed"
+                                  ]
+                                },
+                                "exceptions": {
+                                  "maxItems": 100,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "default": "",
+                                        "type": "string",
+                                        "maxLength": 120
+                                      },
+                                      "firstDate": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                      },
+                                      "lastDate": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                      },
+                                      "periods": {
+                                        "maxItems": 4,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "startTime": {
+                                              "type": "string",
+                                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                            },
+                                            "endTime": {
+                                              "type": "string",
+                                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                            }
+                                          },
+                                          "required": [
+                                            "startTime",
+                                            "endTime"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "firstDate",
+                                      "lastDate",
+                                      "periods"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "week",
+                                "holidays",
+                                "exceptions"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "hours"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "tvOff": {
+                      "type": "string",
+                      "enum": [
+                        "cec",
+                        "signal",
+                        "black"
+                      ]
+                    },
+                    "tv": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "wanted": {
+                          "type": "string",
+                          "enum": [
+                            "on",
+                            "off",
+                            "input"
+                          ]
+                        },
+                        "byHand": {
+                          "type": "boolean"
+                        },
+                        "answer": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "wanted",
+                        "byHand",
+                        "answer"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "waitsForNight": {
+                      "type": "boolean"
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -3674,6 +4764,10 @@
                     "heldVersion",
                     "outageAlerts",
                     "tags",
+                    "screenHours",
+                    "tvOff",
+                    "tv",
+                    "waitsForNight",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -3861,6 +4955,202 @@
                         "type": "string"
                       }
                     },
+                    "screenHours": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "location"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "mode"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "always"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "mode"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "own"
+                              ]
+                            },
+                            "hours": {
+                              "type": "object",
+                              "properties": {
+                                "week": {
+                                  "maxItems": 28,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "weekdays": {
+                                        "minItems": 1,
+                                        "maxItems": 7,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 7
+                                        }
+                                      },
+                                      "startTime": {
+                                        "type": "string",
+                                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                      },
+                                      "endTime": {
+                                        "type": "string",
+                                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                      }
+                                    },
+                                    "required": [
+                                      "weekdays",
+                                      "startTime",
+                                      "endTime"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "holidays": {
+                                  "type": "string",
+                                  "enum": [
+                                    "usual",
+                                    "closed"
+                                  ]
+                                },
+                                "exceptions": {
+                                  "maxItems": 100,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "default": "",
+                                        "type": "string",
+                                        "maxLength": 120
+                                      },
+                                      "firstDate": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                      },
+                                      "lastDate": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                      },
+                                      "periods": {
+                                        "maxItems": 4,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "startTime": {
+                                              "type": "string",
+                                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                            },
+                                            "endTime": {
+                                              "type": "string",
+                                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                            }
+                                          },
+                                          "required": [
+                                            "startTime",
+                                            "endTime"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "firstDate",
+                                      "lastDate",
+                                      "periods"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "week",
+                                "holidays",
+                                "exceptions"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "hours"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "tvOff": {
+                      "type": "string",
+                      "enum": [
+                        "cec",
+                        "signal",
+                        "black"
+                      ]
+                    },
+                    "tv": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "wanted": {
+                          "type": "string",
+                          "enum": [
+                            "on",
+                            "off",
+                            "input"
+                          ]
+                        },
+                        "byHand": {
+                          "type": "boolean"
+                        },
+                        "answer": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "wanted",
+                        "byHand",
+                        "answer"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "waitsForNight": {
+                      "type": "boolean"
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -3980,6 +5270,39 @@
                           "nullable": true,
                           "type": "string",
                           "pattern": "^[a-z_]{1,50}$"
+                        },
+                        "tv": {
+                          "type": "object",
+                          "properties": {
+                            "wanted": {
+                              "type": "string",
+                              "enum": [
+                                "on",
+                                "off",
+                                "input"
+                              ]
+                            },
+                            "byHand": {
+                              "type": "boolean"
+                            },
+                            "answer": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "on",
+                                "off"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "wanted",
+                            "byHand",
+                            "answer"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "waitsForNight": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -4009,7 +5332,10 @@
                               "refresh",
                               "reboot",
                               "screenshot",
-                              "set_volume"
+                              "set_volume",
+                              "tv_on",
+                              "tv_off",
+                              "tv_auto"
                             ]
                           },
                           "volume": {
@@ -4177,6 +5503,10 @@
                     "heldVersion",
                     "outageAlerts",
                     "tags",
+                    "screenHours",
+                    "tvOff",
+                    "tv",
+                    "waitsForNight",
                     "createdAt",
                     "telemetry",
                     "commands",
@@ -4255,6 +5585,167 @@
                       "minLength": 1,
                       "maxLength": 40
                     }
+                  },
+                  "screenHours": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "mode": {
+                            "type": "string",
+                            "enum": [
+                              "location"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "mode"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "mode": {
+                            "type": "string",
+                            "enum": [
+                              "always"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "mode"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "mode": {
+                            "type": "string",
+                            "enum": [
+                              "own"
+                            ]
+                          },
+                          "hours": {
+                            "type": "object",
+                            "properties": {
+                              "week": {
+                                "maxItems": 28,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "weekdays": {
+                                      "minItems": 1,
+                                      "maxItems": 7,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 7
+                                      }
+                                    },
+                                    "startTime": {
+                                      "type": "string",
+                                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                    },
+                                    "endTime": {
+                                      "type": "string",
+                                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                    }
+                                  },
+                                  "required": [
+                                    "weekdays",
+                                    "startTime",
+                                    "endTime"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "holidays": {
+                                "type": "string",
+                                "enum": [
+                                  "usual",
+                                  "closed"
+                                ]
+                              },
+                              "exceptions": {
+                                "maxItems": 100,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "default": "",
+                                      "type": "string",
+                                      "maxLength": 120
+                                    },
+                                    "firstDate": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "lastDate": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "periods": {
+                                      "maxItems": 4,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "startTime": {
+                                            "type": "string",
+                                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                          },
+                                          "endTime": {
+                                            "type": "string",
+                                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                          }
+                                        },
+                                        "required": [
+                                          "startTime",
+                                          "endTime"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "firstDate",
+                                    "lastDate",
+                                    "periods"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "week",
+                              "holidays",
+                              "exceptions"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "mode",
+                          "hours"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "tvOff": {
+                    "type": "string",
+                    "enum": [
+                      "cec",
+                      "signal",
+                      "black"
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -4409,6 +5900,202 @@
                         "type": "string"
                       }
                     },
+                    "screenHours": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "location"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "mode"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "always"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "mode"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "own"
+                              ]
+                            },
+                            "hours": {
+                              "type": "object",
+                              "properties": {
+                                "week": {
+                                  "maxItems": 28,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "weekdays": {
+                                        "minItems": 1,
+                                        "maxItems": 7,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 7
+                                        }
+                                      },
+                                      "startTime": {
+                                        "type": "string",
+                                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                      },
+                                      "endTime": {
+                                        "type": "string",
+                                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                      }
+                                    },
+                                    "required": [
+                                      "weekdays",
+                                      "startTime",
+                                      "endTime"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "holidays": {
+                                  "type": "string",
+                                  "enum": [
+                                    "usual",
+                                    "closed"
+                                  ]
+                                },
+                                "exceptions": {
+                                  "maxItems": 100,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "default": "",
+                                        "type": "string",
+                                        "maxLength": 120
+                                      },
+                                      "firstDate": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                      },
+                                      "lastDate": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                      },
+                                      "periods": {
+                                        "maxItems": 4,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "startTime": {
+                                              "type": "string",
+                                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                            },
+                                            "endTime": {
+                                              "type": "string",
+                                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                            }
+                                          },
+                                          "required": [
+                                            "startTime",
+                                            "endTime"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "firstDate",
+                                      "lastDate",
+                                      "periods"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "week",
+                                "holidays",
+                                "exceptions"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "hours"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "tvOff": {
+                      "type": "string",
+                      "enum": [
+                        "cec",
+                        "signal",
+                        "black"
+                      ]
+                    },
+                    "tv": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "wanted": {
+                          "type": "string",
+                          "enum": [
+                            "on",
+                            "off",
+                            "input"
+                          ]
+                        },
+                        "byHand": {
+                          "type": "boolean"
+                        },
+                        "answer": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "wanted",
+                        "byHand",
+                        "answer"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "waitsForNight": {
+                      "type": "boolean"
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -4430,6 +6117,10 @@
                     "heldVersion",
                     "outageAlerts",
                     "tags",
+                    "screenHours",
+                    "tvOff",
+                    "tv",
+                    "waitsForNight",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -4964,6 +6655,202 @@
                         "type": "string"
                       }
                     },
+                    "screenHours": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "location"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "mode"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "always"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "mode"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "own"
+                              ]
+                            },
+                            "hours": {
+                              "type": "object",
+                              "properties": {
+                                "week": {
+                                  "maxItems": 28,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "weekdays": {
+                                        "minItems": 1,
+                                        "maxItems": 7,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 7
+                                        }
+                                      },
+                                      "startTime": {
+                                        "type": "string",
+                                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                      },
+                                      "endTime": {
+                                        "type": "string",
+                                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                      }
+                                    },
+                                    "required": [
+                                      "weekdays",
+                                      "startTime",
+                                      "endTime"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "holidays": {
+                                  "type": "string",
+                                  "enum": [
+                                    "usual",
+                                    "closed"
+                                  ]
+                                },
+                                "exceptions": {
+                                  "maxItems": 100,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "default": "",
+                                        "type": "string",
+                                        "maxLength": 120
+                                      },
+                                      "firstDate": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                      },
+                                      "lastDate": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                      },
+                                      "periods": {
+                                        "maxItems": 4,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "startTime": {
+                                              "type": "string",
+                                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                            },
+                                            "endTime": {
+                                              "type": "string",
+                                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                            }
+                                          },
+                                          "required": [
+                                            "startTime",
+                                            "endTime"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "firstDate",
+                                      "lastDate",
+                                      "periods"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "week",
+                                "holidays",
+                                "exceptions"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "hours"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "tvOff": {
+                      "type": "string",
+                      "enum": [
+                        "cec",
+                        "signal",
+                        "black"
+                      ]
+                    },
+                    "tv": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "wanted": {
+                          "type": "string",
+                          "enum": [
+                            "on",
+                            "off",
+                            "input"
+                          ]
+                        },
+                        "byHand": {
+                          "type": "boolean"
+                        },
+                        "answer": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "on",
+                            "off"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "wanted",
+                        "byHand",
+                        "answer"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "waitsForNight": {
+                      "type": "boolean"
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -4985,6 +6872,10 @@
                     "heldVersion",
                     "outageAlerts",
                     "tags",
+                    "screenHours",
+                    "tvOff",
+                    "tv",
+                    "waitsForNight",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -5082,7 +6973,10 @@
                         "enum": [
                           "refresh",
                           "reboot",
-                          "screenshot"
+                          "screenshot",
+                          "tv_on",
+                          "tv_off",
+                          "tv_auto"
                         ]
                       }
                     },
@@ -5136,7 +7030,10 @@
                         "refresh",
                         "reboot",
                         "screenshot",
-                        "set_volume"
+                        "set_volume",
+                        "tv_on",
+                        "tv_off",
+                        "tv_auto"
                       ]
                     },
                     "volume": {
@@ -38963,6 +40860,866 @@
         ],
         "tags": [
           "schedules"
+        ]
+      }
+    },
+    "/api/v1/moments": {
+      "get": {
+        "operationId": "MomentsController_list",
+        "parameters": [
+          {
+            "name": "X-Tenant-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "All of them, by name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "action": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "volume"
+                                ]
+                              },
+                              "volume": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "volume"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "input"
+                                ]
+                              },
+                              "hdmi": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 4
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "hdmi"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "when": {
+                        "type": "object",
+                        "properties": {
+                          "weekdays": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "startTime": {
+                            "type": "string"
+                          },
+                          "endTime": {
+                            "type": "string"
+                          },
+                          "firstDate": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "lastDate": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "weekdays",
+                          "startTime",
+                          "endTime",
+                          "firstDate",
+                          "lastDate"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "targets": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "player",
+                                "screen_group"
+                              ]
+                            },
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "action",
+                      "when",
+                      "enabled",
+                      "targets",
+                      "createdAt"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "dsignos_access": []
+          }
+        ],
+        "tags": [
+          "moments"
+        ]
+      },
+      "post": {
+        "operationId": "MomentsController_create",
+        "parameters": [
+          {
+            "name": "X-Tenant-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "action": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "volume"
+                            ]
+                          },
+                          "volume": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "volume"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "input"
+                            ]
+                          },
+                          "hdmi": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 4
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "hdmi"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "when": {
+                    "type": "object",
+                    "properties": {
+                      "weekdays": {
+                        "minItems": 1,
+                        "maxItems": 7,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 7
+                        }
+                      },
+                      "startTime": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      "endTime": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      "firstDate": {
+                        "nullable": true,
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      "lastDate": {
+                        "nullable": true,
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      }
+                    },
+                    "required": [
+                      "weekdays",
+                      "startTime",
+                      "endTime",
+                      "firstDate",
+                      "lastDate"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "targets": {
+                    "minItems": 1,
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "player",
+                            "screen_group"
+                          ]
+                        },
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "action",
+                  "when",
+                  "enabled",
+                  "targets"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "action": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "volume"
+                              ]
+                            },
+                            "volume": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "volume"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "input"
+                              ]
+                            },
+                            "hdmi": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 4
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "hdmi"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "when": {
+                      "type": "object",
+                      "properties": {
+                        "weekdays": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "startTime": {
+                          "type": "string"
+                        },
+                        "endTime": {
+                          "type": "string"
+                        },
+                        "firstDate": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "lastDate": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "weekdays",
+                        "startTime",
+                        "endTime",
+                        "firstDate",
+                        "lastDate"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "targets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "player",
+                              "screen_group"
+                            ]
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "action",
+                    "when",
+                    "enabled",
+                    "targets",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "There are too many moments."
+          }
+        },
+        "security": [
+          {
+            "dsignos_access": []
+          }
+        ],
+        "tags": [
+          "moments"
+        ]
+      }
+    },
+    "/api/v1/moments/{id}": {
+      "put": {
+        "operationId": "MomentsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Tenant-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "action": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "volume"
+                            ]
+                          },
+                          "volume": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "volume"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "input"
+                            ]
+                          },
+                          "hdmi": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 4
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "hdmi"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "when": {
+                    "type": "object",
+                    "properties": {
+                      "weekdays": {
+                        "minItems": 1,
+                        "maxItems": 7,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 7
+                        }
+                      },
+                      "startTime": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      "endTime": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      "firstDate": {
+                        "nullable": true,
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      "lastDate": {
+                        "nullable": true,
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      }
+                    },
+                    "required": [
+                      "weekdays",
+                      "startTime",
+                      "endTime",
+                      "firstDate",
+                      "lastDate"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "targets": {
+                    "minItems": 1,
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "player",
+                            "screen_group"
+                          ]
+                        },
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "action",
+                  "when",
+                  "enabled",
+                  "targets"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "action": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "volume"
+                              ]
+                            },
+                            "volume": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "volume"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "input"
+                              ]
+                            },
+                            "hdmi": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 4
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "hdmi"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "when": {
+                      "type": "object",
+                      "properties": {
+                        "weekdays": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "startTime": {
+                          "type": "string"
+                        },
+                        "endTime": {
+                          "type": "string"
+                        },
+                        "firstDate": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "lastDate": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "weekdays",
+                        "startTime",
+                        "endTime",
+                        "firstDate",
+                        "lastDate"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "targets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "player",
+                              "screen_group"
+                            ]
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "action",
+                    "when",
+                    "enabled",
+                    "targets",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "There are too many moments."
+          }
+        },
+        "security": [
+          {
+            "dsignos_access": []
+          }
+        ],
+        "tags": [
+          "moments"
+        ]
+      },
+      "delete": {
+        "operationId": "MomentsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Tenant-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "dsignos_access": []
+          }
+        ],
+        "tags": [
+          "moments"
         ]
       }
     },

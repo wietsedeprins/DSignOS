@@ -1,7 +1,11 @@
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { promisify } from 'node:util';
+import type { TvOrder } from '@dsignos/player-protocol';
 import { log } from './log.js';
+import { Tv } from './tv.js';
 
 /**
  * Runs Chromium full screen, and gives up when the page stops responding: systemd then starts
@@ -15,8 +19,12 @@ const profile = path.join(runtime, 'chromium');
 
 const CHECK_EVERY = 10_000;
 const START_TIME = 90_000;
+/** Cage must be there to turn a picture on or off. */
+const TV_START_TIME = 5_000;
 const SILENT_AFTER = 60_000;
 const END_TIME = 3_000;
+const TV_EVERY = 2_000;
+const TV_LIMIT = 8_000;
 
 const FLAGS = [
   '--kiosk',
@@ -85,6 +93,41 @@ child.on('exit', (code) => {
 });
 process.once('SIGTERM', () => void end(0));
 
+// ---- The television. Here and not in the agent, because this user may use the HDMI cable. ----------
+
+const tv = new Tv({
+  run: async (program, args) => {
+    const names = await readdir(runtime);
+    const display = names.find((name) => /^wayland-\d+$/.test(name)) ?? 'wayland-0';
+    const env = { ...process.env, XDG_RUNTIME_DIR: runtime, WAYLAND_DISPLAY: display };
+    const { stdout } = await promisify(execFile)(program, args, { env, timeout: TV_LIMIT });
+    return stdout;
+  },
+  adapters: async () =>
+    (await readdir('/dev')).filter((name) => /^cec\d+$/.test(name)).map((name) => `/dev/${name}`),
+  now: () => performance.now(),
+  log,
+});
+
+async function followTv(): Promise<void> {
+  for (;;) {
+    try {
+      const limit = () => AbortSignal.timeout(5_000);
+      const response = await fetch(`${address}/api/tv`, { signal: limit() });
+      await tv.follow((await response.json()) as TvOrder);
+      await fetch(`${address}/api/tv`, {
+        ...{ method: 'POST', headers: { 'Content-Type': 'application/json' } },
+        ...{ body: JSON.stringify({ answer: tv.answer }), signal: limit() },
+      });
+    } catch {
+      // The agent restarts by itself.
+    }
+    await sleep(TV_EVERY);
+  }
+}
+
+await sleep(TV_START_TIME);
+void followTv();
 await sleep(START_TIME);
 for (;;) {
   const quiet = await silence();

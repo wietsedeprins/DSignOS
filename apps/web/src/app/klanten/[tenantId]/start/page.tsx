@@ -180,6 +180,7 @@ function Works({ screen }: { screen: Player }) {
         {[
           ['/huisstijl', 'Kies je kleuren en je logo', 'Wat je daarna ontwerpt, neemt ze over.'],
           ['/schermindelingen/nieuw', 'Maak meer beelden', 'Met een sjabloon, of helemaal zelf.'],
+          ['/locaties', 'Vul je openingsuren in', 'De televisie gaat dan vanzelf aan en uit.'],
           ['/planning', 'Plan wat wanneer speelt', 'Bijvoorbeeld ontbijt tot 11 uur, dan lunch.'],
           ['/players/nieuw', 'Voeg nog een scherm toe', 'Je koppelt het op dezelfde manier.'],
           ['/leden', 'Nodig een collega uit', 'Je kiest zelf wat die mag aanpassen.'],

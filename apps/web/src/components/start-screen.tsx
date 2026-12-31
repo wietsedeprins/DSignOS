@@ -58,7 +58,10 @@ export function StartScreen({ screen, locations, onChange }: Props) {
     <div className="narrow">
       <ol className="plain">
         <li>Verbind de player met de televisie, met een HDMI-kabel.</li>
-        <li>Steek een netwerkkabel in de player. Wifi kan ook, als die al ingesteld is.</li>
+        <li>
+          Steek een netwerkkabel in de player. Heb je er geen, dan toont het scherm na een minuut
+          hoe je met je telefoon je wifi kiest.
+        </li>
         <li>Steek de stroom in en zet de televisie op de juiste ingang.</li>
         <li>Wacht tot er een code op het scherm staat, en vul die hier in.</li>
       </ol>

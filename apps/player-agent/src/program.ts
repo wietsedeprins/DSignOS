@@ -17,6 +17,7 @@ import {
 import {
   type Manifest,
   type ManifestAd,
+  PLAIN_DEVICE,
   type ScreenAppItem,
   type ScreenCanvas,
   type ScreenContent,
@@ -29,7 +30,7 @@ import {
   type ScreenZone,
   TAKEOVER_PRIORITY,
 } from '@dsignos/player-protocol';
-import { type Candidate, occurrences, program, type Rule } from '@dsignos/scheduling';
+import { type Candidate, occurrences, openSpans, program, type Rule } from '@dsignos/scheduling';
 
 /** The clock of layouts that were published before clocks had settings. */
 const PLAIN_CLOCK: ScreenApp = {
@@ -49,6 +50,8 @@ type Choice = Candidate & { content: ContentRef };
 type Shown = { key: string; content: ScreenContent; music: ScreenMusic | null };
 type Now = Shown & { urgent: boolean; sync: ScreenSync | null };
 
+type Opening = (from: Date, to: Date) => { start: Date; end: Date }[];
+
 /** A booking from the manifest, prepared to answer again and again whether it may play. */
 export class BookedAd {
   readonly id: string;
@@ -61,7 +64,8 @@ export class BookedAd {
   /** The hours in which the share must be played, from the moment that it was calculated. */
   private readonly hours: { start: number; end: number }[];
 
-  constructor({ creatives, rule, ...ad }: ManifestAd) {
+  /** `open` is when the screen is on, or null for always. */
+  constructor({ creatives, rule, ...ad }: ManifestAd, open: Opening | null = null) {
     this.id = ad.id;
     this.campaignId = ad.campaignId;
     this.placementId = ad.placementId;
@@ -74,12 +78,14 @@ export class BookedAd {
     const since = ad.share ? new Date(ad.share.since) : this.rule.startsAt;
     // The last date is a local one, and the last hours can go on until the day after it.
     const last = new Date(Date.parse(rule.recurrence.until) + 3 * DAY);
-    this.hours = ad.share
+    const booked = ad.share
       ? occurrences(this.rule, since, last).map(({ start, end }) => ({
           start: Math.max(start.getTime(), since.getTime()),
           end: end?.getTime() ?? start.getTime(),
         }))
       : [];
+    // Without this, everything of the closed hours would come at once in the morning.
+    this.hours = open ? overlap(booked, open(since, last)) : booked;
   }
 
   /** The booked hours that go on at this moment. */
@@ -130,7 +136,10 @@ export class Program {
       if (known.success) this.apps.set(id, known.data);
     }
     for (const choice of this.choices) this.contentOf(choice);
-    this.ads = (manifest.ads ?? []).map((ad) => new BookedAd(ad));
+    const { hours } = manifest.device ?? PLAIN_DEVICE;
+    const open: Opening | null =
+      hours && ((from, to) => openSpans(hours, manifest.timezone, from, to));
+    this.ads = (manifest.ads ?? []).map((ad) => new BookedAd(ad, open));
     // Fails on a time zone that this device does not know.
     new Intl.DateTimeFormat('nl-BE', { timeZone: manifest.timezone });
     this.at(Date.now());
@@ -138,6 +147,13 @@ export class Program {
 
   get isEmpty(): boolean {
     return this.choices.length === 0;
+  }
+
+  /** What goes before everything else at this moment. */
+  urgencyAt(time: number): 'emergency' | 'takeover' | null {
+    if (!this.at(time)?.urgent) return null;
+    const [now] = program(this.choices, new Date(time), new Date(time + LOOK_AHEAD));
+    return now?.candidate?.level === 'emergency' ? 'emergency' : 'takeover';
   }
 
   /** Null when nothing is planned at this moment. */
@@ -358,4 +374,15 @@ const holds = ({ playlists, layouts }: Manifest, { type, id }: ContentRef): bool
 function present<T>(value: T | undefined): T {
   if (value === undefined) throw new Error('The manifest refers to content that it does not hold');
   return value;
+}
+
+/** What two lists of hours have in common. */
+function overlap(hours: { start: number; end: number }[], open: ReturnType<Opening>) {
+  return hours.flatMap(({ start, end }) =>
+    open.flatMap((span) => {
+      const from = Math.max(start, span.start.getTime());
+      const to = Math.min(end, span.end.getTime());
+      return from < to ? [{ start: from, end: to }] : [];
+    }),
+  );
 }

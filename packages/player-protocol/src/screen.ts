@@ -4,6 +4,7 @@ import type {
   Element,
   ScreenApp,
   Transition,
+  TvOff,
   When,
   ZoneAction,
 } from '@dsignos/contracts';
@@ -144,6 +145,30 @@ export interface OpenedContent {
   content: ScreenContent;
 }
 
+/** How to reach the network that this device itself offers. */
+export interface WifiHelp {
+  ssid: string;
+  password: string;
+  /** Of the page where somebody chooses a network. */
+  url: string;
+  /** Joining: the own network is gone while the device tries this one. */
+  joining: string | null;
+  /** The network that it could not join. */
+  failed: string | null;
+}
+
+/** What the device wants from the television. The program that starts the browser carries it out. */
+export interface TvOrder {
+  wanted: 'on' | 'off' | 'input';
+  how: TvOff;
+  /** The HDMI input of the other device. */
+  hdmi: number | null;
+  /** False when nobody chose anything about the television: then it is left alone. */
+  controlled: boolean;
+  /** Goes up when somebody asks for something, also when that is what it already wants. */
+  revision: number;
+}
+
 export interface ScreenState {
   /** Changes when the page must load itself again. */
   build: string;
@@ -170,6 +195,10 @@ export interface ScreenState {
     sync: ScreenSync | null;
   } | null;
   triggers: ScreenTrigger[];
+  /** The television is off or shows another device, so this page shows nothing at all. */
+  off: boolean;
+  /** Set while a phone can bring this device on a wifi network. */
+  wifi: WifiHelp | null;
   /** Why nothing plays. Null when nothing is planned for this moment. */
   notice: 'downloading' | 'nothing_planned' | null;
 }

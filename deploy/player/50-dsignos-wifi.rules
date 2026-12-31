@@ -1,0 +1,14 @@
+// Lets the player agent bring the device on a wifi network, for an owner with only a phone.
+polkit.addRule(function (action, subject) {
+  if (
+    subject.user === 'dsignos-agent' &&
+    [
+      'org.freedesktop.NetworkManager.network-control',
+      'org.freedesktop.NetworkManager.wifi.scan',
+      'org.freedesktop.NetworkManager.wifi.share.protected',
+      'org.freedesktop.NetworkManager.settings.modify.system',
+    ].indexOf(action.id) >= 0
+  ) {
+    return polkit.Result.YES;
+  }
+});
