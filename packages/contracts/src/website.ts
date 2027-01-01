@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { pageSchema } from './common.js';
 
 /** The pages of the public website. Anything else that somebody sends is refused. */
 export const websitePageSchema = z.enum(['/', '/privacy.html']);
@@ -20,10 +21,23 @@ const campaignSchema = z
   .regex(/^[\p{L}\p{N} ._/+-]*$/u)
   .max(80);
 
+/** Who it is. Only sent by visitors who agreed to cookies. The numbers are random. */
+const whoSchema = z.strictObject({
+  visitor: z.uuid(),
+  visit: z.uuid(),
+  /** Of the device, such as Europe/Brussels. Only the country is kept. */
+  timeZone: z
+    .string()
+    .regex(/^[A-Za-z0-9_+/-]*$/)
+    .max(50),
+});
+export type WebsiteWho = z.infer<typeof whoSchema>;
+const who = whoSchema.optional();
+
 /**
- * What the public website tells about a visit (`apps/site/src/visit.ts`). It holds nothing that
- * points to a person: no address, no identifier, and of the previous page only the website. Two
- * messages of one visitor cannot be connected.
+ * What the public website tells about a visit (`apps/site/src/visit.ts`). Without `who` it holds
+ * nothing that points to a person: no address, no identifier, and of the previous page only the
+ * website. Two such messages of one visitor cannot be connected.
  */
 export const websiteEventSchema = z.discriminatedUnion('type', [
   z.strictObject({
@@ -32,6 +46,7 @@ export const websiteEventSchema = z.discriminatedUnion('type', [
     /** The website that led here. Empty when there is none, and null within our own website. */
     source: sourceSchema.nullable(),
     campaign: campaignSchema.default(''),
+    who,
   }),
   /** Somebody clicked to ask for a demo. Whether a mail or a call followed is not known. */
   z.strictObject({
@@ -40,9 +55,10 @@ export const websiteEventSchema = z.discriminatedUnion('type', [
     /** As with a view. Null when the visitor came here from another page of ours. */
     source: sourceSchema.nullable().default(null),
     campaign: campaignSchema.default(''),
+    who,
   }),
   /** The other buttons: to the dashboard, and the one at the top that leads to the demo. */
-  z.strictObject({ type: z.literal('click'), on: z.enum(['login', 'look']) }),
+  z.strictObject({ type: z.literal('click'), on: z.enum(['login', 'look']), who }),
   /** The first time that a page is closed or hidden. */
   z.strictObject({
     type: z.literal('leave'),
@@ -60,7 +76,20 @@ export const websiteEventSchema = z.discriminatedUnion('type', [
           .transform((seen) => [...new Set(seen)]),
       })
       .nullable(),
+    who,
   }),
+  /** A part of the first page was looked at. Only for the path of a visitor who agreed. */
+  z.strictObject({ type: z.literal('section'), section: websiteSectionSchema, who: whoSchema }),
+  /** Agreed to cookies, on a page that was already counted. */
+  z.strictObject({
+    type: z.literal('accept'),
+    page: websitePageSchema,
+    source: sourceSchema.nullable(),
+    campaign: campaignSchema.default(''),
+    who: whoSchema,
+  }),
+  /** Said no. With a visitor it is a change of mind, and what is known goes away. */
+  z.strictObject({ type: z.literal('refuse'), visitor: z.uuid().nullable() }),
 ]);
 export type WebsiteEvent = z.infer<typeof websiteEventSchema>;
 
@@ -128,3 +157,65 @@ export const websiteStatsSchema = z.object({
   languages: partsSchema,
 });
 export type WebsiteStats = z.infer<typeof websiteStatsSchema>;
+
+/** How long an answer about cookies counts, and so how long somebody is recognised. */
+export const WEBSITE_COOKIE_DAYS = 180;
+
+const visitorTotalsSchema = z.object({
+  visitors: countSchema,
+  /** Of those, who had been here before. */
+  returning: countSchema,
+  visits: countSchema,
+  /** Visitors who clicked for a demo. */
+  demos: countSchema,
+});
+export type WebsiteVisitorTotals = z.infer<typeof visitorTotalsSchema>;
+
+const stepSchema = z.object({
+  kind: z.enum(['page', 'section', 'click', 'demo']),
+  value: z.string(),
+});
+export type WebsiteStep = z.infer<typeof stepSchema>;
+
+/** Only about visitors who agreed to cookies. */
+export const websiteVisitorStatsSchema = z.object({
+  totals: visitorTotalsSchema,
+  /** Null for a year, because visits are not kept long enough to compare. */
+  previous: visitorTotalsSchema.nullable(),
+  /** Of everybody: `yes`, `no`, and `withdrawn` for who said yes first. */
+  consent: partsSchema,
+  /** Visitors, by two letters. Empty when it is not known. */
+  countries: originsSchema,
+  /** What most visits looked like, from start to end. */
+  routes: z.array(z.object({ steps: z.array(stepSchema), count: countSchema })),
+  /** Until the first click for a demo, on average. Null without such a click. */
+  beforeDemo: z.object({ visits: z.number(), days: z.number() }).nullable(),
+});
+export type WebsiteVisitorStats = z.infer<typeof websiteVisitorStatsSchema>;
+
+export const websiteVisitsQuerySchema = z.strictObject({
+  cursor: z.uuid().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  /** Only the visits of this one. */
+  visitor: z.uuid().optional(),
+});
+export type WebsiteVisitsQuery = z.infer<typeof websiteVisitsQuerySchema>;
+
+export const websiteVisitSchema = z.object({
+  id: z.uuid(),
+  visitor: z.uuid(),
+  /** 1 for the first visit of this visitor. */
+  number: countSchema,
+  startedAt: z.iso.datetime(),
+  source: z.string(),
+  campaign: z.string(),
+  country: z.string(),
+  device: z.string(),
+  browser: z.string(),
+  system: z.string(),
+  language: z.string(),
+  steps: z.array(stepSchema.extend({ seconds: countSchema.nullable() })),
+});
+export type WebsiteVisit = z.infer<typeof websiteVisitSchema>;
+/** The newest first. */
+export const websiteVisitPageSchema = pageSchema(websiteVisitSchema);

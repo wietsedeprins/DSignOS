@@ -2,19 +2,18 @@
 
 import {
   DURATION_STEPS,
-  type WebsiteOrigins,
-  type WebsiteParts,
   websiteSectionSchema,
   type WebsiteStats,
   websiteStatsSchema,
 } from '@dsignos/contracts';
-import { type ReactNode, useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { BarChart } from '../../components/bar-chart';
 import { LineChart } from '../../components/line-chart';
 import { Loaded, useResource } from '../../components/resource';
 import { callApi } from '../../lib/api';
 import { valueTicks } from '../../lib/chart';
 import {
+  count,
   byChannel,
   byWeekday,
   durationName,
@@ -23,6 +22,8 @@ import {
   nameOf,
   share,
 } from '../../lib/website';
+import { Origins, Parts, Table } from './tables';
+import { Visitors } from './visitors';
 
 const PERIODS = [
   [7, '7 dagen'],
@@ -32,7 +33,6 @@ const PERIODS = [
 ] as const;
 const DAY = 86_400_000;
 
-const count = (value: number) => value.toLocaleString('nl-BE');
 const dayText = (at: number) =>
   new Date(at).toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'long' });
 
@@ -63,14 +63,14 @@ export default function WebsitePage() {
           </label>
         ))}
       </fieldset>
-      <Loaded resource={stats}>{(data) => <Stats stats={data} />}</Loaded>
+      <Loaded resource={stats}>{(data) => <Stats stats={data} period={days} />}</Loaded>
     </>
   );
 }
 
 const WEEKDAYS = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'];
 
-function Stats({ stats }: { stats: WebsiteStats }) {
+function Stats({ stats, period }: { stats: WebsiteStats; period: number }) {
   const { totals, previous, days } = stats;
   if (totals.views + totals.demos + previous.views === 0) {
     return (
@@ -96,6 +96,7 @@ function Stats({ stats }: { stats: WebsiteStats }) {
         moment={dayText}
       />
       <Road stats={stats} />
+      <Visitors days={period} />
       <h2>Waar bezoekers vandaan komen</h2>
       <div className="parts">
         <Origins title="Kanalen" head="Kanaal" origins={byChannel(stats.sources)} />
@@ -183,10 +184,11 @@ function Stats({ stats }: { stats: WebsiteStats }) {
       </div>
       <h2>Zo wordt er geteld</h2>
       <p>
-        De website plaatst geen cookies, bewaart geen adressen en herkent niemand. Wie twee keer
-        langskomt, telt dus als twee bezoeken, en ook je eigen bezoeken tellen mee. De tijd loopt
-        tot iemand de pagina sluit of naar een ander tabblad gaat. Niet elke browser meldt dat, dus
-        bij sommige bezoeken zijn de tijd en de bekeken delen niet bekend.
+        Alle bezoeken tellen mee, ook zonder cookies en ook die van jezelf. Wie twee keer langskomt,
+        telt als twee bezoeken. Alleen van wie ja zei tegen cookies weten we dat het dezelfde
+        bezoeker is. IP-adressen bewaren we nooit. De tijd loopt tot iemand de pagina sluit of naar
+        een ander tabblad gaat. Niet elke browser meldt dat, dus bij sommige bezoeken zijn de tijd
+        en de bekeken delen niet bekend.
       </p>
       <p>
         Een klik voor een demo is een klik op je e-mailadres of telefoonnummer. Of er daarna echt
@@ -267,65 +269,6 @@ function Road({ stats: { totals, sections } }: { stats: WebsiteStats }) {
   );
 }
 
-interface TableProps {
-  title: string;
-  head: string;
-  name?: (value: string) => string;
-}
-
-const same = (value: string) => value;
-/** Longer lists stay short until somebody asks for the rest. */
-const SHOWN = 10;
-
-function Origins({
-  title,
-  head,
-  origins,
-  name = same,
-  children,
-}: TableProps & { origins: WebsiteOrigins; children?: ReactNode }) {
-  return (
-    <section>
-      <h3>{title}</h3>
-      {origins.length === 0 ? (
-        <p>{children ?? 'Nog niets geteld.'}</p>
-      ) : (
-        <Table
-          title={title}
-          heads={[head, 'Bezoeken', 'Deel', 'Kliks demo']}
-          rows={origins.map(({ value, count: visits, demos }) => [
-            name(value),
-            count(visits),
-            share(visits, sumOf(origins)),
-            count(demos),
-          ])}
-        />
-      )}
-    </section>
-  );
-}
-
-function Parts({ title, head, parts, name = same }: TableProps & { parts: WebsiteParts }) {
-  return (
-    <section>
-      <h3>{title}</h3>
-      {sumOf(parts) === 0 ? (
-        <p>Nog niets geteld.</p>
-      ) : (
-        <Table
-          title={title}
-          heads={[head, 'Aantal', 'Deel']}
-          rows={parts.map((part) => [
-            name(part.value),
-            count(part.count),
-            share(part.count, sumOf(parts)),
-          ])}
-        />
-      )}
-    </section>
-  );
-}
-
 function Pages({ pages }: Pick<WebsiteStats, 'pages'>) {
   return (
     <section>
@@ -340,42 +283,5 @@ function Pages({ pages }: Pick<WebsiteStats, 'pages'>) {
         ])}
       />
     </section>
-  );
-}
-
-const sumOf = (parts: { count: number }[]) => parts.reduce((sum, part) => sum + part.count, 0);
-
-function Table({ title, heads, rows }: { title: string; heads: string[]; rows: string[][] }) {
-  const [all, setAll] = useState(false);
-  return (
-    <>
-      <div className="scroll">
-        <table aria-label={title}>
-          <thead>
-            <tr>
-              {heads.map((head) => (
-                <th key={head} scope="col">
-                  {head}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.slice(0, all ? undefined : SHOWN).map((cells) => (
-              <tr key={cells[0]}>
-                {cells.map((cell, index) => (
-                  <td key={heads[index]}>{cell}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {rows.length > SHOWN && !all && (
-        <button type="button" className="secondary" onClick={() => setAll(true)}>
-          Toon alle {rows.length}
-        </button>
-      )}
-    </>
   );
 }

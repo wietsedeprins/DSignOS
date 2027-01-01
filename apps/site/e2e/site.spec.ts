@@ -129,6 +129,100 @@ test('tells once which parts were looked at, and who left at once', async ({ pag
   });
 });
 
+const NUMBER = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const cookieBox = (page: Page) => page.getByRole('region', { name: 'Cookies' });
+const answer = async (page: Page, name: 'Nee, geen cookies' | 'Ja, dat mag') => {
+  await cookieBox(page).getByRole('button', { name }).click();
+  await expect(cookieBox(page)).toBeHidden();
+};
+
+test('recognises nobody before a yes, and remembers a no', async ({ page, context }) => {
+  const events = await counted(page);
+  await page.goto('/');
+  const buttons = cookieBox(page).getByRole('button');
+  await expect(buttons).toHaveText(['Nee, geen cookies', 'Ja, dat mag']);
+  // A no must be as easy to find as a yes.
+  const looks = await buttons.evaluateAll((all) =>
+    all.map((button) => {
+      const { backgroundColor, color, fontSize } = getComputedStyle(button);
+      const { width, height } = button.getBoundingClientRect();
+      return [backgroundColor, color, fontSize, Math.round(width), Math.round(height)];
+    }),
+  );
+  expect(looks[0]).toEqual(looks[1]);
+  expect(await context.cookies()).toEqual([]);
+  await answer(page, 'Nee, geen cookies');
+  await expect.poll(() => events).toContainEqual({ type: 'refuse', visitor: null });
+  const cookies = await context.cookies();
+  expect(cookies.map(({ name, value }) => [name, value])).toEqual([['dsignos_cookies', 'nee']]);
+  await page.getByRole('link', { name: 'Privacy' }).click();
+  await expect(page.getByText('Je nummer: Je hebt er geen.')).toBeVisible();
+  await expect(cookieBox(page)).toBeHidden();
+  expect(JSON.stringify(events)).not.toContain('who');
+});
+
+test('follows a visitor after a yes, and forgets everything after a no', async ({
+  page,
+  context,
+}) => {
+  const events = (await counted(page)) as { type: string; who?: Record<string, string> }[];
+  const last = (type: string) => events.findLast((event) => event.type === type);
+  await page.goto('/?utm_source=flyer');
+  await answer(page, 'Ja, dat mag');
+  await expect.poll(() => last('accept')).toMatchObject({ page: '/', campaign: 'flyer' });
+  const first = last('accept')!.who!;
+  expect(first).toEqual({
+    visitor: expect.stringMatching(NUMBER) as unknown,
+    visit: expect.stringMatching(NUMBER) as unknown,
+    timeZone: expect.any(String) as unknown,
+  });
+  expect(views(events)).toHaveLength(1);
+  await page.locator('#prijzen').evaluate((part) => part.scrollIntoView({ behavior: 'instant' }));
+  await expect
+    .poll(() => events)
+    .toContainEqual({ type: 'section', section: 'prijzen', who: first });
+
+  await page.getByRole('link', { name: 'Privacy' }).click();
+  await expect.poll(() => last('view')).toMatchObject({ page: '/privacy.html', who: first });
+  await expect(page.getByText(`Je nummer: ${first.visitor}`)).toBeVisible();
+  await expect(cookieBox(page)).toBeHidden();
+
+  // Later, from somewhere else: the same visitor, and a new visit.
+  await page.goto('/', { referer: 'https://www.voorbeeld.be/' });
+  await expect.poll(() => last('view')).toMatchObject({ source: 'www.voorbeeld.be' });
+  const second = last('view')!.who!;
+  expect(second.visitor).toBe(first.visitor);
+  expect(second.visit).not.toBe(first.visit);
+
+  await page.getByRole('button', { name: 'Cookies' }).click();
+  await answer(page, 'Nee, geen cookies');
+  await expect.poll(() => last('refuse')).toEqual({ type: 'refuse', visitor: first.visitor });
+  const values = async () => (await context.cookies()).map(({ value }) => value);
+  await expect.poll(values).toEqual(['nee']);
+  await page.getByRole('link', { name: 'Privacy' }).click();
+  await expect.poll(() => last('view')).toMatchObject({ page: '/privacy.html' });
+  expect(last('view')).not.toHaveProperty('who');
+});
+
+test('stops at once after a no, and removes what is known later if it has to', async ({
+  page,
+  context,
+}) => {
+  const value = async () => (await context.cookies()).map((cookie) => cookie.value);
+  await page.goto('/');
+  await answer(page, 'Ja, dat mag');
+  const [visitor] = await value();
+  await page.route('**/tellen', (route) => route.fulfill({ status: 503 }));
+  await page.getByRole('button', { name: 'Cookies' }).click();
+  await answer(page, 'Nee, geen cookies');
+  expect(await value()).toEqual([`nee.${visitor}`]);
+  const events = await counted(page);
+  await page.getByRole('link', { name: 'Privacy' }).click();
+  await expect.poll(() => events).toContainEqual({ type: 'refuse', visitor });
+  await expect.poll(value).toEqual(['nee']);
+  expect(JSON.stringify(events)).not.toContain('who');
+});
+
 test('works when nothing can be counted', async ({ page }) => {
   await page.route('**/tellen', (route) => route.abort());
   const errors: Error[] = [];

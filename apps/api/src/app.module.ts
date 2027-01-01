@@ -91,6 +91,7 @@ import {
   PlatformWebsiteController,
   WebsiteEventsController,
 } from './website/website.controller.js';
+import { VisitorsService } from './website/visitors.service.js';
 import { WebsiteService } from './website/website.service.js';
 
 @Module({})
@@ -198,6 +199,7 @@ export class AppModule {
         ApiKeysService,
         ApiKeyAccessService,
         ToolsService,
+        VisitorsService,
         WebsiteService,
       ],
     };

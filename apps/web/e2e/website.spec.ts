@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { loginAsPlatformAdmin, unique } from './support';
 
@@ -35,6 +36,48 @@ test('a platform admin sees where visits to the website come from', async ({ pag
   await expect(await cells('Websites', source)).toHaveText(fromSource);
   await expect(page.getByRole('img', { name: /^Bezoeken per dag, / })).toBeVisible();
   await expect(page.getByRole('img', { name: /^Bezoeken per uur/ })).toBeVisible();
+});
+
+test('a platform admin follows a visitor who agreed to cookies', async ({ page, request }) => {
+  const visitor = randomUUID();
+  const send = async (visit: string, data: object) => {
+    const who = { visitor, visit, timeZone: 'Europe/Brussels' };
+    const url = 'http://localhost:4000/api/v1/website/events';
+    const headers = { 'User-Agent': 'Firefox' };
+    const answer = await request.post(url, { data: { ...data, who }, headers });
+    expect(answer.status()).toBe(204);
+  };
+  const first = randomUUID();
+  await send(first, { type: 'accept', page: '/', source: 'google.com' });
+  await send(first, { type: 'section', section: 'prijzen' });
+  const second = randomUUID();
+  await send(second, { type: 'view', page: '/', source: '', campaign: 'flyer' });
+  await send(second, { type: 'demo', way: 'mail', source: '' });
+
+  await loginAsPlatformAdmin(page);
+  await page.goto('/website');
+  await expect(page.getByText(/^Van wie antwoordde, zei \d+% ja/)).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Landen' })).toContainText('België');
+  await expect(page.getByRole('table', { name: 'Meest gevolgde wegen' })).toBeVisible();
+
+  const search = page.getByLabel('Zoek een bezoeker op nummer');
+  await search.fill(visitor);
+  await search.press('Enter');
+  const found = page.getByRole('heading', {
+    name: `Bezoeken van bezoeker ${visitor.slice(0, 8)}`,
+  });
+  await expect(found).toBeVisible();
+  const visits = page.getByRole('group').filter({ hasText: /, bezoek \d/ });
+  await expect(visits).toHaveCount(2);
+  await expect(visits.first()).toContainText('bezoek 2, klikte voor een demo');
+  await visits.first().locator('summary').click();
+  await expect(visits.first()).toContainText('Kwam via rechtstreeks, campagne flyer');
+  await expect(visits.first().getByRole('listitem')).toHaveText([
+    'Startpagina',
+    'klikte op “E-mailadres (demo)”',
+  ]);
+  await page.getByRole('button', { name: 'Toon alle bezoekers' }).click();
+  await expect(search).toBeVisible();
 });
 
 test('the numbers need a login', async ({ page }) => {

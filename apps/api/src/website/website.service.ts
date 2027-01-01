@@ -12,6 +12,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { DATABASE } from '../database.js';
 import { type Limit, RateLimiter } from '../identity/rate-limiter.js';
 import { isRobot, readBrowser, readLanguage } from './browser.js';
+import { TODAY, VisitorsService } from './visitors.service.js';
 
 /**
  * For all visitors together: the website does not pass on their addresses. It keeps a flood away from
@@ -31,7 +32,9 @@ type Kind =
   // One for each visit of which the end is known.
   | ('measured' | 'bounce' | 'duration' | 'section')
   // For each page that was left: one, and the seconds that it was visible.
-  | ('left' | 'seconds');
+  | ('left' | 'seconds')
+  // One for each answer about cookies.
+  | 'consent';
 type Count = [kind: Kind, value: string, count?: number];
 
 export interface Headers {
@@ -44,11 +47,20 @@ export class WebsiteService {
   constructor(
     @Inject(DATABASE) private readonly db: PrismaClient,
     private readonly limiter: RateLimiter,
+    private readonly visitors: VisitorsService,
   ) {}
 
-  async count(event: WebsiteEvent, { userAgent, acceptLanguage }: Headers): Promise<void> {
-    if (isRobot(userAgent)) return;
+  async count(event: WebsiteEvent, headers: Headers): Promise<void> {
+    if (isRobot(headers.userAgent)) return;
     await this.limiter.consume(EVENTS, 'all');
+    await this.add(await this.countsOf(event, headers));
+    await this.visitors.record(event, headers);
+  }
+
+  private async countsOf(
+    event: WebsiteEvent,
+    { userAgent, acceptLanguage }: Headers,
+  ): Promise<Count[]> {
     switch (event.type) {
       case 'view': {
         const counts: Count[] = [['page', event.page]];
@@ -65,17 +77,17 @@ export class WebsiteService {
             ] satisfies Count[]),
           );
         }
-        return this.add(counts);
+        return counts;
       }
       case 'demo':
-        return this.add([
+        return [
           ['demo', event.way],
           ...(event.source === null
             ? []
             : await this.origin(event.source, event.campaign, ['demo_source', 'demo_campaign'])),
-        ]);
+        ];
       case 'click':
-        return this.add([['click', event.on]]);
+        return [['click', event.on]];
       case 'leave': {
         const { page, seconds, visit } = event;
         const counts: Count[] = [
@@ -88,8 +100,14 @@ export class WebsiteService {
           if (visit.bounced) counts.push(['bounce', '']);
           for (const section of visit.sections) counts.push(['section', section]);
         }
-        return this.add(counts);
+        return counts;
       }
+      case 'accept':
+        return [['consent', 'yes']];
+      case 'refuse':
+        return [['consent', event.visitor ? 'withdrawn' : 'no']];
+      case 'section':
+        return []; // Counted when the page is left, like that of everybody.
     }
   }
 
@@ -184,6 +202,7 @@ export class WebsiteService {
   }
 
   private async add(counts: Count[]): Promise<void> {
+    if (counts.length === 0) return;
     const rows = counts
       .filter(([, , count]) => count !== 0)
       // Always in one order, so that two messages at once never wait for each other.
@@ -197,7 +216,6 @@ export class WebsiteService {
 
 const average = (total: number, count: number) => (count === 0 ? null : total / count);
 
-const TODAY = Prisma.sql`(now() AT TIME ZONE 'Europe/Brussels')::date`;
 const HOUR = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Europe/Brussels',
   hour: '2-digit',
