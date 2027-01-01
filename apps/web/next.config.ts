@@ -6,6 +6,8 @@ const config: NextConfig = {
   // The standalone build must also collect files from the workspace packages.
   outputFileTracingRoot: path.join(import.meta.dirname, '../..'),
   poweredByHeader: false,
+  // Only the Dockerfile asks for this: CI has checked the types by then.
+  typescript: { ignoreBuildErrors: process.env.SKIP_TYPECHECK === '1' },
   // Only for the rewrite below. A proposal of the AI can take longer than the usual 30 seconds.
   experimental: { proxyTimeout: 120_000 },
   // With `pnpm dev` there is no Caddy to put dashboard and API on one origin, so this does it.

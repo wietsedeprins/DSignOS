@@ -1,8 +1,14 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "globalDependencies": ["tsconfig.base.json"],
+  "cacheMaxSize": "2GB",
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".next/**", "!.next/cache/**"] },
+    "@dsignos/web#build": {
+      "dependsOn": ["^build"],
+      "env": ["SKIP_TYPECHECK"],
+      "outputs": [".next/**", "!.next/cache/**"]
+    },
     "typecheck": { "dependsOn": ["^build"] },
     "@dsignos/database#build": { "outputs": ["dist/**", "src/generated/**"] },
     "@dsignos/database#typecheck": { "dependsOn": ["build"] },
