@@ -69,7 +69,7 @@ export function fill(
     ]
       .filter(Boolean)
       .join(' '),
-    login: dashboardUrl ? link(dashboardUrl, 'Inloggen') : '',
+    login: dashboardUrl ? `<a data-count="login" href="${escape(dashboardUrl)}">Inloggen</a>` : '',
     company: field(details, 'company'),
     address: field(details, 'address'),
     enterpriseNumber: field(details, 'enterpriseNumber'),

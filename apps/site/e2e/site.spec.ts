@@ -68,29 +68,65 @@ test('keeps the menu on one line and the demo button in shape', async ({ page })
   expect(button!.height).toBeLessThan(60);
 });
 
+/** As when the visitor closes the page or goes to another tab. */
+const hide = (page: Page) =>
+  page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+const views = (events: unknown[]) =>
+  events.filter((event) => (event as { type: string }).type === 'view');
+
 test('counts a visit once, with only the name of the website before it', async ({ page }) => {
   const events = await counted(page);
   await page.goto('/', { referer: 'https://www.voorbeeld.be/zoek?q=geheim' });
-  const visit = { type: 'view', page: '/', source: 'www.voorbeeld.be' };
-  await expect.poll(() => events).toEqual([visit]);
+  const visit = { type: 'view', page: '/', source: 'www.voorbeeld.be', campaign: '' };
+  await expect.poll(() => views(events)).toEqual([visit]);
   await page.reload();
   await page.getByRole('link', { name: 'Privacy' }).click();
-  const second = { type: 'view', page: '/privacy.html', source: null };
-  await expect.poll(() => events).toEqual([visit, second]);
+  const second = { type: 'view', page: '/privacy.html', source: null, campaign: '' };
+  await expect.poll(() => views(events)).toEqual([visit, second]);
+  expect(JSON.stringify(events)).not.toContain('geheim');
 });
 
-test('counts a click to ask for a demo', async ({ page }) => {
+test('counts the clicks, and the link of the owner that led to a demo', async ({ page }) => {
   const events = await counted(page);
-  await page.goto('/');
-  // Without the mail program of the computer.
+  await page.goto('/?utm_source=Flyer&utm_campaign=opening@zaak&andere=geheim');
+  // Without the mail program of the computer, or the dashboard.
   await page.evaluate(() => addEventListener('click', (event) => event.preventDefault()));
+  await page.getByRole('link', { name: 'Kom eens kijken' }).click();
   await page.getByRole('link', { name: 'Vraag een demo' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Inloggen' }).click();
+  const from = { source: '', campaign: 'Flyer / opening-zaak' };
   await expect
     .poll(() => events)
     .toEqual([
-      { type: 'view', page: '/', source: '' },
-      { type: 'demo', way: 'mail' },
+      { type: 'view', page: '/', ...from },
+      { type: 'click', on: 'look' },
+      { type: 'demo', way: 'mail', ...from },
+      { type: 'click', on: 'login' },
     ]);
+  await hide(page);
+  await expect
+    .poll(() => events.at(-1))
+    .toMatchObject({ type: 'leave', page: '/', visit: { bounced: false } });
+});
+
+test('tells once which parts were looked at, and who left at once', async ({ page }) => {
+  const events = await counted(page);
+  await page.goto('/');
+  await page.locator('#prijzen').evaluate((part) => part.scrollIntoView({ behavior: 'instant' }));
+  await page.waitForTimeout(1500);
+  // Too short to have read anything.
+  await page.locator('#horeca').evaluate((part) => part.scrollIntoView({ behavior: 'instant' }));
+  await page.waitForTimeout(200);
+  await hide(page);
+  await hide(page);
+  await expect.poll(() => events).toHaveLength(2);
+  expect(events[1]).toMatchObject({
+    ...{ type: 'leave', page: '/' },
+    visit: { bounced: true, sections: ['prijzen'] },
+  });
 });
 
 test('works when nothing can be counted', async ({ page }) => {
