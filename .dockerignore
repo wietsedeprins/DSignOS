@@ -17,5 +17,12 @@ database/src/generated
 deploy
 .player
 release
+# Not part of any image, so a change here builds nothing again.
+Dockerfile
+**/*.md
+**/*.spec.ts
+**/e2e
+**/test
+**/test-results
 # The package for a Raspberry Pi takes its units and installer from here.
 !deploy/player

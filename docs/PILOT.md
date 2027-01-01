@@ -127,7 +127,10 @@ git rev-parse --short HEAD   # noteer deze versie
 git pull
 node ../scripts/init-env.mjs # nieuwe instellingen
 docker compose up -d --build
+docker image prune -f        # ruimt de vorige images zonder naam op
 ```
+
+Bij het bijwerken wordt alleen opnieuw gebouwd wat veranderd is. De eerste keer, en na `docker builder prune -a`, duurt het langer.
 
 Kijk daarna of je kunt inloggen, of de players online zijn en of er een nieuwe afspeellijst op een scherm komt. Schermen blijven tijdens het bijwerken spelen.
 

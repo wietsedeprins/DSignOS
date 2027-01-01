@@ -23,7 +23,6 @@ services:
   migrate:
     build:
       context: ..
-      dockerfile: apps/api/Dockerfile
       target: migrate
     profiles: ['app']
     restart: 'no'
@@ -143,7 +142,7 @@ services:
   api:
     build:
       context: ..
-      dockerfile: apps/api/Dockerfile
+      target: api
     profiles: ['app']
     restart: unless-stopped
     environment:
@@ -171,7 +170,7 @@ services:
   worker:
     build:
       context: ..
-      dockerfile: apps/worker/Dockerfile
+      target: worker
     profiles: ['app']
     restart: unless-stopped
     environment:
@@ -293,7 +292,7 @@ services:
   web:
     build:
       context: ..
-      dockerfile: apps/web/Dockerfile
+      target: web
     profiles: ['app']
     restart: unless-stopped
     environment:
@@ -315,7 +314,7 @@ services:
   website:
     build:
       context: ..
-      dockerfile: apps/site/Dockerfile
+      target: website
     profiles: ['website']
     restart: unless-stopped
     ports:

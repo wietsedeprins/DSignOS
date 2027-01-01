@@ -437,3 +437,9 @@ The API sets the cookie with the answer as well as the page, because Safari remo
 Google Analytics was not chosen: it sends the visitors of the website to another company, needs an exception in the security policy, and the numbers would not be in the dashboard.
 Anybody can send messages, so at most 5000 visits a day and 200 steps a visit are kept. What is above it is only counted.
 This is about the website that sells DSignOS. Nothing is measured about people in front of a screen.
+
+## ADR-107 — One Dockerfile, and only what changed is built again
+Decision: the images of the API, worker, dashboard, website and migrations come from one `Dockerfile`, each with its own target. Before, four files each built the shared packages, and a change of one line installed all dependencies again. The image for the migrations was 3 GB, because it held everything that the build had left behind; it is now 1 GB.
+The dependencies are installed from the `package.json` files and the lock file alone, in layers of their own. Turborepo and Next.js keep their results in a cache of BuildKit on the machine that builds. `docker builder prune -a` removes that cache: the next build is then slow and not wrong.
+Measured on 4 cores, without the packages of Alpine: from nothing 160 and then 97 seconds, after a change in the contracts, API and dashboard 84 and then 26 seconds.
+Next.js checks no types while an image is built, because CI does that on every change. It saves about 10 seconds. `pnpm build` and `pnpm typecheck` still check them.
