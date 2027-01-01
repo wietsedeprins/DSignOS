@@ -25,10 +25,21 @@ Laat ook de tekst in `privacy.html` nalezen. Daarin staat dat je gegevens van me
 
 ## Bezoekcijfers
 
-In het dashboard staat onder **Platform** de pagina **Website**. Alleen platformbeheerders zien die, na hun tweestapsverificatie. Er staat hoeveel bezoeken er waren, waar ze vandaan kwamen, welke pagina's bekeken werden, telefoon of computer, en hoe vaak iemand op je e-mailadres of telefoonnummer klikte.
+In het dashboard staat onder **Platform** de pagina **Website**. Alleen platformbeheerders zien die, na hun tweestapsverificatie. Je ziet er, per 7, 30 of 90 dagen of per jaar en vergeleken met de periode ervoor:
+
+- bezoeken, bekeken pagina's, de gemiddelde tijd op een pagina, en hoeveel bezoekers meteen weer weg waren
+- **de weg naar een demo:** welke delen van de startpagina bezoekers bekeken, en hoeveel er klikten
+- waar bezoekers vandaan kwamen, en welke bron of campagne een klik voor een demo opleverde
+- op welk uur en welke dag ze komen
+- toestel, browser, systeem en taal
+
+**Campagnes.** Zet achter een link die je zelf verspreidt `?utm_source=flyer&utm_campaign=opening`. Je ziet die dan apart. Dat werkt ook in een QR-code. Zet er geen namen of e-mailadressen van mensen in.
 
 - We bewaren alleen aantallen per dag. Geen IP-adres, cookie of herkenning. Wie twee keer langskomt, telt als twee bezoeken, en je eigen bezoeken tellen mee.
 - Het tellen werkt vanzelf als de website en het dashboard samen in Docker draaien. Bij een gewone webhosting werkt de site ook, maar dan zijn er geen cijfers.
+- **Niet te zien zonder cookiemelding:** unieke en terugkerende bezoekers, het land, en wat één bezoeker na elkaar deed. Daarvoor moet je iemand herkennen of zijn IP-adres gebruiken. De zoekwoorden in Google staan in Google Search Console, niet hier.
+- De tijd en de bekeken delen komen pas door als iemand de pagina sluit of verlaat. Niet elke browser meldt dat.
+- Geef je een deel van de startpagina een andere `id`, pas dan ook `websiteSectionSchema` in `packages/contracts/src/website.ts` aan.
 - Bekende zoekrobots tellen niet mee. Een robot die zich voordoet als bezoeker wel.
 - Verander je wat er geteld wordt, pas dan ook `privacy.html` aan.
 

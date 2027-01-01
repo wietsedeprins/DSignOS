@@ -1,6 +1,9 @@
 import {
-  OTHER_SOURCES,
+  DURATION_STEPS,
+  OTHER_VALUES,
   type WebsiteEvent,
+  type WebsiteOrigins,
+  type WebsiteParts,
   type WebsiteStats,
   type WebsiteTotals,
 } from '@dsignos/contracts';
@@ -8,19 +11,33 @@ import { Prisma, type PrismaClient } from '@dsignos/database';
 import { Inject, Injectable } from '@nestjs/common';
 import { DATABASE } from '../database.js';
 import { type Limit, RateLimiter } from '../identity/rate-limiter.js';
+import { isRobot, readBrowser, readLanguage } from './browser.js';
 
 /**
  * For all visitors together: the website does not pass on their addresses. It keeps a flood away from
  * the database, and is far above what the website gets.
  */
-const EVENTS: Limit = { name: 'website-events', max: 600, windowMs: 60_000 };
+const EVENTS: Limit = { name: 'website-events', max: 1200, windowMs: 60_000 };
 /** Anybody can send a name of a website, so there is an end to how many are kept for one day. */
-const MAX_SOURCES = 100;
+const MAX_VALUES = 100;
 
-const ROBOT = /bot|crawl|spider|slurp|preview|headless|lighthouse/i;
-const PHONE = /mobi|android|iphone|ipad/i;
+type Kind =
+  // One for each visit. The hour is that in which it began.
+  | ('source' | 'campaign' | 'device' | 'browser' | 'system' | 'language' | 'hour')
+  // One for each page that is opened.
+  | 'page'
+  // One for each click. The last three are for a demo: the way, and where that visit came from.
+  | ('click' | 'demo' | 'demo_source' | 'demo_campaign')
+  // One for each visit of which the end is known.
+  | ('measured' | 'bounce' | 'duration' | 'section')
+  // For each page that was left: one, and the seconds that it was visible.
+  | ('left' | 'seconds');
+type Count = [kind: Kind, value: string, count?: number];
 
-type Kind = 'source' | 'device' | 'page' | 'demo';
+export interface Headers {
+  userAgent: string;
+  acceptLanguage: string;
+}
 
 @Injectable()
 export class WebsiteService {
@@ -29,17 +46,51 @@ export class WebsiteService {
     private readonly limiter: RateLimiter,
   ) {}
 
-  async count(event: WebsiteEvent, userAgent: string): Promise<void> {
-    if (ROBOT.test(userAgent)) return;
+  async count(event: WebsiteEvent, { userAgent, acceptLanguage }: Headers): Promise<void> {
+    if (isRobot(userAgent)) return;
     await this.limiter.consume(EVENTS, 'all');
-    if (event.type === 'demo') return this.add([['demo', event.way]]);
-    if (event.source === null) return this.add([['page', event.page]]);
-    await this.add([
-      // In the order of the key, so that two visits at once never wait for each other.
-      ['device', PHONE.test(userAgent) ? 'phone' : 'computer'],
-      ['page', event.page],
-      ['source', await this.roomFor(event.source.replace(/^www\./, ''))],
-    ]);
+    switch (event.type) {
+      case 'view': {
+        const counts: Count[] = [['page', event.page]];
+        if (event.source !== null) {
+          const { device, browser, system } = readBrowser(userAgent);
+          counts.push(
+            ...(await this.origin(event.source, event.campaign, ['source', 'campaign'])),
+            ...([
+              ['device', device],
+              ['browser', browser],
+              ['system', system],
+              ['language', readLanguage(acceptLanguage)],
+              ['hour', HOUR.format(new Date())],
+            ] satisfies Count[]),
+          );
+        }
+        return this.add(counts);
+      }
+      case 'demo':
+        return this.add([
+          ['demo', event.way],
+          ...(event.source === null
+            ? []
+            : await this.origin(event.source, event.campaign, ['demo_source', 'demo_campaign'])),
+        ]);
+      case 'click':
+        return this.add([['click', event.on]]);
+      case 'leave': {
+        const { page, seconds, visit } = event;
+        const counts: Count[] = [
+          ['left', page],
+          ['seconds', page, seconds],
+        ];
+        if (visit) {
+          const step = DURATION_STEPS.findLast((from) => seconds >= from) ?? 0;
+          counts.push(['measured', ''], ['duration', String(step)]);
+          if (visit.bounced) counts.push(['bounce', '']);
+          for (const section of visit.sections) counts.push(['section', section]);
+        }
+        return this.add(counts);
+      }
+    }
   }
 
   async stats(days: number): Promise<WebsiteStats> {
@@ -68,11 +119,25 @@ export class WebsiteService {
       visits: sum('source', wanted),
       views: sum('page', wanted),
       demos: sum('demo', wanted),
+      measured: sum('measured', wanted),
+      bounces: sum('bounce', wanted),
+      secondsPerPage: average(sum('seconds', wanted), sum('left', wanted)),
     });
-    const parts = (kind: Kind) =>
+    const parts = (kind: Kind): WebsiteParts =>
       perValue
         .filter((row) => row.kind === kind)
         .map(({ value, _sum }) => ({ value, count: _sum.count ?? 0 }));
+    const of = (kind: Kind, value: string) =>
+      parts(kind).find((part) => part.value === value)?.count ?? 0;
+    const origins = (visits: Kind, demos: Kind): WebsiteOrigins => {
+      const known = parts(visits);
+      // A visit just before midnight can lead to a click on the next day.
+      const late = parts(demos).filter(({ value }) => !known.some((it) => it.value === value));
+      return [...known, ...late.map(({ value }) => ({ value, count: 0 }))].map((origin) => ({
+        ...origin,
+        demos: of(demos, origin.value),
+      }));
+    };
     return {
       totals: totals((day) => day >= first),
       previous: totals((day) => day < first),
@@ -83,25 +148,58 @@ export class WebsiteService {
           visits: sum('source', (day) => day.getTime() === date.getTime()),
         };
       }),
-      sources: parts('source'),
-      pages: parts('page'),
+      hours: Array.from({ length: 24 }, (_, hour) => of('hour', String(hour).padStart(2, '0'))),
+      sources: origins('source', 'demo_source'),
+      campaigns: origins('campaign', 'demo_campaign'),
+      pages: parts('page').map((page) => ({
+        ...page,
+        seconds: average(of('seconds', page.value), of('left', page.value)),
+      })),
+      sections: parts('section'),
+      durations: parts('duration'),
+      clicks: [...parts('demo'), ...parts('click')],
       devices: parts('device'),
+      browsers: parts('browser'),
+      systems: parts('system'),
+      languages: parts('language'),
     };
   }
 
-  private async roomFor(source: string): Promise<string> {
-    const [{ full }] = await this.db.$queryRaw<[{ full: boolean }]>`
-      SELECT count(*) >= ${MAX_SOURCES} AND NOT coalesce(bool_or(value = ${source}), false) AS full
-      FROM website_counts WHERE day = ${TODAY} AND kind = 'source'`;
-    return full ? OTHER_SOURCES : source;
+  private async origin(
+    source: string,
+    campaign: string,
+    [sources, campaigns]: [Kind, Kind],
+  ): Promise<Count[]> {
+    return [
+      [sources, await this.roomFor(sources, source.replace(/^www\./, ''))],
+      ...(campaign ? ([[campaigns, await this.roomFor(campaigns, campaign)]] as Count[]) : []),
+    ];
   }
 
-  private async add(counts: [Kind, string][]): Promise<void> {
-    const rows = counts.map(([kind, value]) => Prisma.sql`(${TODAY}, ${kind}, ${value}, 1)`);
+  private async roomFor(kind: Kind, value: string): Promise<string> {
+    const [{ full }] = await this.db.$queryRaw<[{ full: boolean }]>`
+      SELECT count(*) >= ${MAX_VALUES} AND NOT coalesce(bool_or(value = ${value}), false) AS full
+      FROM website_counts WHERE day = ${TODAY} AND kind = ${kind}`;
+    return full ? OTHER_VALUES : value;
+  }
+
+  private async add(counts: Count[]): Promise<void> {
+    const rows = counts
+      .filter(([, , count]) => count !== 0)
+      // Always in one order, so that two messages at once never wait for each other.
+      .sort(([a, x], [b, y]) => (`${a} ${x}` < `${b} ${y}` ? -1 : 1))
+      .map(([kind, value, count = 1]) => Prisma.sql`(${TODAY}, ${kind}, ${value}, ${count}::int)`);
     await this.db.$executeRaw`
       INSERT INTO website_counts AS known (day, kind, value, count) VALUES ${Prisma.join(rows)}
-      ON CONFLICT (day, kind, value) DO UPDATE SET count = known.count + 1`;
+      ON CONFLICT (day, kind, value) DO UPDATE SET count = known.count + excluded.count`;
   }
 }
 
+const average = (total: number, count: number) => (count === 0 ? null : total / count);
+
 const TODAY = Prisma.sql`(now() AT TIME ZONE 'Europe/Brussels')::date`;
+const HOUR = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Brussels',
+  hour: '2-digit',
+  hourCycle: 'h23',
+});

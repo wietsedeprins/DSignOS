@@ -1299,6 +1299,73 @@ section h3 {
   stroke-width: 2;
 }
 
+.bars {
+  margin: 1.5rem 0;
+}
+
+.bars > div {
+  display: flex;
+  gap: 2px;
+  height: 11rem;
+  margin-top: 0.5rem;
+}
+
+.bars > div > div {
+  display: grid;
+  flex: 1;
+  grid-template: 1.25rem 1fr 1.25rem / minmax(0, 1fr);
+  align-items: end;
+  min-width: 0;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.bars i {
+  display: block;
+  width: 100%;
+  max-width: 3rem;
+  margin: 0 auto;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
+}
+
+.bars > div > div:hover i {
+  opacity: 0.75;
+}
+
+.bars small {
+  align-self: stretch;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.meter {
+  width: 40%;
+}
+
+.meter i {
+  display: block;
+  min-width: 1px;
+  height: 0.6rem;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+/* Small tables next to each other, where there is room. */
+.parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+  gap: 0 1.5rem;
+}
+
+.parts > section,
+.parts + section {
+  margin-bottom: 1.5rem;
+}
+
 .tooltip {
   position: absolute;
   top: 0;

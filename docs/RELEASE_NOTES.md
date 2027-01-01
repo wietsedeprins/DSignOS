@@ -1,5 +1,24 @@
 # Release notes
 
+## 0.23: cijfers van je website
+
+### Nieuw
+
+- Onder **Platform** staat een pagina **Website** met de cijfers van je marketingwebsite. Alleen platformbeheerders zien die.
+- Je ziet bezoeken, tijd op de pagina, wie meteen weer weg was, welke delen bekeken werden, kliks, herkomst, campagnes, uur en dag, toestel, browser en taal. Alles naast de periode ervoor.
+- **De weg naar een demo** toont waar bezoekers afhaken, en welke website of campagne kliks voor een demo opleverde.
+- De keuze van de periode bij de metingen van een player staat weer goed.
+
+### Bijwerken
+
+1. Werk bij zoals altijd. Er zijn twee migraties. De players hoeven niet mee.
+2. De website zelf staat standaard uit. Zie [WEBSITE.md](WEBSITE.md).
+
+### Bekende beperkingen
+
+- De website plaatst geen cookies en herkent niemand. Unieke bezoekers, terugkerende bezoekers en het land zie je dus niet.
+- Wat nieuw geteld wordt, begint bij nul.
+
 ## 0.22: duidelijke meldingen
 
 ### Nieuw

@@ -28,8 +28,9 @@ export class WebsiteEventsController {
   async count(
     @Body(new ZodPipe(websiteEventSchema)) event: WebsiteEvent,
     @Headers('user-agent') userAgent = '',
+    @Headers('accept-language') acceptLanguage = '',
   ): Promise<void> {
-    await this.website.count(event, userAgent);
+    await this.website.count(event, { userAgent, acceptLanguage });
   }
 }
 

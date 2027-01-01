@@ -1540,7 +1540,7 @@ model AiRequest {
 model WebsiteCount {
   /// In Belgium.
   day   DateTime @db.Date
-  /// source and device count visits, page counts views, demo counts clicks.
+  /// What is counted, see `Kind` in apps/api/src/website/website.service.ts.
   kind  String
   value String
   count Int

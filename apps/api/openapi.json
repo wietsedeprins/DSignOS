@@ -59478,6 +59478,12 @@
                         "type": "string",
                         "maxLength": 100,
                         "pattern": "^([a-z0-9-]+(\\.[a-z0-9-]+)*)?$"
+                      },
+                      "campaign": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 80,
+                        "pattern": "^[\\p{L}\\p{N} ._/+-]*$"
                       }
                     },
                     "required": [
@@ -59502,11 +59508,105 @@
                           "mail",
                           "phone"
                         ]
+                      },
+                      "source": {
+                        "default": null,
+                        "nullable": true,
+                        "type": "string",
+                        "maxLength": 100,
+                        "pattern": "^([a-z0-9-]+(\\.[a-z0-9-]+)*)?$"
+                      },
+                      "campaign": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 80,
+                        "pattern": "^[\\p{L}\\p{N} ._/+-]*$"
                       }
                     },
                     "required": [
                       "type",
                       "way"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "click"
+                        ]
+                      },
+                      "on": {
+                        "type": "string",
+                        "enum": [
+                          "login",
+                          "look"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "on"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "leave"
+                        ]
+                      },
+                      "page": {
+                        "type": "string",
+                        "enum": [
+                          "/",
+                          "/privacy.html"
+                        ]
+                      },
+                      "seconds": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1800
+                      },
+                      "visit": {
+                        "nullable": true,
+                        "type": "object",
+                        "properties": {
+                          "bounced": {
+                            "type": "boolean"
+                          },
+                          "sections": {
+                            "maxItems": 5,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "horeca",
+                                "winkels",
+                                "evenementen",
+                                "prijzen",
+                                "demo"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "bounced",
+                          "sections"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "page",
+                      "seconds",
+                      "visit"
                     ],
                     "additionalProperties": false
                   }
@@ -59568,12 +59668,29 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "measured": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "bounces": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "secondsPerPage": {
+                          "nullable": true,
+                          "type": "number"
                         }
                       },
                       "required": [
                         "visits",
                         "views",
-                        "demos"
+                        "demos",
+                        "measured",
+                        "bounces",
+                        "secondsPerPage"
                       ],
                       "additionalProperties": false
                     },
@@ -59594,12 +59711,29 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "measured": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "bounces": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "secondsPerPage": {
+                          "nullable": true,
+                          "type": "number"
                         }
                       },
                       "required": [
                         "visits",
                         "views",
-                        "demos"
+                        "demos",
+                        "measured",
+                        "bounces",
+                        "secondsPerPage"
                       ],
                       "additionalProperties": false
                     },
@@ -59626,7 +59760,97 @@
                         "additionalProperties": false
                       }
                     },
+                    "hours": {
+                      "minItems": 24,
+                      "maxItems": 24,
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
                     "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "demos": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "count",
+                          "demos"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "campaigns": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "demos": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "count",
+                          "demos"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "pages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "seconds": {
+                            "nullable": true,
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "count",
+                          "seconds"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "sections": {
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -59647,7 +59871,28 @@
                         "additionalProperties": false
                       }
                     },
-                    "pages": {
+                    "durations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "count"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "clicks": {
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -59688,15 +59933,86 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "browsers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "count"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "systems": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "count"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "languages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "count"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
                     "totals",
                     "previous",
                     "days",
+                    "hours",
                     "sources",
+                    "campaigns",
                     "pages",
-                    "devices"
+                    "sections",
+                    "durations",
+                    "clicks",
+                    "devices",
+                    "browsers",
+                    "systems",
+                    "languages"
                   ],
                   "additionalProperties": false
                 }
