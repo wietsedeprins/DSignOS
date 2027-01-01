@@ -1,4 +1,9 @@
-import { DURATION_STEPS, OTHER_VALUES, type WebsiteOrigins } from '@dsignos/contracts';
+import {
+  DURATION_STEPS,
+  OTHER_VALUES,
+  type WebsiteOrigins,
+  type WebsiteStep,
+} from '@dsignos/contracts';
 
 /** What a row of numbers of the website is called. Whatever has no name here, is shown as it is. */
 const NAMES = {
@@ -36,6 +41,23 @@ export const nameOf = (kind: keyof typeof NAMES, value: string): string =>
 const languages = new Intl.DisplayNames('nl-BE', { type: 'language' });
 export const languageName = (code: string): string =>
   code ? (languages.of(code) ?? code) : 'Onbekend';
+
+const countries = new Intl.DisplayNames('nl-BE', { type: 'region' });
+export const countryName = (code: string): string =>
+  code ? (countries.of(code) ?? code) : 'Onbekend';
+
+/** What a visitor did, in a few words. */
+export function stepName({ kind, value }: WebsiteStep): string {
+  switch (kind) {
+    case 'page':
+      return nameOf('page', value);
+    case 'section':
+      return `zag “${nameOf('section', value)}”`;
+    case 'click':
+    case 'demo':
+      return `klikte op “${nameOf('click', value)}”`;
+  }
+}
 
 /** Of a step in DURATION_STEPS. */
 export function durationName(value: string): string {
@@ -97,3 +119,5 @@ export function byWeekday(days: { date: string; visits: number }[]): number[] {
 /** As a whole percentage. Nothing of nothing is not a percentage. */
 export const share = (part: number, whole: number): string =>
   whole === 0 ? '' : `${Math.round((part / whole) * 100)}%`;
+
+export const count = (value: number): string => value.toLocaleString('nl-BE');

@@ -26,6 +26,7 @@ import { MediaWorker } from './media/media-worker.js';
 import { OutageMonitor } from './outages/outage-monitor.js';
 import { PlatformMetrics } from './metrics/platform-metrics.js';
 import { PlaybackRetention } from './playback/playback-retention.js';
+import { VisitRetention } from './website/visit-retention.js';
 
 /** Hosts background jobs. */
 @Module({})
@@ -72,6 +73,7 @@ export class WorkerModule {
         PlatformMetrics,
         OutageMonitor,
         PlaybackRetention,
+        VisitRetention,
       ],
     };
   }

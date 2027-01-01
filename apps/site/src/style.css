@@ -498,6 +498,90 @@ footer p {
   margin-top: 1.25rem;
 }
 
+.text table {
+  border-collapse: collapse;
+}
+
+.text td,
+.text th {
+  padding: 0.6rem 1rem 0.6rem 0;
+  border-bottom: 1.5px solid;
+  text-align: left;
+  vertical-align: top;
+}
+
+.text p + p,
+.scroll {
+  margin-block: 1rem;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+footer button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Takes its own room at the end of the page, so that it never covers the last lines. */
+.cookies {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-block: 1.25rem;
+  border-top: 3px solid var(--ink);
+  background: #fff;
+}
+
+.cookies > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2.5rem;
+  align-items: center;
+}
+
+.cookies > div > :first-child {
+  flex: 1 1 24rem;
+}
+
+.cookies h2 {
+  margin-bottom: 0.35rem;
+  font-size: 1.35rem;
+}
+
+.cookies p {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.cookies [role='status'] {
+  font-weight: 700;
+}
+
+/* As wide as each other: saying no is as easy as saying yes. */
+.answers {
+  display: grid;
+  flex: 1 1 20rem;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  max-width: 28rem;
+}
+
+.answers .button {
+  justify-content: center;
+  padding-inline: 0.75rem;
+  border: 0;
+  font-family: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
 @media (width <= 56rem) {
   .place,
   .pair,

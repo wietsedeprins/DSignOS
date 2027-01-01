@@ -1548,3 +1548,53 @@ model WebsiteCount {
   @@id([day, kind, value])
   @@map("website_counts")
 }
+
+/// Somebody who agreed to cookies on the public website. Only a random number, kept in a cookie. It
+/// goes away when the visitor withdraws, and when the visits are old (apps/worker).
+model WebsiteVisitor {
+  id          String   @id @db.Uuid
+  /// The start of the first visit.
+  firstSeenAt DateTime @map("first_seen_at") @db.Timestamptz(3)
+
+  visits WebsiteVisit[]
+
+  @@map("website_visitors")
+}
+
+model WebsiteVisit {
+  id        String   @id @db.Uuid
+  visitorId String   @map("visitor_id") @db.Uuid
+  startedAt DateTime @map("started_at") @db.Timestamptz(3)
+  source    String
+  campaign  String
+  /// Two letters, from the time zone of the device. Empty when that says nothing.
+  country   String
+  device    String
+  browser   String
+  system    String
+  language  String
+
+  visitor WebsiteVisitor @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+  steps   WebsiteStep[]
+
+  @@index([startedAt, id])
+  @@index([visitorId, startedAt])
+  @@map("website_visits")
+}
+
+/// What was done in a visit, in order.
+model WebsiteStep {
+  id      BigInt   @id @default(autoincrement())
+  visitId String   @map("visit_id") @db.Uuid
+  at      DateTime @db.Timestamptz(3)
+  /// `page`, `section`, `click` or `demo`.
+  kind    String
+  value   String
+  /// How long a page was visible, once that is known.
+  seconds Int?
+
+  visit WebsiteVisit @relation(fields: [visitId], references: [id], onDelete: Cascade)
+
+  @@index([visitId, id])
+  @@map("website_steps")
+}

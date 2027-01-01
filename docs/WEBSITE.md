@@ -1,6 +1,6 @@
 # De website
 
-`apps/site` is de website die DSignOS verkoopt: het ontwerp "De straat", gekozen door Wietse op 31 december 2026. Ze bestaat uit gewone bestanden, zonder cookies, en laadt niets van andere bedrijven. Ze staat los van het dashboard. Het enige wat ze doorgeeft, zijn aantallen bezoeken.
+`apps/site` is de website die DSignOS verkoopt: het ontwerp "De straat", gekozen door Wietse op 31 december 2026. Ze bestaat uit gewone bestanden en laadt niets van andere bedrijven. Ze plaatst alleen cookies bij wie ja zegt. Ze staat los van het dashboard en geeft alleen door hoe ze bezocht wordt.
 
 ## Nog in te vullen
 
@@ -35,13 +35,30 @@ In het dashboard staat onder **Platform** de pagina **Website**. Alleen platform
 
 **Campagnes.** Zet achter een link die je zelf verspreidt `?utm_source=flyer&utm_campaign=opening`. Je ziet die dan apart. Dat werkt ook in een QR-code. Zet er geen namen of e-mailadressen van mensen in.
 
-- We bewaren alleen aantallen per dag. Geen IP-adres, cookie of herkenning. Wie twee keer langskomt, telt als twee bezoeken, en je eigen bezoeken tellen mee.
+- Dit telt iedereen, ook wie geen cookies wil. We bewaren alleen aantallen per dag, en nooit een IP-adres. Wie twee keer langskomt, telt als twee bezoeken, en je eigen bezoeken tellen mee.
 - Het tellen werkt vanzelf als de website en het dashboard samen in Docker draaien. Bij een gewone webhosting werkt de site ook, maar dan zijn er geen cijfers.
-- **Niet te zien zonder cookiemelding:** unieke en terugkerende bezoekers, het land, en wat één bezoeker na elkaar deed. Daarvoor moet je iemand herkennen of zijn IP-adres gebruiken. De zoekwoorden in Google staan in Google Search Console, niet hier.
+- De zoekwoorden in Google staan in Google Search Console, niet hier.
 - De tijd en de bekeken delen komen pas door als iemand de pagina sluit of verlaat. Niet elke browser meldt dat.
 - Geef je een deel van de startpagina een andere `id`, pas dan ook `websiteSectionSchema` in `packages/contracts/src/website.ts` aan.
 - Bekende zoekrobots tellen niet mee. Een robot die zich voordoet als bezoeker wel.
 - Verander je wat er geteld wordt, pas dan ook `privacy.html` aan.
+
+### Met cookies
+
+Onderaan de website staat een vraag over cookies. Alleen van wie ja zegt, zie je ook:
+
+- unieke en terugkerende bezoekers, en hun land
+- de weg van elke bezoeker, stap voor stap en over meerdere bezoeken
+- na hoeveel bezoeken en dagen iemand voor een demo klikt
+
+Waar je op moet letten:
+
+- **De knoppen voor ja en nee moeten even groot en even opvallend blijven**, en nee moet even makkelijk zijn als ja. Dat vraagt de Belgische [cookie-checklist](https://dataprotectionauthority.be/publications/cookie-checklist.pdf). Een test kijkt dat na.
+- Deze cijfers gaan over een deel van je bezoekers. Het dashboard toont hoeveel er ja zeiden.
+- Het land komt uit de tijdzone van het toestel. Iemand op reis telt dus mee voor thuis. Een stad of streek kennen we niet.
+- Wie een ander toestel gebruikt of zijn cookies wist, telt als een nieuwe bezoeker. Na 180 dagen vraagt de site het opnieuw.
+- Kiest iemand later nee, via "Cookies" onderaan, dan worden zijn bezoeken meteen gewist. Na dertien maanden gebeurt dat vanzelf.
+- Vraagt iemand welke gegevens je van hem hebt? Zijn nummer staat op de privacypagina. Zoek ermee bij **Laatste bezoeken** in het dashboard.
 
 ## Bekijken
 
