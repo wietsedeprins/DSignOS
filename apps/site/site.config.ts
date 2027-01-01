@@ -11,7 +11,7 @@ export const details: SiteDetails = {
    */
   url: 'https://dsignos.int.duatlonhalle.be',
   /** Address of the dashboard, for the link "Inloggen". This one is for now: it only opens on the owner's network. */
-  dashboardUrl: 'https://192.168.129.141:8444',
+  dashboardUrl: 'https://dsignos-app.int.duatlonhalle.be',
   /** Where a request for a demo goes. */
   email: 'wietse@omewiet.be',
   /** Optional, as people should dial it. */
